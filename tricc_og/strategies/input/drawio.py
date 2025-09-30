@@ -4,8 +4,11 @@ from copy import copy
 from pathlib import Path
 import networkx as nx
 import matplotlib.pyplot as plt
-
-from tricc_og.builders.xml_to_tricc import create_activity
+from tricc_og.models.tricc import TriccNodeType
+from tricc_og.models.base import TriccRefMixin
+from tricc_og.models.trigger import TriccTriggers
+from tricc_og.builders.drawio_to_tricc import create_activity
+from fhir.resources.codesystem import CodeSystemConcept, CodeSystemConceptProperty
 
 # from tricc_oo.visitors.tricc import (
 #     process_calculate,
@@ -13,44 +16,84 @@ from tricc_og.builders.xml_to_tricc import create_activity
 #     replace_node,
 #     stashed_node_func,
 # )
-from tricc_og.models.base import TriccBaseModel, TriccProject
+from tricc_og.models.base import TriccBaseModel, TriccProject, TriccActivity,TriccSequence
 from tricc_og.strategies.input.base_input_strategy import BaseInputStrategy
 from tricc_og.parsers.xml import read_drawio
+from tricc_og.builders.mc_data_dictionnary import concepts_from_fullorder
+from tricc_og.builders.datadictionnary import init_codesystem, add_yeno_concepts, check_and_add_concept
+from tricc_og.visitors.tricc_project import get_system_from_scv, get_code_from_scv, get_archetype
+
 
 logger = logging.getLogger("default")
 
 
 class DrawioStrategy(BaseInputStrategy):
-
-
-    def execute(self, in_filepath, media_path):
+    def execute(self, files, media_path):
         # reading input file
-        files = []
-        # read all pages
+        diagrams = []
+        activities = []
+        # read all activities
         logger.info("# Reading the input file")
-        if os.path.isdir(in_filepath):
-            files = [f for f in os.listdir(in_filepath) if f.endswith(".drawio")]
-        elif os.path.isfile(in_filepath):
-            files = [in_filepath]
-        else:
-            logger.error(f"no input file found at {in_filepath}")
-            exit()
-        for file in files:
-            diagrams += read_drawio(file)
-        logger.info("# creating the project and loading the diagrams")
+        for f in files:
+            if f.endswith('.drawio'):
+                diagrams += read_drawio(f)
+        images_diagram = []
+        # create project
         project = TriccProject(
-            code=Path(in_filepath).stem,
-            label=Path(in_filepath).stem,
+            code=self.code,
+            display=self.display,
+            media_path=media_path,
         )
+        project.code_systems[self.code] = init_codesystem(self.code, self.display)
+        project.code_systems['default'] = project.code_systems[self.code]
+        check_and_add_concept(project.code_systems['default'], "__root__", "Overall order",  {"order":','.join(list(TriccTriggers))})        
+         
+        
+        project.value_sets['yesno'] = add_yeno_concepts(project.code_systems[self.code])
+        # create all activities
         for diagram in diagrams:
             logger.info("Create the activity {0}".format(diagram.attrib.get("name")))
-            create_activity(project, diagram, media_path)
-
-        self.save_graph(project.graph, "loaded.png")
-        logger.info("extending the diagrams")
+            activity, images = create_activity(project, diagram)
+            
+            if images is not None:
+                images_diagram += images
+            if activity is not None:
+                if activity.graph.nodes():
+                    activity_ref = activity.scv()
+                    activities.append(activity_ref)
+                    if activity_ref in project.activities:
+                        logger.warning(f"overwriting activity {activity_ref}")
+                    project.activities[activity_ref] = activity
+        
+        for a_scv in activities:
+            self.process_activities(project.activities[a_scv], project.activities)
+        
+        for a in project.activities.values():
+        
+            if a.trigger:
+                if a.trigger not in project.segments:
+                    project.segments[a.trigger] = [a]
+                else:
+                    project.segments[a.trigger].append(a)
 
         return project
 
+    def process_activities(self, activity, activities):
+        activity_links =  [
+            data['data'] for n, data in activity.graph.nodes(data=True) if 
+            isinstance(data['data'], TriccSequence) and data['data'].type == TriccNodeType.goto
+        ]
+        for a in  activity_links:
+            activity_id = a.link
+            matches = [a for a in activities.values() if a.attributes['id'] == activity_id]
+            if matches:
+                mapping = {a.scv(): matches[0].scv()}
+                nx.relabel_nodes(activity.graph, mapping, copy=False)
+                activity.graph.nodes[matches[0].scv()]['data'] = matches[0]
+            else:
+                logger.error(f"link to another activity {activity_id} not resolved")
+
+    
     def save_graph(self, project, filename):
         pos = nx.spring_layout(project.graph)
         scale_factor = 2
@@ -58,14 +101,14 @@ class DrawioStrategy(BaseInputStrategy):
             node: (scale_factor * x, scale_factor * y) for node, (x, y) in pos.items()
         }
         nx.draw(
-            project.graph,
+            projet.graph,
             pos,
-            with_labels=True,
-            node_color="skyblue",
-            node_size=200,
-            edge_color="gray",
-            font_size=8,
-            font_color="black",
+#            with_labels=True,
+#            node_color="skyblue",
+#            node_size=200,
+#            edge_color="gray",
+#            font_size=8,
+#            font_color="black",
         )
         edge_labels = nx.get_edge_attributes(project.graph, "label")
         nx.draw_networkx_edge_labels(project.graph, pos, edge_labels=edge_labels)

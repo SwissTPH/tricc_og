@@ -1,11 +1,115 @@
 # TRICC
+ 
+## Overall approach:
+
+### Steps
+
+The transformation is in three steps:
+
+The first depends on the authoring tools; currently we are using Draw.io but hopefully we could use a more userfriendly front end in the future, "only" this steps would need replacements
+
+the 2 next steps depends of the target L4, it is in 2 steps because the transformaiton steps will be likely shared by many L4, it strutcure how the algortihme is implemtented (unloop, task achivemnent checked ... ) then come the export step that will translate the content so an L4 can read it 
+
+some L4 will support only 1 tranformation strategy when other multipless
+
+
+#### input strategy
+
+
+##### sequence
+
+1. read input file(s) to generate all activities
+2. inject the activity in the place holder
+3. load the order
+4. load the scheduled/calcualted triggers
+
+##### detailed steps
+
+###### Generate the activities
+
+this 
+- reads the input files,
+- create the nodes
+- parse CQL
+- create the graph from the edges betweens nodes
+- load media
+- list the starts (so far only one is supported )
+
+###### Inject activities 
+
+- replace the link node by the activity definition themself but not with their inner content
+
+##### load order
+
+- by defaul the cpq-common-process is use but the authoring tool might define other (Warning, in that case the L4 might not be compatible if it expect named segments)
+
+##### load calculated triggers
+
+TODO code and docs
+
+[] Define the structure on Tricc
+
+[] Define the structure on drawio
+
+[] Define how this will me manageed by the transform/export strategies
+
+#### tranform strategy
+
+##### sequence
+
+1. generate implementations
+2. extend activity
+
+##### details
+
+######  Generate implementations
+
+Transform the definition from the input strategy into an implementaiton activities (e.g applying display type): it could be one or several actities, for example one per segment or simply several stage of a consultation 
+
+all implementation should have at least one start, all activity inside implementation MUST be instance not definition
+
+
+######  Extend activities
+
+From the implementaiton start, start by unlooping, then inject the activity graph in the implementation graph, and rebase the flow coming out of the activity to come out the activity end instead
+
+
+#### export strategy 
+
+##### sequence
+
+1. addapt the implementation graph to the target technology 
+
 
 ## Edges
 
     the edge are in general labeless unless for :
     - after a select multiple: can setup quick rhombus for the number of choice selected, an opperator is required (<>=)
-    - after a yes/no quesiton:  'Yes', 'No', 'Follow' (translation can be added in the code )
+    - after a yes/no quesiton:  'Yes', 'No', 'Continue' (translation can be added in the code )
     - before a calculate to put weight: integer only
+
+## Nodes
+
+there is 2 famillies of nodes:
+  - SQUENCE: used to define sequence / logic
+  - TASK / ACTIVITY: used to define an actions
+    - Message
+    - Calculation
+    - data capture
+
+### Sequence
+  - starts
+  - rhombus
+  - ends
+
+### task
+
+task have more properties:
+- concept: host the information of the what(message, data collected ... )
+  - archetype
+  - datatype
+- displaytype
+
 
 ## Shape
 
@@ -211,4 +315,3 @@ option can have only incoming edge from images to be placed as option$
 
 ### if the node is NOT a calculate [get_node_expression, calculate = false]
 
- 

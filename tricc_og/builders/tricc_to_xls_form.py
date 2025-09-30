@@ -3,14 +3,21 @@ import re
 
 from tricc_og.builders.utils import clean_name, remove_html
 from tricc_og.models.lang import SingletonLangClass
-from tricc_og.visitors.tricc_project import is_ready_to_process
+from tricc_og.visitors.tricc_project import (
+    is_ready_to_process,
+    get_system_from_scv,
+    get_code_from_scv,
+    get_archetype
+)
+
 from tricc_og.models.base import (
     TriccActivity,
     TriccOperation,
     TriccOperator,
     TriccStatic,
-    TriccSCV,
-    TriccBaseModel
+    TriccReference,
+    TriccBaseModel,
+    TriccRefMixin
 )
 from tricc_og.models.paterns import TriccPaterns
 from tricc_og.strategies.export.base_export_strategy import BaseExportStrategy
@@ -102,38 +109,38 @@ def end_group(cur_group, groups, df_survey, **kargs):
 
 
 ODK_TRICC_TYPE_MAP = {
-    TriccPaterns.activity: "calculate",
-    TriccPaterns.process_start: "calculate",
-    TriccPaterns.link_throw: "",  # should not be implemenbed
-    TriccPaterns.link_catch: "",
-    TriccPaterns.logic: "calculate",
-    TriccPaterns.exclusive: "calculate",
-    TriccPaterns.inclusive: "calculate",
-    TriccPaterns.wait: "calculate",
-    TriccPaterns.output: "calculate",
-    TriccPaterns.escalated_end: "escalated_end",
-    TriccPaterns.activity_end: "activity_end",
-    TriccPaterns.calculate: "calculate",
-    TriccPaterns.count: "count",
-    TriccPaterns.add: "add",
-    TriccPaterns.operation: "",
-    TriccPaterns.note: "note",
-    TriccPaterns.container_hint_media: "",
-    TriccPaterns.hint: "hint",
-    TriccPaterns.help: "help",
-    TriccPaterns.select_multiple: "select_multiple",
-    TriccPaterns.select_one: "select_one",
-    TriccPaterns.select_yesno: "select_one",
-    TriccPaterns.decimal: "decimal",
-    TriccPaterns.integer: "integer",
-    TriccPaterns.text: "text",
-    TriccPaterns.date: "date",
-    TriccPaterns.select_option: "",
-    TriccPaterns.not_available: "",
-    TriccPaterns.quantity: "",
+    TriccRefMixin(system='tricc_type', code='activity').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='process_start').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='link_throw').scv(): "",  # should not be implemenbed
+    TriccRefMixin(system='tricc_type', code='link_catch').scv(): "",
+    TriccRefMixin(system='tricc_type', code='logic').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='exclusive').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='inclusive').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='wait').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='output').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='escalated_end').scv(): "escalated_end",
+    TriccRefMixin(system='tricc_type', code='activity_end').scv(): "activity_end",
+    TriccRefMixin(system='tricc_type', code='calculate').scv(): "calculate",
+    TriccRefMixin(system='tricc_type', code='count').scv(): "count",
+    TriccRefMixin(system='tricc_type', code='add').scv(): "add",
+    TriccRefMixin(system='tricc_type', code='operation').scv(): "",
+    TriccRefMixin(system='tricc_type', code='note').scv(): "note",
+    TriccRefMixin(system='tricc_type', code='container_hint_media').scv(): "",
+    TriccRefMixin(system='tricc_type', code='hint').scv(): "hint",
+    TriccRefMixin(system='tricc_type', code='help').scv(): "help",
+    TriccRefMixin(system='tricc_type', code='select_multiple').scv(): "select_multiple",
+    TriccRefMixin(system='tricc_type', code='select_one').scv(): "select_one",
+    TriccRefMixin(system='tricc_type', code='select_yesno').scv(): "select_one",
+    TriccRefMixin(system='tricc_type', code='decimal').scv(): "decimal",
+    TriccRefMixin(system='tricc_type', code='integer').scv(): "integer",
+    TriccRefMixin(system='tricc_type', code='text').scv(): "text",
+    TriccRefMixin(system='tricc_type', code='date').scv(): "date",
+    TriccRefMixin(system='tricc_type', code='select_option').scv(): "",
+    TriccRefMixin(system='tricc_type', code='not_available').scv(): "",
+    TriccRefMixin(system='tricc_type', code='quantity').scv(): "",
 }
 
-GROUP_TRICC_TYPE = [TriccPaterns.process_start]
+GROUP_TRICC_TYPE = [TriccRefMixin(system='tricc_type', code='process_start]').scv()]
 
 SURVEY_MAP = {
     "type": ODK_TRICC_TYPE_MAP,
@@ -396,9 +403,9 @@ def simple_and_join(left, right):
     right_issue = right is None or right == ""
     left_neg = left == False or left == 0 or left == "0" or left == "false()"
     right_neg = right == False or right == 0 or right == "0" or right == "false()"
-    if issubclass(left.__class__, (TriccSCV, TriccBaseModel)):
+    if issubclass(left.__class__, (TriccReference, TriccBaseModel)):
         left = get_export_name(left)
-    if issubclass(right.__class__, (TriccSCV, TriccBaseModel)):
+    if issubclass(right.__class__, (TriccReference, TriccBaseModel)):
         right = get_export_name(right)
 
     if left_issue and right_issue:
@@ -436,9 +443,9 @@ def nand_join(left, right):
     right_issue = right is None or right == ""
     left_neg = left == False or left == 0 or left == "0" or left == "false()"
     right_neg = right == False or right == 0 or right == "0" or right == "false()"
-    if issubclass(left.__class__, (TriccSCV, TriccBaseModel)):
+    if issubclass(left.__class__, (TriccReference, TriccBaseModel)):
         left = get_export_name(left)
-    if issubclass(right.__class__, (TriccSCV, TriccBaseModel)):
+    if issubclass(right.__class__, (TriccReference, TriccBaseModel)):
         right = get_export_name(right)
     if left_issue and right_issue:
         logger.error("and with both terms empty")
@@ -592,7 +599,7 @@ def get_export_name(node):
 def get_list_names(list):
     names = []
     for elm in list:
-        if issubclass(elm.__class__, (TriccSCV, TriccBaseModel)):
+        if issubclass(elm.__class__, (TriccReference, TriccBaseModel)):
             names.append(get_export_name(elm))
         elif isinstance(elm, str):
             names.append(elm)
@@ -601,17 +608,19 @@ def get_list_names(list):
 def convert_basic(node):
     name = clean_name(node.scv())
     label = node.display
-    odk_type = ODK_TRICC_TYPE_MAP[node.type_scv.code]
+    archetype = get_archetype(node).scv()
+    odk_type = ODK_TRICC_TYPE_MAP.get(getattr(node, 'display_type', None),'calculate')
     return (name, label, odk_type)
 
+
 def convert_note(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    df_survey.loc[len(df_survey)] = convert_generic(
+    survey_row = convert_generic(
         G, node, processed_nodes, strategy, df_survey,
         df_choices, **kwargs
     )
+            
 # Create helper to generate relevance from path in graph 
 # for Activity end the relevance will be the expression if there is no expression 
-
 
 def convert_calculate(G, node, processed_nodes, out_strategy, df_survey, **kwargs):
     name, label, x = convert_basic(node)
@@ -648,29 +657,37 @@ def convert(
     **kwargs
 ):
     if is_ready_to_process(G, node, processed_nodes, stashed_nodes):
-        if node.type_scv and node.type_scv.system + \
-            '.'+node.type_scv.code in TRICC_BUILDERS:
-            builder=node.type_scv.system +'.'+node.type_scv.code
-            TRICC_BUILDERS[builder](G, node, processed_nodes, out_strategy, df_survey=df_survey, df_choices=df_choices)
+        archetype = get_archetype(node).scv()
+        display_type = getattr(node,'display_type', None)
+        if display_type and display_type in  TRICC_BUILDERS:
+            TRICC_BUILDERS[display_type](G, node, processed_nodes, out_strategy, df_survey=df_survey, df_choices=df_choices)
             return True
-        elif not node.type_scv:
+        elif archetype and archetype in  TRICC_BUILDERS:
+            TRICC_BUILDERS[archetype](G, node, processed_nodes, out_strategy, df_survey=df_survey, df_choices=df_choices)
+            return True
+        elif not archetype:
             logger.error(f"{node.scv()}: missing type")
             exit()
         else:
-            logger.error(f"{node.scv()}: no converter for {node.type_scv}")
+            logger.error(f"{node.scv()}: no converter for {archetype}")
             exit()
 
-def get_value(processed_nodes, ref, strategy):
+def get_value(processed_nodes, ref, strategy, prev=None):
 
-    if isinstance(ref, (TriccSCV)):
+    if isinstance(ref, (TriccReference)):
         svc = processed_nodes.get_latest_matching_str(
             ref.value.split('::')[0]
         )
-        return strategy.get_tricc_operation_operand(TriccSCV(svc))
+        return strategy.get_tricc_operation_operand(TriccReference(svc))
+    elif ref == '$this':
+        if prev:
+            return TriccReference(prev)
+        else:
+            strategy.get_tricc_operation_operand(ref)
     else:
         return strategy.get_tricc_operation_operand(ref)
 #Move to base export strategy?   
-def convert_expression(expression, activity, G, node, processed_nodes, out_strategy, **kwargs ):
+def convert_expression(expression, activity, G, node, processed_nodes, out_strategy, prev=None, **kwargs ):
     if isinstance(activity, TriccActivity):
         activity_expression = out_strategy.OPERATOR_EXPORT[TriccOperator.ISTRUE](out_strategy, [clean_name(activity.scv())])
     else:
@@ -688,7 +705,7 @@ def convert_expression(expression, activity, G, node, processed_nodes, out_strat
             ) if isinstance(
                     exp, 
                     TriccOperation
-            ) else get_value(processed_nodes, exp, out_strategy) for exp in expression.reference
+            ) else get_value(processed_nodes, exp, out_strategy, prev) for exp in expression.reference
         ]
         expression = out_strategy.OPERATOR_EXPORT[expression.operator](out_strategy, references)
     if activity_expression and expression:
@@ -700,21 +717,24 @@ def convert_expression(expression, activity, G, node, processed_nodes, out_strat
     #  or f'{OPERATOR_MAP[operator]}' if not isinstance(exp, TriccStatic) else exp.value
     
 #def get_latest_instance(expression, G, node, processed_nodes, **kwargs):
-#    if isinstance(expression, TriccSCV):
+#    if isinstance(expression, TriccReference):
 #        return get_latest_matching_str(f"{expression.value}::")
 #    else:
 #        return str(exp)
 
 def get_relevance(G, node, processed_nodes, strategy, **kwargs):
+    # TODO need 2 step approach of to provide the list of activity involved
+    edges = G.in_edges(node.scv(), keys=True, data=True)
     expressions = list(filter(lambda x: x is not None, [
         convert_expression(
-            data['condition'] if 'condition' in data else None,
+            data.get('condition', None),
             data['activity'],
             G,
             node,
             processed_nodes,
             strategy,
-            **kwargs) for u, v, k, data in G.in_edges(node.scv(), keys=True, data=True)
+            prev=u,
+            **kwargs) for u, v, k, data in edges
     ]))
 
     applicability_condition = convert_expression(
@@ -764,16 +784,6 @@ def convert_generic(
     ]
     
 
-def convert_select_multiple(G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs):
-    survey_row = convert_generic(
-        G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs
-    )
-    list_name = add_options(node, df_choices)
-    survey_row[0] = f"select_multiple {list_name}"
-    df_survey.loc[len(df_survey)] = survey_row
-
 
 def add_options(node, df_choices):
     list_name = node.attributes.get(
@@ -806,58 +816,22 @@ def add_yes_no_options(df_choices):
             ]
     return list_name
 
-def convert_select_one(G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs):
-    survey_row = convert_generic(
-        G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs
-    )
-    list_name = add_options(node, df_choices)
-    survey_row[0] = f"select_one {list_name}"
-    df_survey.loc[len(df_survey)] = survey_row
-
-
-def convert_select_yesno(G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs):
-    survey_row = convert_generic(
-        G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs
-    )
-    list_name = add_yes_no_options(df_choices)
-    survey_row[0] = f"select_multiple {list_name}"
-    df_survey.loc[len(df_survey)] = survey_row
-
-
 def convert_select_option(G, node, processed_nodes, strategy, df_choices, **kwargs):
     add_options(node, df_choices)
 
 
-def convert_decimal(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
+
+def convert_input(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
     df_survey.loc[len(df_survey)] = convert_generic(
         G, node, processed_nodes, strategy, df_survey,
         df_choices, **kwargs
     )
 
 
-def convert_integer(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    df_survey.loc[len(df_survey)] = convert_generic(
-        G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs
-    )
 
 
-def convert_text(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    df_survey.loc[len(df_survey)] = convert_generic(
-        G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs
-    )
 
 
-def convert_date(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    df_survey.loc[len(df_survey)] = convert_generic(
-        G, node, processed_nodes, strategy, df_survey,
-        df_choices, **kwargs
-    )
 
 
 def convert_rhombus(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -873,7 +847,7 @@ def convert_start(G, node, processed_nodes, strategy, df_survey, df_choices, **k
 
 
 def convert_activity_start(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs)
+    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices=df_choices, **kwargs)
 
 
 def convert_link_in(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -885,11 +859,11 @@ def convert_link_out(G, node, processed_nodes, strategy, df_survey, df_choices, 
 
 
 def convert_count(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs)
+    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices=df_choices, **kwargs)
 
 
 def convert_add(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs)
+    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices=df_choices, **kwargs)
 
 
 def convert_container_hint_media(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -938,11 +912,11 @@ def convert_not(G, node, processed_nodes, strategy, df_survey, df_choices, **kwa
 
 
 def convert_end(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs)
+    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices=df_choices, **kwargs)
 
 
 def convert_activity_end(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs)
+    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices=df_choices, **kwargs)
 
 
 def convert_edge(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -978,38 +952,41 @@ def convert_context(G, node, processed_nodes, strategy, df_survey, df_choices, *
 
 
 TRICC_BUILDERS = {
-    'tricc_type.note': convert_note,
-    'tricc_type.calculate': convert_calculate,
-    'tricc_type.output': convert_calculate,
-    'tricc_type.select_multiple': convert_select_multiple,
-    'tricc_type.select_one': convert_select_one,
-    'tricc_type.select_yesno': convert_select_yesno,
-    'tricc_type.select_option': convert_select_option,
-    'tricc_type.decimal': convert_decimal,
-    'tricc_type.integer': convert_integer,
-    'tricc_type.text': convert_text,
-    'tricc_type.date': convert_date,
-    'tricc_type.rhombus': convert_rhombus,  # fetch data
-    'tricc_type.goto': convert_goto,  #: start the linked activity within the target activity
-    'tricc_type.start': convert_start,  #: main start of the algo
-    'tricc_type.activity_start': convert_activity_start,  #: start of an activity (link in)
-    'tricc_type.link_in': convert_link_in,
-    'tricc_type.link_out': convert_link_out,
-    'tricc_type.count': convert_count,  #: count the number of valid input
-    'tricc_type.add': convert_add,  # add counts
-    'tricc_type.container_hint_media': convert_container_hint_media,  # DEPRECATED
-    'tricc_type.activity': convert_activity,
-    'tricc_type.help': convert_help_message,
-    'tricc_type.hint': convert_hint_message,
-    'tricc_type.exclusive': convert_not,
-    'tricc_type.end': convert_end,
-    'tricc_type.activity_end': convert_activity_end,
-    'tricc_type.edge': convert_edge,
-    'tricc_type.page': convert_page,
-    'tricc_type.not_available': convert_not_available,
-    'tricc_type.quantity': convert_quantity,
-    'tricc_type.bridge': convert_bridge,
-    'tricc_type.wait': convert_wait,
-    'tricc_type.operation': convert_operation,
-    'tricc_type.context': convert_context,
+    
+    TriccRefMixin(system='tricc_type', code='note').scv(): convert_note,
+    TriccRefMixin(system='tricc_type', code='calculate').scv(): convert_calculate,
+    TriccRefMixin(system='tricc_type', code='output').scv(): convert_calculate,
+    TriccRefMixin(system='tricc_type', code='input').scv(): convert_input,
+    # TriccRefMixin(system='tricc_type', code='select_multiple').scv(): convert_select_multiple,
+    # TriccRefMixin(system='tricc_type', code='select_one').scv(): convert_select_one,
+    # TriccRefMixin(system='tricc_type', code='select_yesno').scv(): convert_select_yesno,
+    # TriccRefMixin(system='tricc_type', code='select_option').scv(): convert_select_option,
+    # TriccRefMixin(system='tricc_type', code='decimal').scv(): convert_decimal,
+    # TriccRefMixin(system='tricc_type', code='integer').scv(): convert_integer,
+    # TriccRefMixin(system='tricc_type', code='text').scv(): convert_text,
+    # TriccRefMixin(system='tricc_type', code='date').scv(): convert_date,
+    # TriccRefMixin(system='tricc_type', code='quantity').scv(): convert_quantity,
+
+    TriccRefMixin(system='tricc_type', code='rhombus').scv(): convert_rhombus,  # fetch data
+    TriccRefMixin(system='tricc_type', code='goto').scv(): convert_goto,  #: start the linked activity within the target activity
+    TriccRefMixin(system='tricc_type', code='start').scv(): convert_start,  #: main start of the algo
+    TriccRefMixin(system='tricc_type', code='activity_start').scv(): convert_activity_start,  #: start of an activity (link in)
+    TriccRefMixin(system='tricc_type', code='link_in').scv(): convert_link_in,
+    TriccRefMixin(system='tricc_type', code='link_out').scv(): convert_link_out,
+    TriccRefMixin(system='tricc_type', code='count').scv(): convert_count,  #: count the number of valid input
+    TriccRefMixin(system='tricc_type', code='add').scv(): convert_add,  # add counts
+    TriccRefMixin(system='tricc_type', code='container_hint_media').scv(): convert_container_hint_media,  # DEPRECATED
+    TriccRefMixin(system='tricc_type', code='activity').scv(): convert_activity,
+    # TriccRefMixin(system='tricc_type', code='help').scv(): convert_help_message,
+    # TriccRefMixin(system='tricc_type', code='hint').scv(): convert_hint_message,
+    TriccRefMixin(system='tricc_type', code='exclusive').scv(): convert_not,
+    TriccRefMixin(system='tricc_type', code='end').scv(): convert_end,
+    TriccRefMixin(system='tricc_type', code='activity_end').scv(): convert_activity_end,
+    TriccRefMixin(system='tricc_type', code='edge').scv(): convert_edge,
+    TriccRefMixin(system='tricc_type', code='page').scv(): convert_page,
+    TriccRefMixin(system='tricc_type', code='not_available').scv(): convert_not_available,
+    TriccRefMixin(system='tricc_type', code='bridge').scv(): convert_bridge,
+    TriccRefMixin(system='tricc_type', code='wait').scv(): convert_wait,
+    TriccRefMixin(system='tricc_type', code='operation').scv(): convert_operation,
+    TriccRefMixin(system='tricc_type', code='context').scv(): convert_context,
 }

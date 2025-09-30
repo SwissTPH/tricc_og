@@ -1,4 +1,5 @@
-from tricc_og.builders.xls_form import (
+from pandas._config.config import is_callable
+from tricc_og.builders.tricc_to_xls_form import (
     CHOICE_MAP,
     SURVEY_MAP,
     convert,
@@ -11,13 +12,14 @@ import pandas as pd
 import abc
 import logging
 import os
-from tricc_og.visitors.tricc_project import walktrhough_tricc_processed_stached, is_ready_to_process
+from tricc_og.visitors.tricc_project import walktrhough_tricc_processed_stached, is_ready_to_process, save_graphml
 import datetime
 from .base_export_strategy import BaseExportStrategy
 from tricc_og.models.base import (
     TriccOperation,
     TriccStatic,
-    TriccSCV
+    TriccReference,
+    TriccTask
 )
 from tricc_og.models.ordered_set import OrderedSet
 from tricc_og.models.operators import TriccOperator
@@ -47,7 +49,7 @@ class XLSFormStrategy(BaseExportStrategy):
 
             #nodes_dict['name'].append(latest_instance.instantiate.code)
             #nodes_dict['label'].append(latest_instance.instantiate.label)
-            #nodes_dict['type'].append(latest_instance.instantiate.type_scv.code)
+            #nodes_dict['type'].append(latest_instance.instantiate.value_type.code)
 
         # df_survey.loc[:,'name'] = nodes_dict['name']
         # df_survey.loc[:,'label'] = nodes_dict['label']
@@ -66,7 +68,6 @@ class XLSFormStrategy(BaseExportStrategy):
     def execute(self, processes=[]):
         stashed_nodes = OrderedSet()
         processed_nodes = OrderedSet()
-
         calculates = []
         # context need to have their own rules/calculate
         # all QS context will take the apply the upstream context
@@ -75,67 +76,64 @@ class XLSFormStrategy(BaseExportStrategy):
         # all the node with only 1 context in the in_edge should be grouped together
 
         # 1 creating the calculates for the contexts
+        for impl in self.project.implementations:
+            main_start = list(impl.starts)[0]
+            title = impl.display
+            form_id = impl.scv()
+            file_name = form_id + ".xlsx"
+            # make a 'settings' tab
+            nodes_dict = {key: [] for key in ['name', 'label', 'type', 'calculation']}
+            now = datetime.datetime.now()
+            indx = [[1]]
 
-        if "main" in self.project.impl_graph_process_start:
-            main_start = self.project.impl_graph_process_start["main"][0].scv()
-        else:
-            logger.error("form id required in the first start node")
-            exit()
-        title = self.project.title
-        form_id = self.project.scv()
-        file_name = form_id + ".xlsx"
-        # make a 'settings' tab
-        nodes_dict = {key: [] for key in ['name', 'label', 'type', 'calculation']}
-        now = datetime.datetime.now()
-        indx = [[1]]
+            settings = {
+                "form_title": title,
+                "form_id": form_id,
+                "version": now,
+                "default_language": "English (en)",
+                "style": "pages",
+            }
+            df_settings = pd.DataFrame(settings, index=indx)
 
-        settings = {
-            "form_title": title,
-            "form_id": form_id,
-            "version": now,
-            "default_language": "English (en)",
-            "style": "pages",
-        }
-        df_settings = pd.DataFrame(settings, index=indx)
+            newpath = os.path.join(self.output_path, file_name)
+            # create newpath if it not exists
+            if not os.path.exists(self.output_path):
+                os.makedirs(self.output_path)
+            save_graphml(impl.graph, main_start, "graph_out")
 
-        newpath = os.path.join(self.output_path, file_name)
-        # create newpath if it not exists
-        if not os.path.exists(self.output_path):
-            os.makedirs(self.output_path)
-
-        walktrhough_tricc_processed_stached(
-            self.project.impl_graph,
-            main_start,
-            convert,
-            processed_nodes,
-            stashed_nodes,
-            strategy=self,
-            node_path=[],
-            df_survey=self.df_survey,
-            df_choices=self.df_choice,
-        )
-        logger.info("dangling nodes")
-        for node in self.project.impl_graph.nodes():
-            if node not in processed_nodes:
-                logger.info(node)
-        # create a Pandas Excel writer using XlsxWriter as the engine
-        self.export_as_xlsx(self.project.impl_graph, self.df_survey, self.df_choice, df_settings, newpath)
-
-    def get_tricc_operation_expression(self, operation):
-        ref_expressions = []
-        for r in operation.reference:
-            r_expr = self.get_tricc_operation_operand(r)
-            if isinstance(r_expr, str):
-                r_expr = safe_to_bool_logic(r_expr)
-            ref_expressions.append(r_expr)
-        # build lower level
-        if hasattr(self, f"tricc_operation_{operation.operator}"):
-            callable = getattr(self, f"tricc_operation_{operation.operator}")
-            return callable(ref_expressions)
-        else:
-            raise NotImplementedError(
-                f"This type of opreation '{operation.operator}' is not supported in this strategy"
+            walktrhough_tricc_processed_stached(
+                impl.graph,
+                main_start,
+                convert,
+                processed_nodes,
+                stashed_nodes,
+                strategy=self,
+                node_path=[],
+                df_survey=self.df_survey,
+                df_choices=self.df_choice,
             )
+            logger.info("dangling nodes")
+            for node in impl.graph.nodes():
+                if node not in processed_nodes:
+                    logger.info(node)
+            # create a Pandas Excel writer using XlsxWriter as the engine
+            self.export_as_xlsx(impl.graph, self.df_survey, self.df_choice, df_settings, newpath)
+
+        def get_tricc_operation_expression(self, operation):
+            ref_expressions = []
+            for r in operation.reference:
+                r_expr = self.get_tricc_operation_operand(r)
+                if isinstance(r_expr, str):
+                    r_expr = safe_to_bool_logic(r_expr)
+                ref_expressions.append(r_expr)
+            # build lower level
+            if hasattr(self, f"tricc_operation_{operation.operator}"):
+                callable = getattr(self, f"tricc_operation_{operation.operator}")
+                return callable(ref_expressions)
+            else:
+                raise NotImplementedError(
+                    f"This type of opreation '{operation.operator}' is not supported in this strategy"
+                )
 
     def tricc_operation_not(self, ref_expressions):
         return negate_term(ref_expressions[0])
@@ -182,7 +180,7 @@ class XLSFormStrategy(BaseExportStrategy):
     def tricc_operation_equal(self, ref_expressions):
         return f"${{{ref_expressions[0]}}} = {ref_expressions[1]}"
 
-    def tricc_operation_not_equal(self, ref_expressions):
+    def tricc_operation_NOTEQUAL(self, ref_expressions):
         return f"${{{ref_expressions[0]}}} != {ref_expressions[1]}"
 
     def tricc_operation_case(self, ref_expressions):
@@ -213,7 +211,7 @@ class XLSFormStrategy(BaseExportStrategy):
     def tricc_operation_exists(self, ref_expressions):
         parts = []
         for ref in ref_expressions:
-            parts.append(self.tricc_operation_not_equal([ref, "''"]))
+            parts.append(self.tricc_operation_NOTEQUAL([ref, "''"]))
         return self.tricc_operation_and(parts)
     
     #table, sex, x(age), Y(weight), give Z
@@ -278,8 +276,12 @@ class XLSFormStrategy(BaseExportStrategy):
             return f"'{r}'"
         elif isinstance(r, (int, float)):
             return r
-        elif isinstance(r, TriccSCV):
+        elif isinstance(r, TriccReference):
             return clean_name(r.value)
+        elif r == '$this':
+            return '.'
+        elif isinstance(r, TriccTask):
+            return r.scv()
         else:
             raise NotImplementedError(
                 f"This type of node {r.__class__} is not supported within an operation"
@@ -291,7 +293,7 @@ class XLSFormStrategy(BaseExportStrategy):
         TriccOperator.ADD_OR: tricc_operation_or_and,
         TriccOperator.NOT: tricc_operation_not,
         TriccOperator.OR: tricc_operation_or,
-        TriccOperator.NOT_EQUAL: tricc_operation_not_equal,
+        TriccOperator.NOTEQUAL: tricc_operation_NOTEQUAL,
         TriccOperator.LESS_OR_EQUAL: tricc_operation_less_or_equal,
         TriccOperator.MORE_OR_EQUAL: tricc_operation_more_or_equal,
         TriccOperator.BETWEEN: tricc_operation_between,
@@ -309,4 +311,5 @@ class XLSFormStrategy(BaseExportStrategy):
         TriccOperator.AGE_YEAR: tricc_operation_age_year,
         TriccOperator.ZSCORE: tricc_operation_zscore,
         TriccOperator.IZSCORE: tricc_operation_izscore,
+        TriccOperator.SELECTED: tricc_operation_selected,
     }  

@@ -26,7 +26,7 @@ class BaseExportStrategy:
         raise NotImplementedError(f"This type of opreration  is not supported in this strategy")
     
     @staticmethod
-    def tricc_operation_not_equal(ref_expressions):
+    def tricc_operation_notequal(ref_expressions):
         raise NotImplementedError(f"This type of opreration  is not supported in this strategy")
     @staticmethod
     def tricc_operation_not(ref_expressions):

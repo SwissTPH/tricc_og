@@ -1,11 +1,31 @@
 import logging
-from tricc_og.models.base import TriccMixinRef, FlowType, TriccBaseModel, TriccActivity, to_scv_str, TriccSCV
+from tricc_og.builders.utils import generate_id
+from tricc_og.models.base import TriccRefMixin, FlowType, TriccBaseModel, TriccActivity, to_scv_str, TriccReference, TriccSequence, TriccRefMixin
 import networkx as nx
 from networkx.exception import NetworkXNoCycle, NetworkXNoPath, NetworkXError
 
 logger = logging.getLogger(__name__)
 NODE_ID = '7636'
 
+
+def get_archetype(node):
+    if isinstance(node, TriccSequence):
+        return TriccRefMixin(system='tricc_type', code=node.type)
+    elif isinstance(node, TriccActivity):
+        if node.trigger:
+            return TriccRefMixin(system='tricc_type', code='activity')  # FIXME manage sequence in export strategy
+        else:
+            return TriccRefMixin(system='tricc_type', code='activity')
+    elif (
+        node.concept
+        and node.concept.property
+    ):
+        p = [p for p in node.concept.property if p.code=='archetype']
+        if p:
+            archetype_scv = p[0].valueString
+            return TriccRefMixin(system=get_system_from_scv(archetype_scv), code=get_code_from_scv(archetype_scv))
+    
+    return None
 
 def get_element(graph, system, code, version=None, instance=None, white_list=None):
     try:
@@ -31,19 +51,25 @@ def get_element(graph, system, code, version=None, instance=None, white_list=Non
                 if isinstance(n, tuple) and isinstance(n[1], dict) and 'data' in n[1]:
                     n = n[1]['data']
                 if not issubclass(n.__class__, TriccBaseModel):
-                    logger.error(f"not expected object {n}")
+                    raise Exception (f"not expected object {n}")
                     return None
                 if n.system == system and str(n.code) == str(code):
                     return n
-            logger.error(f"question {system}:{code} not found")
+            raise Exception(f"question {system}:{code} not found")
     except Exception as e:
         pass
 
 
 def get_elements(graph, system, code, version=None):
-    ref = TriccMixinRef(code=str(code), system=str(system), version=version).scv()
+    ref = TriccRefMixin(code=str(code), system=str(system), version=version).scv()
     return [n[1]['data'] for n in filter(lambda node:  node[0].startswith(ref), graph.nodes(data=True))]
 
+def get_graph_node(graph, ref):
+    traget_node = graph.nodes[ref]
+    if 'data' in traget_node:
+        return traget_node['data']
+    else:
+        raise Exception(f"cannot find {ref} in graph")
 
 def add_flow(
         graph,
@@ -54,7 +80,7 @@ def add_flow(
         flow_type=FlowType("SEQUENCE"),
         **kwargs
 ):
-    attributes = kwargs if kwargs else {}
+    attributes = { k: v for (k,v) in kwargs.items() if v} if kwargs else dict()
     if label:
         attributes['label'] = label
     if not isinstance(from_, (str, int)):
@@ -73,14 +99,14 @@ def add_flow(
 def is_ready_to_process(G, node, processed_nodes, stashed_nodes):
     references = []
     if hasattr(node, 'expression') and node.expression:
-        references = node.expression.get_references() # gives only triccSCV
-    previous_node_processed = [e[0] in processed_nodes and 
-        (
-            not e[3].get('activity', None) or
-            not isinstance(e[3]['activity'], TriccActivity) or
-            e[3]['activity'].scv() in processed_nodes
+        references = node.expression.get_references() # gives only TriccReference
+    previous_node_processed = [e[0] in processed_nodes #and 
+        #(
+            # not e[3].get('activity', None) or
+            # not isinstance(e[3]['activity'], TriccActivity) or
+            # e[3]['activity'].scv() in processed_nodes
             
-        )
+        #)
         for e in list(G.in_edges(node.scv(), keys=True, data=True))]
     alarm = [ e[0] in processed_nodes and 
         isinstance(G.nodes[e[0]]['data'], TriccActivity) and e[3].get('activity', None) != G.nodes[e[0]]['data'] and
@@ -167,6 +193,7 @@ def walktrhough_tricc_processed_stached(G, start, callback, processed_nodes, sta
         next_node = stashed_nodes.pop()
         if prev_node == next_node:
             logger.error("LOOOOOOOOOOOOOOOOOOOOOP")
+            exit(1)
         walktrhough_tricc_node_processed_stached(G, next_node, callback, processed_nodes, stashed_nodes, strategy,
                             warn=False, node_path=node_path, **kwargs)
         prev_node = next_node
@@ -174,7 +201,7 @@ def walktrhough_tricc_processed_stached(G, start, callback, processed_nodes, sta
 #def export_tricc_operation(t_o, orderd_set_available_scv, export_strategy):
     # find the convertor from the strategy based on the operator
     # for all reference that are TriccOperation, recursive call
-    # for all refernece that are TriccSCV, find the most recent instance in orderd_set_available_scv
+    # for all refernece that are TriccReference, find the most recent instance in orderd_set_available_scv
     # for all triccValue, just use them as is
     # error for all other type
     # call the convertor with the list of refrence
@@ -235,15 +262,15 @@ def hierarchical_pos(G, root, width=1., pos=None, vert_gap=0.2, vert_loc=0.0, xc
 
 
 
-def import_mc_flow_from_activities(project, start, order):
+def import_mc_flow_from_activities(impl_graph, start, order):
     qs_processed = {}
     # looping on all activity
-    for node_id, attr in project.impl_graph.nodes(data=True):
+    for node_id, attr in dict(impl_graph.nodes(data=True)).items():
         node = attr['data']
-        if isinstance(node, TriccActivity) and node.attributes['expended']==False:
+        if isinstance(node, TriccActivity) and node.attributes.get('expended', False)==False:
             qs_processed = attempt_import_mc_flow_from_activity(
                 node,
-                project,
+                impl_graph,
                 start,
                 qs_processed,
                 order
@@ -260,7 +287,7 @@ def import_mc_flow_from_activities(project, start, order):
                 # we tried again, if it fail it will be added again on qs_processed
                 qs_processed = attempt_import_mc_flow_from_activity(
                     instance,
-                    project, start,
+                    impl_graph, start,
                     qs_processed,
                     order,
                     qs_impl=instances
@@ -268,10 +295,10 @@ def import_mc_flow_from_activities(project, start, order):
         filtered_qs = dict((k, v) for k, v in qs_processed.items() if v)
 
 
-def attempt_import_mc_flow_from_activity(node, project, start, qs_processed, order, qs_impl=None):
+def attempt_import_mc_flow_from_activity(node, impl_graph, start, qs_processed, order, qs_impl=None):
 
     unprocessed = import_mc_flow_from_activity(
-        node, project, start, qs_processed, qs_impl
+        node, impl_graph, start, qs_processed, qs_impl
     )
     # adding empty list to know that this node was processed once 
     # and may need to be reprocessed if another instance if found later
@@ -281,14 +308,14 @@ def attempt_import_mc_flow_from_activity(node, project, start, qs_processed, ord
         qs_processed = merge_dict_lists(unprocessed, qs_processed)
     else:
         # adding the activity graph may have created loops
-        new_activities = unloop_from_node(project.impl_graph, start, order)
+        new_activities = unloop_from_node(impl_graph, start, order)
         # new activity from unlooping are not extended so we will need to do that later
         if new_activities:
             qs_processed = merge_dict_lists(qs_processed, new_activities)
     return qs_processed
             
 
-def import_mc_flow_from_activity(node, project, start, qs_processed, qs_impl=[]):
+def import_mc_flow_from_activity(node, impl_graph, start, qs_processed, qs_impl=[]):
     # getting node defintion
     
     # for each unextended instance of the question sequence,
@@ -300,7 +327,7 @@ def import_mc_flow_from_activity(node, project, start, qs_processed, qs_impl=[])
     # and could messup the unlooping
     unprocessed_from_expend = expend_impl_activity(
         node,
-        project,
+        impl_graph,
         start,
         qs_processed
     )
@@ -313,16 +340,25 @@ def import_mc_flow_from_activity(node, project, start, qs_processed, qs_impl=[])
 
 
 def expend_impl_activity(
-    node, project, start, qs_processed
+    node, impl_graph, start, qs_processed
 ):
     new_activity_instances = {}
+
     if "expended" in node.attributes and node.attributes["expended"]:
         return {}
     # avoid expending an activity not connected to main start
+    
+    # make_implementation_gaph(impl_graph, node, True)
+    
+    output = node.attributes.get('output', None)
+    output_def = output.instantiate
+    # WIP: I need to inject a subgraph but somehow keep the actiitvy
+    
+
     try:
         # will raise an exception if no path found
         paths = list(
-            nx.node_disjoint_paths(project.impl_graph, start.scv(), node.scv())
+            nx.node_disjoint_paths(impl_graph, start.scv(), node.scv())
         )
     # if QS start not attached to start, SHOULD NOT be use
     except NetworkXNoPath:
@@ -332,24 +368,28 @@ def expend_impl_activity(
         exit(-1)
     activity_label = node.display + (("::" + str(node.instance)) if node.instance else '')
     node_def = node.instantiate
-    output_def = node_def.attributes.get('output', None)
     logger.info(f"loading Activity {activity_label}")
     # add node to graph (if any new)
     node.attributes["expended"] = True
     i_nodes = [
         (node.scv(), {"data": node},)
     ]
-    output = node.attributes.get('output', None)
     if output:
         i_nodes.append((output.scv(), {"data": output},))
     qs_nodes = [a['data'] for (n, a) in node_def.graph.nodes(data=True)]
-    qs_nodes.remove(node_def)
+    # for activity (not segments), 
+    # remove the start node because it is also the activity itself
+    if node_def in qs_nodes:
+        qs_nodes.remove(node_def)
+    # remove output_def because it has a dedicated management
     if output_def:
         qs_nodes.remove(output_def)
-    # getting the list of the nodes instance that need to be used inside the QS
-    i_nodes += [
-        get_most_probable_instance(
-            project.impl_graph,
+    # getting the list of the nodes instance that need to be used inside the QS, 
+    # make new instance if none found
+    
+    for n in qs_nodes:
+        existing_node_instance = get_most_probable_instance(
+            impl_graph,
             paths,
             n.system,
             n.code,
@@ -357,13 +397,16 @@ def expend_impl_activity(
             start=node,
             #force_new=(node.instance > 1)
         )
-        for n in qs_nodes
-    ]
-    node.graph.add_nodes_from(i_nodes)
+        if existing_node_instance:
+            i_nodes.append(existing_node_instance)
+        else:
+            new_instance = n.make_instance()
+            i_nodes.append((new_instance.scv(),{'data':new_instance},))
+    impl_graph.add_nodes_from(i_nodes)
     edges_def = list(node_def.graph.out_edges(keys=True, data=True))
     for e in edges_def:
         u = node_def.graph.nodes[e[0]]['data']
-        imp_u = get_element(project.impl_graph, u.system, u.code, u.version, white_list=i_nodes)
+        imp_u = get_element(impl_graph, u.system, u.code, u.version, white_list=i_nodes)
         if(
             isinstance(imp_u, TriccActivity) and
             imp_u != node
@@ -380,18 +423,17 @@ def expend_impl_activity(
                 new_activity_instances[str(imp_u.code)].append(imp_u)
         
         v = node_def.graph.nodes[e[1]]['data']
-        imp_v = get_element(project.impl_graph, v.system, v.code, v.version, white_list=i_nodes)
+        imp_v = get_element(impl_graph, v.system, v.code, v.version, white_list=i_nodes)
         
         data = {}
         for key, value in e[3].items():
             data[key] = value if key != 'activity' else node
-        node.graph.add_edge(imp_u.scv(), imp_v.scv(), **data)
+        impl_graph.add_edge(imp_u.scv(), imp_v.scv(), **data)
     
     # add calculate
     # rebase node following the QS after the result (before adding the internal QS nod
-    project.impl_graph = nx.compose(project.impl_graph, node.graph)
     if output:
-        rebase_edges(project.impl_graph, node, output)
+        rebase_edges(impl_graph, node, output)
     return new_activity_instances
 
 
@@ -429,32 +471,105 @@ def get_most_probable_instance(
         graph.add_node(new.scv(), data=new)
         return (new.scv(), {"data": new})
     else:
-        logger.error(f"node not found {to_scv_str(system, code, version)}")
+
+        logger.debug(f"node not found {to_scv_str(system, code, version)}")
 
 
-def make_implementation(project):
-    for node_hash, attr in project.graph.nodes(data=True):
+def get_concept_from_project(project, code):
+    return next((c for cs in project.code_systems.values() for c in cs.concept if c.code == code), None)
+
+
+def make_implementation_gaph(impl_graph, activity_instance, reuse_instance=False):
+    activity = activity_instance.instantiate
+    if not activity:
+        raise Exception(f"need an activity instance for {activity_instance.scv()}")
+    output = activity_instance.attributes.get('output', None)
+    for node_hash, attr in activity.graph.nodes(data=True):
         node = attr["data"]
         # Create a new custom node with the same attributes
-        impl_node = node.make_instance()
+        if node == output.instantiate:
+            impl_node = output
+        elif ( reuse_instance or node == output) and node.instances:
+            impl_node = node.instances[0]
+        else:
+            impl_node = node.make_instance()
         # Add custom node to the new graph with the same node id
-        project.impl_graph.add_node(impl_node.scv(), data=impl_node)
+        impl_graph.add_node(impl_node.scv(), data=impl_node)
+    for u, v, data in activity.graph.out_edges(data=True):
+        u_impl = activity.graph.nodes[u]["data"].instances[-1]
+        v_impl = activity.graph.nodes[v]["data"].instances[-1]
+        impl_graph.add_edge(u_impl.scv(), v_impl.scv(), **data)
 
-    for process, start_nodes in project.graph_process_start.items():
-        for start_node in start_nodes:
-            if process not in project.impl_graph_process_start:
-                project.impl_graph_process_start[process] = []
-            project.impl_graph_process_start[process].append(start_node.instances[0])
 
-    for u, v, data in project.graph.out_edges(data=True):
-        if (
-            project.graph.nodes[u]["data"].code == NODE_ID
-            or project.graph.nodes[v]["data"].code == NODE_ID
-        ):
-            pass
-        u_impl = project.graph.nodes[u]["data"].instances[0]
-        v_impl = project.graph.nodes[v]["data"].instances[0]
-        project.impl_graph.add_edge(u_impl.scv(), v_impl.scv(), **data)
+def make_main_implementation(project):
+    # Create an activity to host the main implementation graph
+    main = TriccActivity(
+        code=project.code,
+        system=project.system,
+        display=project.title,
+    )
+    # create a start node for main activity
+    start_node = TriccSequence(
+        code=generate_id("ms"),
+        system="sequence",
+        type="start"
+    )
+    start_node = start_node.make_instance()
+    main.starts.add(start_node)
+
+    main.graph.add_node(start_node.scv(), data=start_node)
+        
+    previous_bridge = start_node
+        # Walk through each process in order
+    for proc in project.order:
+        if proc not in project.segments:
+            continue
+    
+        # Bridge node for this process group: ensure all previous done before next
+        bridge_node = TriccSequence(
+            code=generate_id("mb"+proc),
+            system="sequence",
+            type="bridge"
+        )
+        bridge_node = bridge_node.make_instance()
+        main.graph.add_node(bridge_node.scv(), data=bridge_node)
+
+        # Add all segments in parallel for this process
+        for activity in project.segments[proc]:
+            impl_activity = activity.make_instance()
+            main.graph.add_node(impl_activity.scv(), data=impl_activity)
+            add_flow(main.graph, None, previous_bridge.scv(), impl_activity.scv())
+            add_flow(main.graph, None, impl_activity.scv(), bridge_node.scv())
+
+                # Ensure instances of all nodes of this activity exist in impl graph
+            #make_implementation_gaph(main.graph, activity.graph)
+            # for each  of the activity.starts, add start to main.graph and make an edge from the bridge node and this start
+            # for start_node in activity.starts:
+            #     # Add start node to main graph if not already present
+            #     start_inst = start_node.instances[-1] if start_node.instances else start_node
+            #     if start_inst:
+            #     # Connect bridge to this start
+            #         add_flow(main.graph, None, previous_bridge.scv(), start_inst.scv())
+            #     else:
+            #         logger.error(f"no start node found for {activity.code}")
+            # # Activity output (if defined)
+            # ends = get_end_nodes(activity)
+
+            # for end in ends:
+            #     output_inst = end.instances[-1] if end and end.instances else None
+            #     if output_inst:
+            #         add_flow(main.graph, None, output_inst, bridge_node)
+            #     else:
+            #         logger.error(f"no end node found for {activity.code}")
+
+        # This bridge becomes the dependency for the next process group
+        previous_bridge = bridge_node
+    
+    return main
+    
+    
+    
+
 
 
 # Unlooping function
@@ -509,6 +624,7 @@ UNLOOP_SCORE_FROM_SAME_ACTIVITY = 5
 UNLOOP_SCORE_REVERSE_ORDER = 3
 UNLOOP_SCORE_NOT_IN_ORDER = 0
 
+
 def unloop_from_node(graph, start, order):
     no_cycle_found = True
     new_activity_instances = {}
@@ -531,7 +647,7 @@ def unloop_from_node(graph, start, order):
                 edges_activities = set(d["activity"] for k, d in e_data.items())
                 if len(edges_activities) > 1:
                     scores[e[0]] += UNLOOP_SCORE_EDGE_MULTIPLE_ACTIVITY
-                if to_node.type_scv.system == "tricc_type" and to_node.type_scv.code == 'output':
+                if to_node.value_type.system == "tricc_type" and to_node.value_type.code == 'output':
                     scores[e[0]] += UNLOOP_SCORE_CALCULATE
                 if isinstance(to_node, TriccActivity):
                     if to_node.attributes.get('expended', False):

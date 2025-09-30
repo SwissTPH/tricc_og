@@ -8,7 +8,7 @@ class TriccNodeType(StrEnum):
     output = 'output',
     select_multiple = 'select_multiple'
     select_one = 'select_one'
-    select_yesno = 'select_yesno'
+    select_yesno = 'select_one yesno'
     select_option = 'select_option'
     decimal = 'decimal'
     integer = 'integer'
@@ -37,6 +37,13 @@ class TriccNodeType(StrEnum):
     wait = 'wait'
     operation = 'operation'
     context = 'context'
+    diagnosis = 'diagnosis',
+    proposed_diagnosis = 'proposed_diagnosis'
+    input =  'input'
+    
+    
+    def scv(self):
+        return f"tricc.{str(self)}"
 
 
 

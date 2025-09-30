@@ -22,6 +22,8 @@ from tricc_og.builders.mc_to_tricc import (
 )
 from tricc_og.models.base import TriccBaseModel, TriccProject
 from tricc_og.models.tricc import TriccNodeType
+from tricc_og.builders.datadictionnary import init_codesystem
+from tricc_og.builders.mc_data_dictionnary import concepts_from_fullorder
 from tricc_og.strategies.input.base_input_strategy import BaseInputStrategy
 from tricc_og.parsers.xml import read_drawio
 from tricc_og.visitors.tricc_project import (
@@ -31,9 +33,7 @@ from tricc_og.visitors.tricc_project import (
     hierarchical_pos,
     unloop_from_node,
     import_mc_flow_from_activities,
-    make_implementation,
 )
-from tricc_og.builders.mc_data_dictionnary import CodeSystemBuilder
 from tricc_og.builders.tricc_to_bpmn import create_bpmn_from_dict
 from bpmn_python.bpmn_diagram_export import BpmnDiagramGraphExport
 logger = logging.getLogger("default")
@@ -44,25 +44,33 @@ import random
 
 
 class MedalCStrategy(BaseInputStrategy):
-    def execute(self, in_filepath, media_path):
+    def execute(self, in_filepaths, media_path):
         # reading input file
         # pages = {}
         # start_pages = {}
         # read all pages
         logger.info("# Reading the input file")
 
-        if os.path.isfile(in_filepath):
-            with open(in_filepath, encoding='utf8') as f:
+        if os.path.isfile(in_filepaths[0]):
+            with open(in_filepaths[0], encoding='utf8') as f:
                 js_full = json.load(f)
         else:
             logger.error(f"input file not found {in_filepath}")
             exit(-1)
         logger.info("# creating the project")
+        display = self.display or str(js_full['name'])
+        code = self.code or str(js_full['id'])
         project = TriccProject(
-            code=str(js_full['id']),
-            display=js_full['name'],
+            code=code,
+            display=display,
         )
-        project.code_system = CodeSystemBuilder(project.code, project.display, js_full).code_system
+        project.code_systems['default'] = init_codesystem(str(project.code), project.display)
+        project.code_systems[str(project.code)] = project.code_systems['default']
+        
+        project.code_systems['default'].concept = concepts_from_fullorder(
+            full_order=json.loads(js_full['full_order_json']),
+            nodes=js_full['medal_r_json']['nodes']
+            )
         logger.info("# loading the nodes")
         js_nodes = js_full["medal_r_json"]["nodes"]
         js_diagram = js_full["medal_r_json"]["diagram"]
@@ -144,7 +152,7 @@ class MedalCStrategy(BaseInputStrategy):
                         sex
                     )
                     if n.expression:
-                        n.type_scv.code = TriccNodeType.calculate 
+                        n.value_type.code = TriccNodeType.calculate 
                     bases = n.expression.get_references()
                     for b in bases:
                         add_flow(project.graph,

@@ -6,17 +6,12 @@ import lxml.etree as etree
 type_name = 'odk_type'
 
 def read_drawio(filepath):
-
-    root = etree.parse(filepath)
-    # import xml.etree.cElementTree as ET
-    #with open(filepath) as f:
-        #add a fake root so etree can work
-        #it = itertools.chain('<root>', f, '</root>')
-        #etree = ET.fromstringlist(it)
-        #get all the pages
-    diagram_list = root.findall('//diagram')
-  
-    return diagram_list
+    with open(filepath, 'r') as s:
+        file_content= s.read()
+        file_content = bytes(bytearray(file_content, encoding="utf-8"))
+        root = etree.fromstring(file_content)
+        diagram_list = root.findall(".//diagram")
+        return diagram_list
 
 
 
@@ -29,9 +24,8 @@ def get_tricc_type(diagram, node_type, tricc_type):
     return diagram.find(f'.//{node_type}[@{type_name}="{str(tricc_type)}"]')
 
 
-def get_tricc_type_list(diagram, node_type, tricc_type=None, parent_id = None):
+def get_tricc_type_list(diagram, node_type, tricc_type=None, parent_id=None):
     tricc_type = str(tricc_type)
-   
     parent_suffix = f"[@parent='{parent_id}']"  if parent_id is not None else ''
     if isinstance(tricc_type, list):
         result = []

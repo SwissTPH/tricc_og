@@ -65,7 +65,8 @@ def print_help():
         "-i / --input draw.io filepath (MANDATORY) or directory containing drawio files"
     )
     print("-o / --output xls file ")
-    print("-d form_id ")
+    print("-d display name ")
+    print("-c code")
     print("-s L4 system/strategy (odk, cht, cc)")
     print("-L / --lang define main lang")
     print("-h / --help print that menu")
@@ -77,7 +78,8 @@ if __name__ == "__main__":
     system = "odk"
     in_filepath = None
     out_path = None
-    form_id = None
+    code = None
+    display = None
     debug_level = None
     trad = False
     main_lang_code = "en"
@@ -87,8 +89,8 @@ if __name__ == "__main__":
     try:
         opts, args = getopt.getopt(
             sys.argv[1:],
-            "hti:o:s:I:O:l:d:L:T:",
-            ["input=", "output=", "lang=", "help", "trads"],
+            "hti:o:s:I:O:l:c:d:L:T:",
+            ["input=", "output=", "lang=", "code=", "display=","help", "trads"],
         )
     except getopt.GetoptError:
         print_help()
@@ -99,6 +101,10 @@ if __name__ == "__main__":
             sys.exit()
         elif opt in ("-i", "--input"):
             in_filepath = arg
+        elif opt in ("-c", "--code"):
+            code = arg
+        elif opt in ("-d", "--display"):
+            display = arg
         elif opt == "-o":
             out_path = arg
         elif opt == "-I":
@@ -107,8 +113,6 @@ if __name__ == "__main__":
             output_strategy = arg
         elif opt == "-T":
             transform_strategy = arg
-        elif opt == "-d":
-            form_id = arg
         elif opt == "-l":
             debug_level = arg
         elif opt in ("-t", "--trads"):
@@ -132,11 +136,21 @@ if __name__ == "__main__":
     if out_path is None:
         # if output file path not specified, just chagne the extension
         out_path = os.path.dirname(pre)
-    strategy = globals()[input_strategy](in_filepath)
+    strategy = globals()[input_strategy](in_filepath, code, display)
+    file_content = []
+    files = []
+    if os.path.isdir(in_filepath):
+        files = [
+            os.path.join(in_filepath, f) 
+            for f in os.listdir(in_filepath) 
+        ]
+    elif os.path.isfile(in_filepath) and in_filepath.endswith((".drawio",".json")):
+        files = [in_filepath]
+        
     logger.info("Using import strategy {}".format(strategy.__class__))
     media_path = os.path.join(out_path, "media-tmp")
     #try:
-    project = strategy.execute(in_filepath, media_path)
+    project = strategy.execute(files, media_path)
     #except Exception as e:
     #    logger.error(f"in strategy {input_strategy} failed with {e}")
     #    exit(-1)

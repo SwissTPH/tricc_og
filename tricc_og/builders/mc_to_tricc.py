@@ -9,7 +9,7 @@ logger = logging.getLogger("default")
 
 from tricc_og.builders.utils import remove_html, clean_str, generate_id
 from tricc_og.models.base import (
-    TriccMixinRef,
+    TriccRefMixin,
     TriccTask,
     TriccActivity,
     TriccContext,
@@ -17,7 +17,7 @@ from tricc_og.models.base import (
     TriccBaseModel,
     TriccOperation,
     TriccStatic,
-    TriccSCV,
+    TriccReference,
 )
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.visitors.tricc_project import (
@@ -67,18 +67,18 @@ def import_mc_flow_from_diagram(js_diagram, system, graph, start):
 def reference_to_code(node, reference):
     return [
         o.code for k, o in node.attributes.items() 
-        if k.startswith('options_') and str(o.reference) == reference
+        if k.startswith('options_') and str(o.attributes.get('reference','')) == reference
     ][0]
 
 
 def load_villages_options(node, villages_json):
-    node.type_scv = TriccMixinRef(system="tricc_type", code=str(TriccNodeType.select_one))
+    node.display_type = TriccRefMixin(system="tricc_type", code=str(TriccNodeType.select_one))
     for v in villages_json:
         for key, label in v.items():   
             option = TriccBaseModel(
                     code=key,
                     system=node.system,
-                    type_scv=TriccMixinRef(
+                    value_type=TriccRefMixin(
                         system="tricc_type", code=str(TriccNodeType.select_option)
                     ),
                     display=label
@@ -88,7 +88,7 @@ def load_villages_options(node, villages_json):
 
 def code_to_reference(node, code):
     return [
-        o.reference for k, o in node.attributes.items() 
+        o.attributes.get('reference', o.code) for k, o in node.attributes.items() 
         if k.startswith('options_') and str(o.code) == code
     ][0]
 
@@ -104,7 +104,7 @@ def import_mc_flow_to_diagnose(json_node, system, project, start):
             project.graph, QUESTION_SYSTEM, str(json_node["complaint_category"])
         )
         condition = TriccOperation(TriccOperator.EQUAL)
-        condition.append(TriccSCV(cc.scv(with_instance=False)))
+        condition.append(TriccReference(cc.scv(with_instance=False)))
         condition.append(TriccStatic(reference_to_code(cc, '1')))
         add_flow(project.graph, None, cc.scv(), diag.scv(), condition=condition)
     else:
@@ -170,8 +170,8 @@ def add_flow_from_condition(
             condition = TriccOperation(
                 TriccOperator.EQUAL,
                 ## Seems like with the else statement it has an infinite loop? why? FIXME
-                [TriccSCV(_from.get_name()), TriccStatic(cond["answer_id"])] if not _from_activity_end else
-                    [TriccSCV(_from_activity_end), TriccStatic(cond["answer_id"])]
+                [TriccReference(_from.get_name()), TriccStatic(cond["answer_id"])] if not _from_activity_end else
+                    [TriccReference(_from_activity_end), TriccStatic(cond["answer_id"])]
             )
         add_flow(
             activity.graph if hasattr(activity, "graph") else graph,
@@ -196,6 +196,7 @@ def import_qs_inner_flow(json_node, QUESTION_SYSTEM, project):
     i_nodes = get_node_list_from_instance(project.graph, json_node["instances"].values()) 
     # add node to internal graph
     start.graph.add_nodes_from(i_nodes)
+    start.starts = [start]
     # create expression for output for QS
     if "conditions" in json_node:
         if json_node["value_format"] != "Boolean":
@@ -233,12 +234,14 @@ def add_expression_from_condition(graph, conditions):
         )[-1]
         val = condition["answer_id"]
         # TODO use val_ref
-        val_ref = str(ref.attributes[f'options_{condition["answer_id"]}'].reference)
+        option = ref.attributes[f'options_{condition["answer_id"]}']
+        if 'reference' in option.attributes:
+            val_ref = option.attributes['reference']
         if isinstance(ref, TriccActivity):
             ref_output = ref.attributes.get('output', None)
             if ref_output:
                 ref = ref_output
-        ref = TriccSCV(ref.scv())
+        ref = TriccReference(ref.scv())
         expression.append(ref)
         expression.append(val)
         if len(conditions) > 1:
@@ -251,7 +254,7 @@ def get_start_node(project):
         code="registration",
         system="cpg-common-processes",
         display="Start",
-        type_scv=TriccMixinRef(system="tricc_type", code=str(TriccNodeType.start)),
+        value_type=TriccRefMixin(system="tricc_type", code=str(TriccNodeType.start)),
     )
     project.graph.add_node(start.scv(), data=start)
     project.graph_process_start["main"] = [start]
@@ -263,7 +266,7 @@ def to_activity(json_node, system, graph, generate_end=True):
         code=get_mc_name(json_node["id"]),
         system=system,
         display=json_node["label"][list(json_node["label"].keys())[0]],
-        type_scv=TriccMixinRef(system="tricc_type", code=str(TriccNodeType.activity)),
+        value_type=TriccRefMixin(system="tricc_type", code=str(TriccNodeType.activity)),
     )
     graph.add_node(node.scv(), data=node)
     get_options(json_node, node, str(TriccNodeType.activity), system)
@@ -273,7 +276,7 @@ def to_activity(json_node, system, graph, generate_end=True):
             code=get_mc_name(json_node["id"]),
             system=ACTIVITY_END_SYSTEM,
             display=json_node["label"][list(json_node["label"].keys())[0]],
-            type_scv=TriccMixinRef(system="tricc_type", code="output"),
+            value_type=TriccRefMixin(system="tricc_type", code="output"),
         )
         node.attributes['output'] = end
         node.graph.add_node(end.scv(), data=end)
@@ -305,11 +308,11 @@ def get_mc_tricc_type(json_node):
 
 
 def to_node(json_node, tricc_type, system, project, graph, js_fullorder):
-    node = TriccBaseModel(
+    node = TriccTask(
         code=get_mc_name(json_node["id"]),
         system=system,
         display=json_node["label"][list(json_node["label"].keys())[0]],
-        type_scv=TriccMixinRef(system="tricc_type", code=str(tricc_type)),
+        value_type=TriccRefMixin(system="tricc_type", code=str(tricc_type)),
     )
     generate_cut_off_exp(json_node, node)
     set_additional_attributes(
@@ -339,15 +342,13 @@ def get_options(json_node, select_node, tricc_type, system):
             option = TriccBaseModel(
                 code=str(key),
                 system=select_node.system,
-                type_scv=TriccMixinRef(
+                value_type=TriccRefMixin(
                     system="tricc_type", code=str(TriccNodeType.select_option)
                 ),
-                display=label,
-                reference=str(elm['reference'])
-            )
+                display=label            )
             set_additional_attributes(
                 option,
-                json_node,
+                elm,
                 ["id", "type", "reference", "cut_off_start", "cut_off_end"],
             )
             select_node.attributes[f"options_{key}"] = option
@@ -372,7 +373,11 @@ def get_mc_name(name):
 
 def get_context_from_fullorder(node_id, project):
     # First, check if the node exists in the CodeSystem
-    node = next((c for c in project.code_system.concept if c.code == node_id), None)
+    for code_system in project.code_systems.values():
+         
+        node = next((c for c in code_system.concept if c.code == node_id), None)
+        if node:
+            break
     if not node:
         return None  # Node not found
 
@@ -515,10 +520,10 @@ def fullorder_to_order(js_fullorder):
 def add_age_calculation(json_node, dob):
     if json_node["formula"] == "ToMonth":
         op = TriccOperation(TriccOperator.AGE_MONTH)
-        op.append(TriccSCV(dob.scv()))
+        op.append(TriccReference(dob.scv()))
     elif json_node["formula"] == "ToDay":
         op = TriccOperation(TriccOperator.AGE_DAY)
-        op.append(TriccSCV(dob.scv()))
+        op.append(TriccReference(dob.scv()))
     else:
         logger.error("basic_demographic unrelated to age not supported")
         exit(-1)
@@ -580,15 +585,15 @@ def add_background_calculation_options(json_node, age_day, age_month, dob, sex):
                     if x_node and z_node:
                         opa_v = TriccOperation("izscore")
                         opa_v.append(TriccStatic('ageforweight'))
-                        opa_v.append(TriccSCV(sex.scv()))
-                        opa_v.append(TriccSCV(x_node))
-                        opa_v.append(TriccSCV(z_node))
+                        opa_v.append(TriccReference(sex.scv()))
+                        opa_v.append(TriccReference(x_node))
+                        opa_v.append(TriccReference(z_node))
                     elif x_node and y_node:
                         opa_v = TriccOperation("zscore")
                         opa_v.append(TriccStatic('ageforweight'))
-                        opa_v.append(TriccSCV(sex.scv()))
-                        opa_v.append(TriccSCV(x_node))
-                        opa_v.append(TriccSCV(y_node))
+                        opa_v.append(TriccReference(sex.scv()))
+                        opa_v.append(TriccReference(x_node))
+                        opa_v.append(TriccReference(y_node))
                     if opa_v:
                         op.append(opa_v)
                 else:
@@ -616,8 +621,8 @@ def get_formula_ref(json_node, node_age_day, node_age_month):
 def get_answer_operation(ref, a):
     opa = None
     val = a["value"].split(",")
-    opa = TriccOperation(a["operator"])
-    opa.append(TriccSCV(ref))
+    opa = TriccOperation(a["operator"].upper())
+    opa.append(TriccReference(ref))
     expected_values = 1 + int(a["operator"] == "between")
     if len(val) != expected_values:
         raise ValueError(
@@ -633,13 +638,13 @@ def generate_cut_off_exp(js_node, node):
     if "cut_off_start" in js_node or "cut_off_end" in js_node:
         if "cut_off_start" in js_node and js_node["cut_off_start"] is not None:
             cs = TriccOperation(TriccOperator.MORE_OR_EQUAL)
-            cs.append(TriccSCV(to_scv_str(QUESTION_SYSTEM, "age_day")))
+            cs.append(TriccReference(to_scv_str(QUESTION_SYSTEM, "age_day")))
             cs.append(TriccStatic(js_node["cut_off_start"]))
             exp.append(cs)
 
         if "cut_off_end" in js_node and js_node["cut_off_end"] is not None:
             ce = TriccOperation(TriccOperator.LESS)
-            ce.append(TriccSCV(to_scv_str(QUESTION_SYSTEM, "age_day")))
+            ce.append(TriccReference(to_scv_str(QUESTION_SYSTEM, "age_day")))
             ce.append(TriccStatic(js_node["cut_off_end"]))
             exp.append(ce)
     if exp:

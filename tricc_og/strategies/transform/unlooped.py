@@ -6,9 +6,10 @@ from tricc_og.visitors.tricc_project import (
     hierarchical_pos,
     unloop_from_node,
     import_mc_flow_from_activities,
-    make_implementation,
+    make_main_implementation,
+    get_concept_from_project,
 )
-from tricc_og.models.base import TriccMixinRef
+from tricc_og.models.base import TriccRefMixin
 from tricc_og.models.trigger import TriccTriggers
 
 import logging
@@ -21,23 +22,30 @@ class UnlooopStrategy(BaseTransformStrategy):
     @classmethod
     def __init__(cls, project, **kwargs):
         super(cls, UnlooopStrategy).__init__(project, **kwargs)
-        cls.code_system = cls.project.code_system
+        
+        #cls.code_system = project.code_systems['default']
     
     def _create_flat_order(self):
-        flat_order = []
-        root_concept = next((c for c in self.code_system.concept if c.code == '__root__'), None)
         
+        if self.project.order:
+            return self.project.order
+        
+        flat_order = []
+        root_concept = get_concept_from_project(self.project, '__root__')
         if root_concept:
             root_order = next((p.valueString for p in root_concept.property if p.code == "order"), "")
-            root_members = root_order.split(',')
-            
+            root_members = root_order.split(',')      
             for member in root_members:
-                flat_order.extend(self._visit_concept(member))
-        
-        return flat_order
+                sub_order = self._visit_concept(member)
+                if sub_order:
+                    flat_order.extend(sub_order)
+                else:
+                    flat_order.append(member)
+        return  flat_order
+            
 
     def _visit_concept(self, concept_code):
-        concept = next((c for c in self.code_system.concept if c.code == concept_code), None)
+        concept = get_concept_from_project(self.project, concept_code)
         if not concept:
             return []
         
@@ -50,34 +58,32 @@ class UnlooopStrategy(BaseTransformStrategy):
                 result.extend(self._visit_concept(child))
         
         return result
+
         
+            
     def execute(self, **kwargs):
         ### TRANSFORM
-        order = self._create_flat_order()
+       
         project = self.project
-        make_implementation(project)
-        logger.info(f"implementing graph have {project.impl_graph.number_of_edges()} edges")
-        for trigger in TriccTriggers:
-            start_scv = TriccMixinRef(
-                    code=str(trigger),
-                    system="cpg-common-processes"
-                ).scv()
-            if start_scv in project.graph.nodes:
-                start = project.graph.nodes[start_scv]['data']
-                for start_impl in start.instances:
-                    save_graphml(project.graph, start.scv(), "graph")
-                    # image
-                    #self.save_simple_graph(project.impl_graph, start_impl, "loaded.png")
-                    unloop_from_node(project.impl_graph, start_impl, order)
-                    logger.info(f"Unlooped graph has {project.impl_graph.number_of_edges()} edges")
-                    # image
-                    #self.save_simple_graph(project.impl_graph, start_impl, "unlooped.png")
-                    import_mc_flow_from_activities(
-                            project, start_impl, order
-                        )
-                    # image
-                    # self.save_simple_graph(project.impl_graph, start_impl, "qs_loaded.png")
-                    # self.save_simple_tree(project.impl_graph, start_impl.scv(), "tree.png")
-                    # save_graphml(project.impl_graph, start_impl.scv(), "decisiontree.graphml")
-                    logger.info(f"Final graph has {project.impl_graph.number_of_edges()} edges")
+        project.order = self._create_flat_order()
+        main = make_main_implementation(project)
+        logger.info(f"implementing graph have {main.graph.number_of_edges()} edges")
+        for start_impl in main.starts:
+            # save_graphml(project.graph, start.scv(), "graph")
+            # image
+            #self.save_simple_graph(main.graph, start_impl, "loaded.png")
+            unloop_from_node(main.graph, start_impl, project.order)
+            logger.info(f"Unlooped graph has {main.graph.number_of_edges()} edges")
+            # image
+            #self.save_simple_graph(main.graph, start_impl, "unlooped.png")
+            import_mc_flow_from_activities(
+                    main.graph, start_impl, project.order
+                )
+            # image
+            # self.save_simple_graph(main.graph, start_impl, "qs_loaded.png")
+            # self.save_simple_tree(main.graph, start_impl.scv(), "tree.png")
+            # save_graphml(main.graph, start_impl.scv(), "decisiontree.graphml")
+            logger.info(f"Final graph has {main.graph.number_of_edges()} edges")
+        project.implementations = [main]
+
 

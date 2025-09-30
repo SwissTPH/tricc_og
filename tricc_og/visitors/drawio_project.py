@@ -1,19 +1,19 @@
 import logging
 from tricc_og.models.base import (
     TriccBaseModel,
-    TriccMixinRef,
+    TriccRefMixin,
     add_flow,
     to_scv_type
 )
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.builders.utils import generate_id
-logger = logging.get_logger(__name__)
+logger = logging.getLogger(__name__)
 ## Process edges
 
 
 def process_nodes(project):
     for elm, data in project.graph.nodes(data=True):
-        if elm.type_scv == to_scv_type(TriccNodeType.select_yesno):
+        if elm.value_type == to_scv_type(TriccNodeType.select_yesno):
             get_yesno_options(project, elm)
 
 
@@ -22,7 +22,7 @@ def get_yesno_options(project, select_node):
         option = TriccBaseModel(
                 code=v,
                 system=select_node.get_name(),
-                type_scv=TriccMixinRef(
+                value_type=TriccRefMixin(
                     system="tricc_type",
                     code=str(TriccNodeType.select_option)
                 ),
@@ -36,7 +36,7 @@ def get_yesno_options(project, select_node):
 
 def process_edges(project):
     for u, v, attrs in project.graph.out_edges(data=True):
-        if u.type_scv == to_scv_type(TriccNodeType.select_yesno):
+        if u.value_type == to_scv_type(TriccNodeType.select_yesno):
             process_yesno_edge(project, u, v, attrs)
             
 def process_yesno_edge(u, v, attrs):            
@@ -45,20 +45,6 @@ def process_yesno_edge(u, v, attrs):
             pass
     else:
         logger.error(f"edge between {u} and {v} in context {attrs['context']} does not have a label")
-
-
-def process_factor_edge(edge, nodes):
-    factor = edge.value.strip()
-    if factor != 1:
-        return TriccNodeCalculate(
-            id=edge.id,
-            expression_reference="number(${{{}}}) * {}".format("", factor),
-            reference=[nodes[edge.source]],
-            activity=nodes[edge.source].activity,
-            group=nodes[edge.source].group,
-            label="factor {}".format(factor),
-        )
-    return None
 
 
 def process_condition_edge(edge, nodes):
@@ -105,11 +91,6 @@ def process_exclusive_edge(edge, nodes):
 
 
 def process_yesno_edge(edge, nodes):
-    if edge.value is None:
-        logger.error(
-            "yesNo {} node with labelless edges".format(nodes[edge.source].get_name())
-        )
-        exit()
     label = edge.value.strip().lower()
     yes_option = None
     no_option = None

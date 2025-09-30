@@ -1,3 +1,4 @@
+from base64 import encode
 import logging
 import random
 import string
@@ -18,7 +19,7 @@ def replace_all(text, list_char, replacement):
 
 
 def clean_str(name):
-    return replace_all(name, ["-", " ", ".", ",", ":", '|'], "_")
+    return replace_all(name, ["-", " ", ".", ",", ":", '|',], "_").replace('"','')
 
 
 def clean_name(name, prefix=""):
@@ -31,6 +32,8 @@ def clean_name(name, prefix=""):
 
 
 def generate_id(name=None):
+    if isinstance(name, str):
+        name = str.encode(name)
     if name:
         return str(hashlib.md5(name).hexdigest())
     else:

@@ -2,6 +2,39 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name":"Python Debugger: Current File",
+            "type":"debugpy",
+            "request":"launch",
+            "program":"${file}",
+            "console":"integratedTerminal",
+            "justMyCode": false
+        },
+        {
+            "name": "Global",
+            "type": "python",
+            "request": "launch",
+            "program":"tricc_og/tests/build.py",
+            "args": [
+              "-i",
+              "/home/delcpa/Development/global-almanach/L2",
+              "-l",
+              "i",
+              "-o",
+              "/home/delcpa/Development/global-almanach/output",
+              "-t",
+              "-O",
+              "XLSFormStrategy",
+                "-d", "ICRC CCC",
+                "-c", "CHE"
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env":{
+              "PYTHONPATH": "${workspaceFolder}${pathSeparator}${env:PYTHONPATH}"
+      
+            }
+          },
+        {
             "name": "Main",
             "type": "python",
             "request": "launch",
@@ -11,7 +44,9 @@
                 "-l","d", 
                 "-o", "/home/delcpa/Development/cht-chad/forms/app", 
                 "-t",
-                "-O", "XLSFormCHTStrategy",
+                "-O", "XLSFormStrategy",
+                "-d", "ADULTES",
+                "-c", "SANU-TD-ADULT",
                 "-L", "fr"],
             "console": "integratedTerminal",
             "justMyCode": true,
@@ -55,7 +90,9 @@
                 "-l","w", 
                 "-o","./tricc_og/tests/data/", 
                 "-t",
-                "-O", "XLSFormStrategy"
+                "-O", "XLSFormStrategy",
+                "-d", "Demo",
+                "-c", "001"
                 ],
             "console": "integratedTerminal",
             "env": {"PYTHONPATH": "${workspaceFolder}/"},   
