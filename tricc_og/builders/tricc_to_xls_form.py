@@ -206,6 +206,8 @@ def get_attr_if_exists(node, column, map_array):
                 return str(value) if not isinstance(value, dict) else value
             else:
                 return ""
+        elif column == "choice_filter":
+            return generate_choice_filter(strategy, node)
         else:
             return ""
     elif hasattr(node, column) and getattr(node, column) is not None:
@@ -828,12 +830,6 @@ def convert_input(G, node, processed_nodes, strategy, df_survey, df_choices, **k
     )
 
 
-
-
-
-
-
-
 def convert_rhombus(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
     logger.warning("convert_rhombus not implemented")
 
@@ -949,6 +945,43 @@ def convert_operation(G, node, processed_nodes, strategy, df_survey, df_choices,
 
 def convert_context(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
     logger.warning("convert_context not implemented")
+
+
+def generate_choice_filter(strategy, node):
+    if isinstance(node, TriccNodeSelectOption) and node.relevance and node.relevance != TriccStatic(True):
+        return gen_operation_hash(node.relevance)
+    if not isinstance(node, (TriccNodeSelectMultiple, TriccNodeSelectOne)):
+        return
+    relevances = {}
+    for o in node.options.values():
+        if o.relevance and o.relevance != TriccStatic(True):
+            key = gen_operation_hash(o.relevance)
+            if key not in relevances:
+                relevances[key] = o.relevance
+    if relevances:
+        basic = "string-length(choice_filter)=0"
+        # TODO remove when the bug regarding filter + image will be fixed
+        if any(i.image is not None for i in node.options.values()):
+            basic = TriccOperation(TriccOperator.AND, ["string-length(choice_filter)=0", node.relevance])
+
+        choice_filter = TriccOperation(TriccOperator.OR, [basic])
+        for k, op in relevances.items():
+            choice_filter.append(
+                TriccOperation(
+                    TriccOperator.AND,
+                    [
+                        TriccOperation(
+                            TriccOperator.EQUAL,
+                            [
+                                "choice_filter",
+                                TriccStatic(k),
+                            ],
+                        ),
+                        op,
+                    ],
+                )
+            )
+        return strategy.get_tricc_operation_expression(choice_filter)
 
 
 TRICC_BUILDERS = {

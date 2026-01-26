@@ -1,7 +1,8 @@
 from strenum import StrEnum
-from tricc_og.models.tricc import TriccNodeType 
+from tricc_og.models.tricc import TriccNodeType
 
-
+# expression is fallingback on reference
+# list_name is fallingback on name + template
 
 TYPE_MAP = {
     TriccNodeType.start: {
@@ -19,7 +20,7 @@ TYPE_MAP = {
     },
     TriccNodeType.note: {
         "objects": ["UserObject", "object"],
-        "attributes": [],
+        "attributes": ["relevance", "priority", "context_type"],
         "mandatory_attributes": ["label", "name"],
         'archetype': 'display'
     },
@@ -42,9 +43,14 @@ TYPE_MAP = {
         "objects": ["UserObject", "object"],
         "attributes": [
             "required",
+            "save",
             "filter",
             "constraint",
             "constraint_message",
+            "relevance",
+            "priority",
+            "default",
+            "context_type",
         ],
         "mandatory_attributes": ["label", "name"],
         'archetype': 'input'
@@ -54,9 +60,14 @@ TYPE_MAP = {
         "objects": ["UserObject", "object"],
         "attributes": [
             "required",
+            "save",
             "filter",
             "constraint",
             "constraint_message",
+            "relevance",
+            "priority",
+            "default",
+            "context_type",
         ],
         "mandatory_attributes": ["label", "name"],
         'archetype': 'input'
@@ -67,8 +78,13 @@ TYPE_MAP = {
             "min",
             "max",
             "constraint",
+            "save",
             "constraint_message",
             "required",
+            "relevance",
+            "priority",
+            "default",
+            "context_type",
         ],
         "mandatory_attributes": ["label", "name"],
         'archetype': 'input'
@@ -79,8 +95,13 @@ TYPE_MAP = {
             "min",
             "max",
             "constraint",
+            "save",
             "constraint_message",
             "required",
+            "relevance",
+            "priority",
+            "default",
+            "context_type",
         ],
         "mandatory_attributes": ["label", "name"],
         'archetype': 'input'
@@ -93,13 +114,29 @@ TYPE_MAP = {
     # },
     TriccNodeType.text: {
         "objects": ["UserObject", "object"],
-        "attributes": [],
+        "attributes": [
+            "save",
+            "relevance",
+            "priority",
+            "default",
+            "constraint",
+            "constraint_message",
+            "context_type",
+        ],
         "mandatory_attributes": ["label", 'name'],
         'archetype': 'input'
     },
     TriccNodeType.date: {
         "objects": ["UserObject", "object"],
-        "attributes": [],
+        "attributes": [
+            "save",
+            "relevance",
+            "priority",
+            "default",
+            "constraint",
+            "constraint_message", # TODO
+            "context_type",
+        ],
         "mandatory_attributes": ["label", "name"],
         'archetype': 'input'
     },
@@ -117,20 +154,31 @@ TYPE_MAP = {
     },
     TriccNodeType.calculate: {
         "objects": ["UserObject", "object"],
-        "attributes": ["save", "expression"],
+        "attributes": [
+            "save",
+            "expression",
+            "context_type",
+            "remote_reference",
+        ],
         "mandatory_attributes": [ "name", 'label'],
         'archetype': 'logic'
     },
     TriccNodeType.rhombus: {
         "objects": ["UserObject", "object"],
-        "attributes": ["save", "expression"],
-        "mandatory_attributes": ["reference", "name", 'label'],
+        "attributes": [
+            "save",
+            "expression",  # FIXME is expression used ?
+            "remote_reference",
+            "label",
+            "priority",
+                    ],
+        "mandatory_attributes": ["expression"],
         'archetype': 'sequence'
     },
     TriccNodeType.wait: {
         "objects": ["UserObject", "object"],
         "attributes": ["save", "expression"],
-        "mandatory_attributes": ["reference", "name", 'label'],
+        "mandatory_attributes": ["expression", "name", "label"],
         'archetype': 'sequence'
     },
     TriccNodeType.exclusive: {
@@ -141,10 +189,9 @@ TYPE_MAP = {
     },
     TriccNodeType.not_available: {
         "objects": ["UserObject", "object"],
-        "attributes": [],
-        "mandatory_attributes": ["label", "name"],
+        "attributes": ["context_type"],
+        "mandatory_attributes": ["label", "name", "list_name"],  # FIXME list_name used ?
         'archetype': 'input'
-        
     },
     TriccNodeType.select_yesno: {
         "objects": ["UserObject", "object"],
@@ -154,14 +201,18 @@ TYPE_MAP = {
             "filter",
             "constraint",
             "constraint_message",
+            "relevance",
+            "priority",
+            "default",
+            "context_type",
         ],
-        "mandatory_attributes": ["label", "name"],
+        "mandatory_attributes": ["label", "name", "list_name"],
         'archetype': 'input'
     },
     TriccNodeType.link_out: {
         "objects": ["UserObject", "object"],
         "attributes": [],
-        "mandatory_attributes": ["reference", "label", "name"],
+        "mandatory_attributes": ["expression", "label", "name"],
         'archetype': 'sequence'
     },
     TriccNodeType.link_in: {
@@ -172,13 +223,13 @@ TYPE_MAP = {
     },
     TriccNodeType.goto: {
         "objects": ["UserObject", "object"],
-        "attributes": ["instance"],
+        "attributes": ["instance", "priority"],
         "mandatory_attributes": ["link", "label", "name"],
         'archetype': 'sequence'
     },
     TriccNodeType.end: {
         "objects": ["UserObject", "object"],
-        "attributes": [],
+        "attributes": ["process", "name", "label", "hint"],
         "mandatory_attributes": [],
         'archetype': 'sequence'
     },
@@ -190,25 +241,31 @@ TYPE_MAP = {
     },
     TriccNodeType.bridge: {
         "objects": ["UserObject", "object"],
-        "attributes": ["label"],
+        "attributes": ["label", "priority"],
         "mandatory_attributes": [],
         'archetype': 'sequence'
     },
     TriccNodeType.diagnosis: {
         "objects": ["UserObject", "object"],
-        "attributes": [],
+        "attributes": ["save", "expression", "priority"],
         "mandatory_attributes": ["name","label"],
         'archetype': 'input'
         
     },TriccNodeType.proposed_diagnosis: {
         "objects": ["UserObject", "object"],
-        "attributes": ['expression'],
-        "mandatory_attributes": ["name","label"],
+        "attributes": [
+            "save",
+            "remote_reference",
+            "expression",  # FIXME expression ?
+            "severity",
+            "priority",
+                    ],
+        "mandatory_attributes": ["name", "label"],
         'archetype': 'logic'
     },
     TriccNodeType.input: {
         "objects": ["UserObject", "object"],
-        "attributes": [],
+        "attributes": ["save", "expression", "datatype", "context_type"],
         "mandatory_attributes": ["name", "label"],
         'archetype': 'populate'
     },

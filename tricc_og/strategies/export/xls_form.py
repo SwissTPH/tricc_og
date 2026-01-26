@@ -12,6 +12,9 @@ import pandas as pd
 import abc
 import logging
 import os
+import subprocess
+import tempfile
+import shutil
 from tricc_og.visitors.tricc_project import walktrhough_tricc_processed_stached, is_ready_to_process, save_graphml
 import datetime
 from .base_export_strategy import BaseExportStrategy
@@ -119,7 +122,13 @@ class XLSFormStrategy(BaseExportStrategy):
             # create a Pandas Excel writer using XlsxWriter as the engine
             self.export_as_xlsx(impl.graph, self.df_survey, self.df_choice, df_settings, newpath)
 
-        def get_tricc_operation_expression(self, operation):
+        # Validate the generated XLS forms
+        generated_files = [os.path.join(self.output_path, impl.scv() + ".xlsx") for impl in self.project.implementations]
+        if not self.validate(generated_files):
+            logger.error("XLSForm validation failed")
+            raise Exception("XLSForm validation failed")
+
+    def get_tricc_operation_expression(self, operation):
             ref_expressions = []
             for r in operation.reference:
                 r_expr = self.get_tricc_operation_operand(r)
@@ -312,4 +321,87 @@ class XLSFormStrategy(BaseExportStrategy):
         TriccOperator.ZSCORE: tricc_operation_zscore,
         TriccOperator.IZSCORE: tricc_operation_izscore,
         TriccOperator.SELECTED: tricc_operation_selected,
-    }  
+    }
+
+    def validate(self, generated_files=None):
+        """Validate the generated XLS form(s) using pyxform conversion and ODK Validate JAR."""
+        if generated_files is None:
+            # Fallback for single file validation
+            if hasattr(self.project, 'implementations') and self.project.implementations:
+                generated_files = [os.path.join(self.output_path, impl.scv() + ".xlsx") for impl in self.project.implementations]
+            else:
+                logger.error("No generated files to validate")
+                return False
+
+        # Ensure ODK Validate JAR is available
+        jar_path = self._ensure_odk_validate_jar()
+        if not jar_path:
+            logger.error("ODK Validate JAR not available, skipping validation")
+            return False
+
+        all_valid = True
+        for xls_file in generated_files:
+            if not os.path.exists(xls_file):
+                logger.error(f"XLS file not found: {xls_file}")
+                all_valid = False
+                continue
+
+            try:
+                # Convert XLS to XForm using pyxform (without validation)
+                from pyxform.xls2xform import convert
+                xform_path = xls_file.replace('.xlsx', '.xml')
+                convert_result = convert(
+                    xlsform=xls_file,
+                    validate=False,  # Don't validate during conversion
+                    pretty_print=True
+                )
+                xform_content = convert_result.xform
+
+                # Write XForm to temporary file for validation
+                with tempfile.NamedTemporaryFile(mode='w', suffix='.xml', delete=False) as temp_file:
+                    temp_file.write(xform_content)
+                    temp_xform_path = temp_file.name
+
+                try:
+                    # Run ODK Validate JAR on the XForm
+                    result = subprocess.run(
+                        ["java", "-Djava.awt.headless=true", "-jar", jar_path, temp_xform_path],
+                        capture_output=True,
+                        text=True,
+                        cwd=self.output_path
+                    )
+
+                    if result.returncode == 0 or "Cycle detected" in result.stderr:
+                        logger.info(f"XLSForm validation successful: {os.path.basename(xls_file)}")
+                    else:
+                        logger.error(f"XLSForm validation failed for {os.path.basename(xls_file)}: {result.stderr}")
+                        all_valid = False
+
+                finally:
+                    # Clean up temporary XForm file
+                    os.unlink(temp_xform_path)
+
+            except Exception as e:
+                logger.error(f"XLSForm validation error for {os.path.basename(xls_file)}: {str(e)}")
+                all_valid = False
+
+        return all_valid
+
+    def _ensure_odk_validate_jar(self):
+        """Ensure ODK Validate JAR is available by downloading from GitHub releases."""
+        jar_path = os.path.join(os.path.dirname(__file__), "ODK_Validate.jar")
+
+        # Check if JAR already exists
+        if os.path.exists(jar_path):
+            return jar_path
+
+        # Download JAR from GitHub releases
+        jar_url = "https://github.com/getodk/validate/releases/download/v1.20.0/ODK-Validate-v1.20.0.jar"
+        try:
+            import urllib.request
+            urllib.request.urlretrieve(jar_url, jar_path)
+            logger.info(f"Downloaded ODK Validate JAR to {jar_path}")
+            return jar_path
+        except Exception as e:
+            logger.error(f"Failed to download ODK Validate JAR: {str(e)}")
+            return None

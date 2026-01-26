@@ -46,7 +46,6 @@ def create_activity(project, diagram):
     drawio_id = diagram.attrib.get("id")
     # root = create_root_node(diagram)
     name = diagram.attrib.get("name")
-    form_id = diagram.attrib.get("name", None)
  
     activity = TriccActivity(
         code=clean_str(name), system=project.code, display=name, attributes={'id': drawio_id}
@@ -115,6 +114,7 @@ def process_edge(source, target, value, project, diagram, media_path, activity, 
         # Not required with OG
         # if isinstance(target_node, TriccSequence) and target_node.type in (TriccNodeType.rhombus) and edge.source != target_node.path.id :
         #     edge.target = target_node.path.id
+
         # modify edge for selectyesNo
         if isinstance(source_node, TriccTask) and source_node.display_type.code == TriccNodeType.select_yesno:
             clean_value = mandatory_bool_edge_value(project, value)
@@ -128,11 +128,11 @@ def process_edge(source, target, value, project, diagram, media_path, activity, 
             label  = value.strip()
             processed = False
             calc = None
-            if isinstance(source_node, TriccNodeRhombus) and label.lower() in  TRICC_FOLOW_LABEL:
-                #FIXME should not use path
-                source = source.path
-                processed = True
-            elif label.lower() in (TRICC_YES_LABEL) or label == '':
+            # if isinstance(source_node, TriccNodeRhombus) and label.lower() in  TRICC_FOLOW_LABEL:
+            #     #FIXME should not use path
+            #     source = source.path
+            #     processed = True
+            if label.lower() in (TRICC_YES_LABEL) or label == '':
                 # do nothinbg for yes
                 processed = True
             elif re.search(r'^\-?[0-9]+([.,][0-9]+)?$', edge.value.strip() ):
@@ -182,6 +182,7 @@ def get_yesno_edge_condition(source_node, clean_value):
 
 def get_nodes(diagram, activity, project=None, replacement_map=None):
     graph = MultiDiGraph()
+    # for all possible node type
     for tricc_type in TYPE_MAP:
         elm_list = get_tricc_type_list(diagram, TYPE_MAP[tricc_type]["objects"], tricc_type)
         attributes=TYPE_MAP[tricc_type]["attributes"]
@@ -192,7 +193,7 @@ def get_nodes(diagram, activity, project=None, replacement_map=None):
             parent = elm.attrib.get("parent")
             if parent:
                 attr['parent'] = parent
-            system, code, display, code_input = get_elm_details(elm)
+            system, code, display, code_input = get_elm_details(elm, activity.attributes['id'])
             node = None
             if TYPE_MAP[tricc_type]["archetype"] == 'sequence':
                 if tricc_type in (TriccNodeType.activity_start, TriccNodeType.start):
@@ -224,8 +225,8 @@ def get_nodes(diagram, activity, project=None, replacement_map=None):
                     )       
             
             attributes = { 
-                **set_attribute(node, elm, mandatory_attributes, mandatory=True),
-                **set_attribute(node, elm, attributes)
+                **set_attribute(node, elm, mandatory_attributes, activity.attributes["id"], mandatory=True),
+                **set_attribute(node, elm, attributes, activity.attributes["id"])
             }
             
             if isinstance(node, TriccTask):
@@ -306,7 +307,7 @@ def get_select_options(diagram, select_elm, valueset_id, codesystems, replacemen
     options = {}
     i = 0
     for elm in list:
-        system, code, display, code_input = get_elm_details(elm)
+        system, code, display, code_input = get_elm_details(elm, diagram.attrib.get('id'))
         if code in options_name_list and not name.endswith("_"):
             logger.error(
                 "Select question {0} have twice the option name {1}".format(
@@ -321,7 +322,7 @@ def get_select_options(diagram, select_elm, valueset_id, codesystems, replacemen
             system,
             code,
             display, 
-            set_attribute(None, elm, ['save','applicability','archetype'])
+            set_attribute(None, elm, ['save','applicability','archetype'], diagram.attrib.get("id"))
         )
         if system not in options_name_list:
             options_name_list[system] = []
@@ -354,18 +355,20 @@ def get_select_options(diagram, select_elm, valueset_id, codesystems, replacemen
         )
     )
 
+def get_id(elm_id, activity_id):
+    return str(elm_id) if len(elm_id) > 8 else str(activity_id) + str(elm_id)
 
 
-def get_drawio_name(elm):
+def get_drawio_name(elm, act_id):
     name = elm.attrib.get("name", "")
     if not name or name.endswith("_"):
-        name += elm.attrib.get("id")
+        name = name + get_id(elm.attrib.get("id"), act_id)
     return clean_str(name)
 
 
-def get_elm_details(elm):
+def get_elm_details(elm, act_id):
     display = elm.attrib.get("label")
-    code_input = get_drawio_name(elm)
+    code_input = get_drawio_name(elm, act_id)
     code_part = code_input.split('.')
     if len(code_part)>1:
         system = code_part[0]
@@ -375,21 +378,27 @@ def get_elm_details(elm):
         code = code_input
     return system, code, display, code_input
 
-    
+def fallback_attributes(a, elm, act_id):
+    attribute_value = None
+    if a in  ATTR_MAP:
+        attribute_value =  elm.attrib.get(ATTR_MAP[a])
+    elif a == "list_name":
+        name = get_drawio_name(elm, act_id)
+        attribute_value = TRICC_LIST_NAME.format(name)
+    return attribute_value
+
 # fallback to cover attribute name changed between tricc_oo and tricc_og            
 ATTR_MAP = {
-    "expression": "reference"
+    "expression": 'reference',
 }
 
-def set_attribute(node, elm, mandatory_attributes, mandatory=False):
+def set_attribute(node, elm, mandatory_attributes, act_id, mandatory=False):
     value = None
     attributes = {}
     for a in mandatory_attributes:
         attribute_value = elm.attrib.get(a)
-        
         if attribute_value is None:
-           if a in  ATTR_MAP:
-               attribute_value = elm.attrib.get(ATTR_MAP[a])
+            attribute_value = fallback_attributes(a, elm, act_id)
         if attribute_value is None:
             if elm.attrib.get("label") is not None:
                 display_name = elm.attrib.get("label")
@@ -444,12 +453,13 @@ def get_media(elm, node_scv, activity, project):
             if len(image_parts) == 2:
                 payload = image_parts[1][:-1].encode("ascii")
                 image_name = generate_id(name=payload)
-                system, code, display, code_input = get_elm_details(elm)
+                system, code, display, code_input = get_elm_details(elm, activity.attributes['id'])
                 #activity.graph.nodes[node_scv]['data'].attributes['data:image'] = TriccRefMixin(system=system, code=code).scv()
                 return add_concept(
                     project.code_systems, system, code, display, {
                         "data": payload, 
-                        'archetype': "data:image",
+                        'conceptType': "data:image",
+                        'dataType':'Document',
                         'parent': node_scv
                     }
                 )
@@ -457,6 +467,7 @@ def get_media(elm, node_scv, activity, project):
 def get_edges(diagram, activity, replacement_nodes, project):
     list_elm = get_edges_list(diagram)
     media_path = project.media_path
+    act_id = activity.attributes['id']
     for elm in list_elm:
         condition = None
         source = None
@@ -474,14 +485,14 @@ def get_edges(diagram, activity, replacement_nodes, project):
         target_elm = get_mxcell(diagram, target_id)
         source_elm = get_mxcell(diagram, source_id)
         if target_elm is not None:
-            system, code, display, code_input = get_elm_details(target_elm)
+            system, code, display, code_input = get_elm_details(target_elm, act_id)
             target = TriccRefMixin(system=system, code=code).scv()
         if source_id == activity.attributes['id']:
             source = activity.scv()
         elif source_elm.attrib.get('odk_type') == TriccNodeType.start:
             source = TriccRefMixin(system='cpg-common-processes', code=source_elm.attrib.get('process','registration')).scv()
         elif source_elm is not None:
-            system, code, display, code_input = get_elm_details(source_elm)
+            system, code, display, code_input = get_elm_details(source_elm, act_id)
             source = TriccRefMixin(system=system, code=code).scv()    
         if value is not None:
             value = remove_html(value)
@@ -500,10 +511,11 @@ def get_edges(diagram, activity, replacement_nodes, project):
 
 def get_message(elm, node_scv, activity, project):
     tricc_type = elm.attrib.get("odk_type")
+    act_id = activity.attributes['id']
     if tricc_type is not None:
         if tricc_type.endswith("-message"):
             tricc_type = type[:-8]
-            system, code, display, code_input = get_elm_details(elm)
+            system, code, display, code_input = get_elm_details(elm, act_id)
             #activity.graph.nodes[node_scv]['data'].attributes[tricc_type] = TriccRefMixin(system=system, code=code).scv()
             return add_concept(
                 project.code_systems, system, code, display,

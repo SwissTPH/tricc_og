@@ -103,7 +103,8 @@ def check_and_add_concept(code_system: CodeSystem, code: str, display: str, attr
         new_concept.property = []
     
     if attributes:
-        for (k,v) in attributes.items():   
+        for (k,v) in attributes.items():
+             
             p_found = False       
             for p in new_concept.property:
                 if p.code == k:
@@ -135,12 +136,14 @@ def add_yeno_concepts(code_system: CodeSystem) -> ValueSet:
     """
     # Add 'yes' and 'no' concepts after validation
     check_and_add_concept(code_system, "1", "Yes", {
-        'archetype': "options"
-        })
+        "dataType" : "Boolean",
+        'conceptType': "Value"
+    })
                           
     check_and_add_concept(code_system, "-1", "No", {
-        'archetype': "options"
-        })
+        "dataType" : "Boolean",
+        'conceptType': "Value"
+    })
     # Create a ValueSet referencing the updated CodeSystem
     value_set = ValueSet.construct(
         url="http://example.org/fhir/ValueSet/yes-no",
