@@ -1,8 +1,8 @@
 from antlr4 import *
-from tricc_og.converters.cql.cqlLexer import cqlLexer
-from tricc_og.converters.cql.cqlParser import cqlParser
-from tricc_og.converters.cql.cqlVisitor import cqlVisitor
-from tricc_og.converters.utils import clean_name
+from tricc_og.builders.cql.cqlLexer import cqlLexer
+from tricc_og.builders.cql.cqlParser import cqlParser
+from tricc_og.builders.cql.cqlVisitor import cqlVisitor
+from tricc_og.builders.utils import clean_name
 from tricc_og.models.base import  TriccOperator, TriccOperation, TriccStatic, TriccReference
 
 EXPRESSION = 0

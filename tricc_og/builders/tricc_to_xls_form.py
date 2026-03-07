@@ -685,7 +685,7 @@ def get_value(processed_nodes, ref, strategy, prev=None):
         if prev:
             return TriccReference(prev)
         else:
-            strategy.get_tricc_operation_operand(ref)
+            return strategy.get_tricc_operation_operand(ref)
     else:
         return strategy.get_tricc_operation_operand(ref)
 #Move to base export strategy?   

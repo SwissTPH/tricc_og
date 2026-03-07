@@ -1,12 +1,18 @@
 import logging
+import re
+import html2text
 from tricc_og.models.base import (
     TriccBaseModel,
     TriccRefMixin,
-    add_flow,
-    to_scv_type
+    to_scv_type,
+    TriccOperation,
+    TriccReference,
+    TriccStatic,
+    TriccOperator
 )
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.builders.utils import generate_id
+from tricc_og.builders.cql_to_operation import transform_cql_to_operation
 logger = logging.getLogger(__name__)
 ## Process edges
 
@@ -32,14 +38,8 @@ def get_yesno_options(project, select_node):
                 },
             )
         # FIXME attributtes
-
-
-def process_edges(project):
-    for u, v, attrs in project.graph.out_edges(data=True):
-        if u.value_type == to_scv_type(TriccNodeType.select_yesno):
-            process_yesno_edge(project, u, v, attrs)
             
-def process_yesno_edge(u, v, attrs):            
+def process_yesno_edge(project, u, v, attrs):
     if 'label' in attrs:
         if attrs['label'] == project.get_keyword_trad('yes'):
             pass
@@ -47,67 +47,67 @@ def process_yesno_edge(u, v, attrs):
         logger.error(f"edge between {u} and {v} in context {attrs['context']} does not have a label")
 
 
-def process_condition_edge(edge, nodes):
-    label = edge.value.strip()
-    for op in OPERATION_LIST:
-        if op in label:
-            # insert rhombus
-            return TriccNodeRhombus(
-                id=edge.id,
-                reference=[nodes[edge.source]],
-                path=nodes[edge.source],
-                activity=nodes[edge.source].activity,
-                group=nodes[edge.source].group,
-                label=label,
-            )
+def process_factor_edge(activity, source, target, factor):
+    factor = float(factor.replace(',', '.'))
+    if factor != 1:
+        calc_id = generate_id(f"calc_factor_{factor}")
+        ref = TriccReference(source.get_name())
+        op = TriccOperation(TriccOperator.MULTIPLIED, [ref, TriccStatic(factor)])
+        calc = TriccBaseModel(
+            id=calc_id,
+            label=f"factor {factor}",
+            value_type=to_scv_type(TriccNodeType.calculate),
+            expression_reference=op,
+            reference=[ref],
+            activity=getattr(source, 'activity', None),
+            group=getattr(source, 'group', None),
+        )
+        return calc
+    return None
 
 
-def process_exclusive_edge(edge, nodes):
+def process_condition_edge(project, activity, source, target, label_html_free):
+    node_ref = f'"{source.get_name()}"'
+    if "$this" in label_html_free:
+        operation = parse_expression(project, "", expression=label_html_free.replace("$this", node_ref))
+    else:
+        operation = parse_expression(project, label_html_free, expression=node_ref)
+    return operation
+
+def process_exclusive_edge(activity, source, target, label):
     error = None
-    if issubclass(nodes[edge.source].__class__, TriccNodeCalculateBase):
+    if source.value_type == to_scv_type(TriccNodeType.calculate):
         # insert Negate
-        if not isinstance(nodes[edge.target], TriccNodeExclusive) or not isinstance(
-            nodes[edge.source], TriccNodeExclusive
-        ):
-            return TriccNodeExclusive(
-                id=edge.id,
-                activity=nodes[edge.target].activity,
-                group=nodes[edge.target].group,
+        if not (target.value_type == to_scv_type(TriccNodeType.exclusive) or source.value_type == to_scv_type(TriccNodeType.exclusive)):
+            return TriccBaseModel(
+                code=f"excl_{source.code}",
+                system="tricc",
+                activity=activity,
+                group=activity,
+                value_type=to_scv_type(TriccNodeType.exclusive),
             )
         else:
-            error = "No after or before a exclusice/negate node"
+            error = "No after or before a exclusive/negate node"
     else:
         error = "label not after a yesno nor a calculate"
     if error is not None:
         logger.warning(
-            "Edge between {0} and {1} with label '{2}' could not be interpreted: {3}".format(
-                nodes[edge.source].get_name(),
-                nodes[edge.target].get_name(),
-                edge.value.strip(),
-                error,
-            )
+            f"Edge between {source.get_name()} and {target.get_name()} with label '{label}' could not be interpreted: {error}"
         )
     return None
 
 
-def process_yesno_edge(edge, nodes):
-    label = edge.value.strip().lower()
-    yes_option = None
-    no_option = None
-    for option in nodes[edge.source].options.values():
-        if option.name == "1":
-            yes_option = option
-        else:
-            no_option = option
-    if label.lower() in TRICC_FOLOW_LABEL:
-        pass
-    elif label.lower() in TRICC_YES_LABEL:
-        edge.source = yes_option.id
-    elif label.lower() in TRICC_NO_LABEL:
-        edge.source = no_option.id
-    else:
-        logger.warning(
-            "edge {0} is coming from select {1}".format(
-                edge.id, nodes[edge.source].get_name()
-            )
-        )
+def parse_expression(project,  activity, label=None, expression=None):
+    if expression:
+        operation = transform_cql_to_operation(expression, label)
+        if isinstance(operation, TriccReference):
+            if label:
+                # handle as in oo
+                pass
+            else:
+                operation = TriccOperation(
+                    operator=TriccOperator.ISTRUE,
+                    reference=[operation],
+                )
+        return operation
+    return None

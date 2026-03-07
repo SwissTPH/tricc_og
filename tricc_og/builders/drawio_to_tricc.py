@@ -1,4 +1,5 @@
 import logging
+import re
 from networkx import MultiDiGraph, union
 from tricc_og.builders.drawio_type_map import TYPE_MAP
 
@@ -24,6 +25,7 @@ from tricc_og.parsers.xml import (
 )
 from tricc_og.models.trigger import TriccTriggers
 from tricc_og.visitors.tricc_project import add_flow, get_graph_node
+from tricc_og.visitors.drawio_project import process_condition_edge, process_exclusive_edge, process_factor_edge
 
 from tricc_og.builders.datadictionnary import add_concept
 from fhir.resources.valueset import ValueSet, ValueSetCompose, ValueSetComposeInclude
@@ -135,13 +137,14 @@ def process_edge(source, target, value, project, diagram, media_path, activity, 
             if label.lower() in (TRICC_YES_LABEL) or label == '':
                 # do nothinbg for yes
                 processed = True
-            elif re.search(r'^\-?[0-9]+([.,][0-9]+)?$', edge.value.strip() ):
-                calc = process_factor_edge(edge,nodes)
+            elif re.search(r'^\-?[0-9]+([.,][0-9]+)?$', label ):
+                condition = process_factor_edge(activity, source_node, target_node, label)
             elif label.lower() in TRICC_NO_LABEL:
-                calc = process_exclusive_edge(edge, nodes)
+                # fix me to be implemeneted
+                condition = TriccOperation(TriccOperator.NOT, ["$this"])
             else:
                 # manage comment
-                calc = process_condition_edge(edge,nodes) 
+                condition = process_condition_edge(project, activity, source_node, target_node, label) 
                     
             if calc is not None:
                 processed = True
@@ -159,7 +162,7 @@ def process_edge(source, target, value, project, diagram, media_path, activity, 
                 logger.warning("Edge between {0} and {1} with label '{2}' could not be interpreted: {3}".format(
                     source_node.get_name(),
                     target_node.get_name(),
-                    edge.value.strip(),
+                    label,
                     "not management found"))
         add_flow(activity.graph, activity, source, target, value, condition=condition)  
     return end_found

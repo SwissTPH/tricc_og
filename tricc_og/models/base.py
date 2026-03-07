@@ -208,7 +208,7 @@ class TriccOperation(BaseModel):
             subs = reference.get_references()
             for s in subs:
                 predecessor.add(s)
-        elif issubclass(reference.__class__, (TriccNodeBaseModel, TriccReference)):
+        elif issubclass(reference.__class__, (TriccBaseModel, TriccReference)):
             predecessor.add(reference)
 
     def append(self, value):
@@ -226,10 +226,10 @@ class TriccOperation(BaseModel):
                 reference[key] = self._replace_reference(reference[key], new_node, old_node)
         if isinstance(reference, TriccOperation):
             reference.replace_node(old_node ,new_node)
-        elif issubclass(reference.__class__, (TriccNodeBaseModel, TriccReference)) and reference == old_node:
+        elif issubclass(reference.__class__, (TriccBaseModel, TriccReference)) and reference == old_node:
             reference = new_node
             # to cover the options
-            if hasattr(reference, 'select') and hasattr(new_node, 'select') and issubclass(reference.select.__class__, TriccNodeBaseModel ) :
+            if hasattr(reference, 'select') and hasattr(new_node, 'select') and issubclass(reference.select.__class__, TriccBaseModel ) :
                 self.replace_node(reference.select ,new_node.select)
         return reference
     

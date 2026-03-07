@@ -124,25 +124,33 @@ def is_ready_to_process(G, node, processed_nodes, stashed_nodes):
     ])
 
 def add_dangling_node(G, node, processed_nodes, stashed_nodes):
-    # Check if reference that hasn't been processed has in_nodes, if 
-    # it doesn't, stash it 
-    # ies = G.in_edges(node, keys=True, data=True)
-    # for n in [e[0] for e in ies if e[3]['flow_type'] == "ASSOCIATION"]:
-    #     stashed_nodes.insert_at_bottom(G.nodes[n]['data'])
-    
+    """
+    Add dangling calculates (nodes referenced but not in main flow) to stashed_nodes.
+    These are calculates that don't have incoming edges but are referenced by expressions.
+    """
     if hasattr(node, 'expression') and node.expression:
         references = node.expression.get_references()
         
         for r in references:
-            scv = r.scv()
-            system = get_system_from_scv(scv)
-            code = get_code_from_scv(scv)
-            if not G.in_edges(r.value, keys=True, data=True):
-                element = get_elements(G, system, code)
-                scv = element.scv()
-                if scv not in processed_nodes and scv not in stashed_nodes:
-                    logger.debug("add_dangling_node::{}: stashed({})".format(node.get_name(), len(stashed_nodes)))
-                    stashed_nodes.insert_at_bottom(scv)
+            # r is a TriccReference, use .value to get the scv string
+            ref_scv = r.value
+            system = get_system_from_scv(ref_scv)
+            code = get_code_from_scv(ref_scv)
+            
+            # Check if this reference doesn't have incoming edges (dangling)
+            if not list(G.in_edges(ref_scv, keys=True, data=True)):
+                # Try to find elements with this system/code
+                elements = get_elements(G, system, code)
+                if elements:
+                    for element in elements:
+                        element_scv = element.scv()
+                        if element_scv not in processed_nodes and element_scv not in stashed_nodes:
+                            logger.debug("add_dangling_node::{}: stashed {} ({})".format(
+                                node.get_name() if hasattr(node, 'get_name') else str(node), 
+                                element_scv, 
+                                len(stashed_nodes)
+                            ))
+                            stashed_nodes.insert_at_bottom(element_scv)
 
 
 def walktrhough_tricc_node_processed_stached(G, scv, callback, processed_nodes, stashed_nodes, strategy,
@@ -177,7 +185,7 @@ def walktrhough_tricc_node_processed_stached(G, scv, callback, processed_nodes, 
         # for el in list(G.successors(scv)):
         #    stashed_nodes.add(el)
     else:
-        #add_dangling_node(G, node, processed_nodes, stashed_nodes)
+        add_dangling_node(G, node, processed_nodes, stashed_nodes)
         if scv not in processed_nodes and scv not in stashed_nodes:
             stashed_nodes.insert_at_bottom(node.scv())
             logger.debug("{}::{}: stashed({})".format(callback.__name__, node.get_name(), len(stashed_nodes)))
@@ -760,4 +768,3 @@ def rebase_edges(graph, old_node, new_node):
                     f'"{new_node.instantiate.scv() if new_node.instantiate else new_node.scv()}"',
                 )
         graph.add_edge(new_node.scv(), e[1], **data)
-
