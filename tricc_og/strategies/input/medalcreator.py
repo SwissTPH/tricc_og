@@ -20,7 +20,8 @@ from tricc_og.builders.mc_to_tricc import (
     import_qs_inner_flow,
     load_villages_options,
 )
-from tricc_og.models.base import TriccBaseModel, TriccProject
+from tricc_og.models.base import TriccBaseModel
+from tricc_og.models.project import TriccProject
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.builders.datadictionnary import init_codesystem
 from tricc_og.builders.mc_data_dictionnary import concepts_from_fullorder

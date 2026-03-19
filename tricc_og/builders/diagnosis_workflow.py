@@ -16,15 +16,14 @@ from tricc_og.models.base import (
     TriccActivity,
     TriccTask,
     TriccSequence,
-    TriccOperation,
-    TriccOperator,
     TriccReference,
     TriccStatic,
     TriccRefMixin
 )
+from tricc_og.models.operation import TriccOperation, TriccOperator
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.visitors.tricc_project import add_flow
-from fhir.resources.valueset import ValueSet, ValueSetCompose, ValueSetComposeInclude
+# from fhir.resources.valueset import ValueSet, ValueSetCompose, ValueSetComposeInclude
 
 logger = logging.getLogger("default")
 

@@ -12,7 +12,7 @@ from tricc_og.builders.diagnosis_workflow import (
     collect_proposed_diagnoses,
     create_diagnosis_workflow_activity
 )
-from fhir.resources.codesystem import CodeSystemConcept, CodeSystemConceptProperty
+# from fhir.resources.codesystem import CodeSystemConcept, CodeSystemConceptProperty
 
 # from tricc_oo.visitors.tricc import (
 #     process_calculate,
@@ -20,7 +20,8 @@ from fhir.resources.codesystem import CodeSystemConcept, CodeSystemConceptProper
 #     replace_node,
 #     stashed_node_func,
 # )
-from tricc_og.models.base import TriccBaseModel, TriccProject, TriccActivity,TriccSequence
+from tricc_og.models.base import TriccBaseModel, TriccActivity,TriccSequence
+from tricc_og.models.project import TriccProject
 from tricc_og.strategies.input.base_input_strategy import BaseInputStrategy
 from tricc_og.parsers.xml import read_drawio
 from tricc_og.builders.mc_data_dictionnary import concepts_from_fullorder

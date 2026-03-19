@@ -5,11 +5,11 @@ from tricc_og.models.base import (
     TriccBaseModel,
     TriccRefMixin,
     to_scv_type,
-    TriccOperation,
     TriccReference,
     TriccStatic,
-    TriccOperator
 )
+from tricc_og.models.operation import TriccOperator, TriccOperation
+
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.builders.utils import generate_id
 from tricc_og.builders.cql_to_operation import transform_cql_to_operation
@@ -69,9 +69,9 @@ def process_factor_edge(activity, source, target, factor):
 def process_condition_edge(project, activity, source, target, label_html_free):
     node_ref = f'"{source.get_name()}"'
     if "$this" in label_html_free:
-        operation = parse_expression(project, "", expression=label_html_free.replace("$this", node_ref))
+        operation = parse_expression(project, activity, "", expression=label_html_free.replace("$this", node_ref))
     else:
-        operation = parse_expression(project, label_html_free, expression=node_ref)
+        operation = parse_expression(project, activity, label_html_free, expression=node_ref)
     return operation
 
 def process_exclusive_edge(activity, source, target, label):
@@ -98,10 +98,12 @@ def process_exclusive_edge(activity, source, target, label):
 
 
 def parse_expression(project,  activity, label=None, expression=None):
+    if label and label.strip().startswith(('<', '>', '=', '!=', '<=', '>=')):
+        expression = f"{expression} {label}"
     if expression:
-        operation = transform_cql_to_operation(expression, label)
+        operation = transform_cql_to_operation(expression, label or activity)
         if isinstance(operation, TriccReference):
-            if label:
+            if label or activity:
                 # handle as in oo
                 pass
             else:

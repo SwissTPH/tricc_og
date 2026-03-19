@@ -3,7 +3,9 @@ from tricc_og.builders.cql.cqlLexer import cqlLexer
 from tricc_og.builders.cql.cqlParser import cqlParser
 from tricc_og.builders.cql.cqlVisitor import cqlVisitor
 from tricc_og.builders.utils import clean_name
-from tricc_og.models.base import  TriccOperator, TriccOperation, TriccStatic, TriccReference
+from tricc_og.models.base import  TriccStatic, TriccReference
+from tricc_og.models.operation import TriccOperator, TriccOperation
+
 
 EXPRESSION = 0
 STRING = 1

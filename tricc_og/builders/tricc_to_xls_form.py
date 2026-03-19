@@ -12,13 +12,14 @@ from tricc_og.visitors.tricc_project import (
 
 from tricc_og.models.base import (
     TriccActivity,
-    TriccOperation,
-    TriccOperator,
     TriccStatic,
     TriccReference,
     TriccBaseModel,
     TriccRefMixin
 )
+from tricc_og.models.operation import TriccOperation, TriccOperator
+
+
 from tricc_og.models.paterns import TriccPaterns
 from tricc_og.strategies.export.base_export_strategy import BaseExportStrategy
 logger = logging.getLogger("default")
@@ -595,6 +596,8 @@ def add_bracket_to_list_elm(list_terms):
 def get_export_name(node):
     if isinstance(node, str):
         return clean_name(node)
+    elif isinstance(node, TriccStatic):
+        return str(node.value)
     return clean_name(node.scv())
 
 
@@ -688,10 +691,11 @@ def get_value(processed_nodes, ref, strategy, prev=None):
             return strategy.get_tricc_operation_operand(ref)
     else:
         return strategy.get_tricc_operation_operand(ref)
-#Move to base export strategy?   
+#Move to base export strategy?
 def convert_expression(expression, activity, G, node, processed_nodes, out_strategy, prev=None, **kwargs ):
     if isinstance(activity, TriccActivity):
-        activity_expression = out_strategy.OPERATOR_EXPORT[TriccOperator.ISTRUE](out_strategy, [clean_name(activity.scv())])
+        activity_operation = TriccOperation(TriccOperator.ISTRUE, [clean_name(activity.scv())])
+        activity_expression = out_strategy.get_tricc_operation_expression(activity_operation)
     else:
         activity_expression = None
     if expression:
@@ -700,18 +704,19 @@ def convert_expression(expression, activity, G, node, processed_nodes, out_strat
                 exp,
                 None,
                 G,
-                node, 
-                processed_nodes, 
+                node,
+                processed_nodes,
                 out_strategy,
                 **kwargs
             ) if isinstance(
-                    exp, 
+                    exp,
                     TriccOperation
             ) else get_value(processed_nodes, exp, out_strategy, prev) for exp in expression.reference
         ]
-        expression = out_strategy.OPERATOR_EXPORT[expression.operator](out_strategy, references)
+        expression = out_strategy.get_tricc_operation_expression(expression)
     if activity_expression and expression:
-        return out_strategy.OPERATOR_EXPORT[TriccOperator.AND](out_strategy, [activity_expression, expression])
+        and_operation = TriccOperation(TriccOperator.AND, [activity_expression, expression])
+        return out_strategy.get_tricc_operation_expression(and_operation)
     elif expression:
         return expression
     elif activity_expression:

@@ -1,7 +1,7 @@
 import abc
 import logging
-from tricc_og.models.base import TriccOperator
 import datetime
+from tricc_og.models.operation import TriccOperator, TriccOperation
 
 logger = logging.getLogger('default')
 
@@ -99,9 +99,23 @@ class BaseExportStrategy:
         raise NotImplementedError(f"This type of opreration  is not supported in this strategy")
 
     OPERATOR_EXPORT = {
-    }  
+    }
+
+    def get_tricc_operation_expression(self, operation):
+        """Get the expression for a TriccOperation using named method approach."""
+        if operation.operator in self.OPERATOR_EXPORT:
+            return self.OPERATOR_EXPORT[operation.operator](self, operation.reference)
+        else:
+            # Fallback to named method
+            method_name = f"tricc_operation_{operation.operator.value.replace('-', '_')}"
+            method = getattr(self, method_name, None)
+            if method:
+                return method(operation.reference)
+            else:
+                raise ValueError(f"No handler for operator {operation.operator}")
+
 ## Utils
     def do_clean(self, **kwargs):
         pass
     def get_kwargs(self):
-        return {} 
+        return {}

@@ -33,7 +33,7 @@ class UnlooopStrategy(BaseTransformStrategy):
         flat_order = []
         root_concept = get_concept_from_project(self.project, '__root__')
         if root_concept:
-            root_order = next((p.valueString for p in root_concept.property if p.code == "order"), "")
+            root_order = next((p['valueString'] for p in root_concept['property'] if p['code'] == "order"), "")
             root_members = root_order.split(',')      
             for member in root_members:
                 sub_order = self._visit_concept(member)
@@ -50,10 +50,10 @@ class UnlooopStrategy(BaseTransformStrategy):
             return []
         
         result = [concept_code]
-        order_property = next((p for p in concept.property if p.code == "order"), None)
-        
+        order_property = next((p for p in concept['property'] if p['code'] == "order"), None)
+
         if order_property:
-            children = order_property.valueString.split(',')
+            children = order_property['valueString'].split(',')
             for child in children:
                 result.extend(self._visit_concept(child))
         

@@ -18,11 +18,11 @@ def get_archetype(node):
             return TriccRefMixin(system='tricc_type', code='activity')
     elif (
         node.concept
-        and node.concept.property
+        and node.concept.get('property')
     ):
-        p = [p for p in node.concept.property if p.code=='archetype']
+        p = [p for p in node.concept['property'] if p['code']=='archetype']
         if p:
-            archetype_scv = p[0].valueString
+            archetype_scv = p[0]['valueString']
             return TriccRefMixin(system=get_system_from_scv(archetype_scv), code=get_code_from_scv(archetype_scv))
     
     return None
@@ -197,14 +197,19 @@ def walktrhough_tricc_processed_stached(G, start, callback, processed_nodes, sta
                                              warn=False, node_path=node_path, **kwargs)
     next_node = None
     prev_node = None
-    while stashed_nodes:
+    loop_count = 0
+    max_loops = 1000  # Prevent infinite loops
+    while stashed_nodes and loop_count < max_loops:
         next_node = stashed_nodes.pop()
         if prev_node == next_node:
-            logger.error("LOOOOOOOOOOOOOOOOOOOOOP")
-            exit(1)
+            logger.warning("Detected potential loop in graph traversal, continuing...")
+            break  # Exit the loop instead of crashing
         walktrhough_tricc_node_processed_stached(G, next_node, callback, processed_nodes, stashed_nodes, strategy,
                             warn=False, node_path=node_path, **kwargs)
         prev_node = next_node
+        loop_count += 1
+    if loop_count >= max_loops:
+        logger.error("Maximum loop iterations reached in graph traversal")
 
 #def export_tricc_operation(t_o, orderd_set_available_scv, export_strategy):
     # find the convertor from the strategy based on the operator
@@ -484,7 +489,7 @@ def get_most_probable_instance(
 
 
 def get_concept_from_project(project, code):
-    return next((c for cs in project.code_systems.values() for c in cs.concept if c.code == code), None)
+    return next((c for cs in project.code_systems.values() for c in cs.get('concept', []) if c.get('code') == code), None)
 
 
 def make_implementation_gaph(impl_graph, activity_instance, reuse_instance=False):

@@ -12,10 +12,10 @@ from tricc_og.models.base import (
     FlowType,
     TriccBaseModel,
     CALCULATION_ATTR,
-    TriccOperation,
-    TriccOperator,
     TriccStatic
 )
+from tricc_og.models.operation import TriccOperation, TriccOperator
+
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.parsers.xml import (
     get_edges_list,
@@ -28,7 +28,7 @@ from tricc_og.visitors.tricc_project import add_flow, get_graph_node
 from tricc_og.visitors.drawio_project import process_condition_edge, process_exclusive_edge, process_factor_edge
 
 from tricc_og.builders.datadictionnary import add_concept
-from fhir.resources.valueset import ValueSet, ValueSetCompose, ValueSetComposeInclude
+# from fhir.resources.valueset import ValueSet, ValueSetCompose, ValueSetComposeInclude
 
 
 TRICC_YES_LABEL = ["yes", "oui"]
@@ -301,7 +301,7 @@ def set_additional_attributes(node, elm, attribute_names):
                 node.attributes[attributename] = attribute
 
 
-def get_select_options(diagram, select_elm, valueset_id, codesystems, replacement_map) -> ValueSet:
+def get_select_options(diagram, select_elm, valueset_id, codesystems, replacement_map):
     
     list = get_mxcell_parent_list(
         diagram, select_elm.attrib.get("id"), TriccNodeType.select_option
@@ -339,24 +339,22 @@ def get_select_options(diagram, select_elm, valueset_id, codesystems, replacemen
 
     include = []
     for s in options_name_list:
-        include.append(
-            ValueSetComposeInclude.construct(
-                system=codesystems[system].url,
-                concept=[
-                    {"code": c.code, "display": c.display} 
-                    for c in options_name_list[system]
-                ]
-            )
-        )
+        include.append({
+            'system': codesystems[s]['url'],
+            'concept': [
+                {"code": c['code'], "display": c['display']}
+                for c in options_name_list[s]
+            ]
+        })
 
-    return ValueSet.construct(
-        url=f"http://example.org/fhir/ValueSet/{valueset_id}",
-        name=valueset_id,
-        status="active",
-        compose=ValueSetCompose.construct(
-            include=include
-        )
-    )
+    return {
+        'url': f"http://example.org/fhir/ValueSet/{valueset_id}",
+        'name': valueset_id,
+        'status': "active",
+        'compose': {
+            'include': include
+        }
+    }
 
 def get_id(elm_id, activity_id):
     return str(elm_id) if len(elm_id) > 8 else str(activity_id) + str(elm_id)

@@ -2,7 +2,6 @@ import logging
 import networkx as nx
 import re
 from networkx.exception import NetworkXNoCycle, NetworkXNoPath, NetworkXError
-from tricc_og.models.operators import TriccOperator
 from tricc_og.models.base import to_scv_str
 
 logger = logging.getLogger("default")
@@ -14,11 +13,11 @@ from tricc_og.models.base import (
     TriccActivity,
     TriccContext,
     FlowType,
-    TriccBaseModel,
-    TriccOperation,
     TriccStatic,
     TriccReference,
 )
+from tricc_og.models.operation import TriccOperation, TriccOperator
+
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.visitors.tricc_project import (
     get_element,
