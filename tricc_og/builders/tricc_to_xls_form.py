@@ -110,35 +110,45 @@ def end_group(cur_group, groups, df_survey, **kargs):
 
 
 ODK_TRICC_TYPE_MAP = {
-    TriccRefMixin(system='tricc_type', code='activity').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='process_start').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='link_throw').scv(): "",  # should not be implemenbed
-    TriccRefMixin(system='tricc_type', code='link_catch').scv(): "",
-    TriccRefMixin(system='tricc_type', code='logic').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='exclusive').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='inclusive').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='wait').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='output').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='escalated_end').scv(): "escalated_end",
-    TriccRefMixin(system='tricc_type', code='activity_end').scv(): "activity_end",
-    TriccRefMixin(system='tricc_type', code='calculate').scv(): "calculate",
-    TriccRefMixin(system='tricc_type', code='count').scv(): "count",
-    TriccRefMixin(system='tricc_type', code='add').scv(): "add",
-    TriccRefMixin(system='tricc_type', code='operation').scv(): "",
-    TriccRefMixin(system='tricc_type', code='note').scv(): "note",
-    TriccRefMixin(system='tricc_type', code='container_hint_media').scv(): "",
-    TriccRefMixin(system='tricc_type', code='hint').scv(): "hint",
-    TriccRefMixin(system='tricc_type', code='help').scv(): "help",
-    TriccRefMixin(system='tricc_type', code='select_multiple').scv(): "select_multiple",
-    TriccRefMixin(system='tricc_type', code='select_one').scv(): "select_one",
-    TriccRefMixin(system='tricc_type', code='select_yesno').scv(): "select_one",
-    TriccRefMixin(system='tricc_type', code='decimal').scv(): "decimal",
-    TriccRefMixin(system='tricc_type', code='integer').scv(): "integer",
-    TriccRefMixin(system='tricc_type', code='text').scv(): "text",
-    TriccRefMixin(system='tricc_type', code='date').scv(): "date",
-    TriccRefMixin(system='tricc_type', code='select_option').scv(): "",
-    TriccRefMixin(system='tricc_type', code='not_available').scv(): "",
-    TriccRefMixin(system='tricc_type', code='quantity').scv(): "",
+    'activity': "calculate",
+    'process_start': "calculate",
+    'link_throw': "",  # should not be implemenbed
+    'link_catch': "",
+    'logic': "calculate",
+    'exclusive': "calculate",
+    'inclusive': "calculate",
+    'wait': "calculate",
+    'output': "calculate",
+    'escalated_end': "escalated_end",
+    'activity_end': "activity_end",
+    'calculate': "calculate",
+    'count': "count",
+    'add': "add",
+    'operation': "",
+    'note': "note",
+    'container_hint_media': "",
+    'hint': "hint",
+    'help': "help",
+    'select_multiple': "select_multiple",
+    'select_one': "select_one",
+    'select_one yesno': "select_one",
+    'decimal': "decimal",
+    'integer': "integer",
+    'text': "text",
+    'date': "date",
+    'select_option': "",
+    'not_available': "",
+    'quantity': "",
+    'rhombus': "",
+    'goto': "",
+    'start': "",
+    'activity_start': "calculate",
+    'link_in': "",
+    'link_out': "",
+    'end': "calculate",
+    'bridge': "calculate",
+    'context': "",
+    'help-message': "note",
 }
 
 GROUP_TRICC_TYPE = [TriccRefMixin(system='tricc_type', code='process_start]').scv()]
@@ -181,7 +191,7 @@ def get_xfrom_trad(node, column, maping, clean_html=False):
     value = get_attr_if_exists(node, column, maping)
     if clean_html and isinstance(value, str):
         value = remove_html(value)
-    if column in TRAD_MAP:
+    if column in TRAD_MAP and trad:
         value = langs.get_trads(value, trad=trad)
 
     return value
@@ -190,7 +200,7 @@ def get_xfrom_trad(node, column, maping, clean_html=False):
 def get_attr_if_exists(node, column, map_array):
     if column in map_array:
         mapping = map_array[column]
-        if isinstance(mapping, Dict) and node.tricc_type in map_array[column]:
+        if isinstance(mapping, dict) and node.tricc_type in map_array[column]:
             tricc_type = map_array[column][node.tricc_type]
             if tricc_type[:6] == "select":
                 return tricc_type + " " + node.list_name
@@ -614,7 +624,12 @@ def convert_basic(node):
     name = clean_name(node.scv())
     label = node.display
     archetype = get_archetype(node).scv()
-    odk_type = ODK_TRICC_TYPE_MAP.get(getattr(node, 'display_type', None),'calculate')
+    display_type = getattr(node, 'display_type', None)
+    odk_type = ODK_TRICC_TYPE_MAP.get(
+        display_type.code if display_type else 'calculate'
+    )
+
+        
     return (name, label, odk_type)
 
 
@@ -674,7 +689,7 @@ def convert(
             logger.error(f"{node.scv()}: missing type")
             exit()
         else:
-            logger.error(f"{node.scv()}: no converter for {archetype}")
+            logger.error(f"{node.scv()}: no converter for archetype : {archetype} and displaytype {display_type}")
             exit()
 
 def get_value(processed_nodes, ref, strategy, prev=None):
@@ -686,15 +701,18 @@ def get_value(processed_nodes, ref, strategy, prev=None):
         return strategy.get_tricc_operation_operand(TriccReference(svc))
     elif ref == '$this':
         if prev:
-            return TriccReference(prev)
+            return strategy.get_tricc_operation_operand(TriccReference(prev))
         else:
             return strategy.get_tricc_operation_operand(ref)
     else:
-        return strategy.get_tricc_operation_operand(ref)
+        if isinstance(ref, str) and ref in processed_nodes:
+            return strategy.get_tricc_operation_operand(TriccReference(ref))
+        else:
+            return strategy.get_tricc_operation_operand(ref)
 #Move to base export strategy?
 def convert_expression(expression, activity, G, node, processed_nodes, out_strategy, prev=None, **kwargs ):
     if isinstance(activity, TriccActivity):
-        activity_operation = TriccOperation(TriccOperator.ISTRUE, [clean_name(activity.scv())])
+        activity_operation = TriccOperation(TriccOperator.ISTRUE, [TriccReference(activity.scv())])
         activity_expression = out_strategy.get_tricc_operation_expression(activity_operation)
     else:
         activity_expression = None
@@ -793,28 +811,58 @@ def convert_generic(
 
 
 def add_options(node, df_choices):
-    list_name = node.attributes.get(
-        'option_list_name',
-        clean_name("l_"+node.scv(with_instance=False))
-    )
-    list_name_exists = len(df_choices[df_choices['list_name'] == list_name])
+    """Add options to df_choices supporting DrawIO value_set (prioritized per user request) 
+    and legacy options_* attributes from MC. This aligns the XLS export with the 
+    DrawIO input approach in drawio_to_tricc.py where node.attributes['value_set'] 
+    contains the FHIR ValueSet with compose.include.concept list of {code, display}."""
+    attributes = getattr(node, 'attributes', {}) or {}
+    if 'value_set' in attributes and isinstance(attributes['value_set'], dict):  # DrawIO approach prioritized
+        vs = attributes['value_set']
+        list_name = vs.get('name') or clean_name("l_" + node.scv(with_instance=False))
+    else:
+        list_name = attributes.get(
+            'option_list_name',
+            clean_name("l_"+node.scv(with_instance=False))
+        )
+
+    list_name_exists = len(df_choices[df_choices['list_name'] == list_name]) > 0
     if list_name_exists:
         return list_name
-    options = [
-        att for k, att in node.attributes.items() if k.startswith('options_') 
-    ]
-    for o in options:
-        df_choices.loc[len(df_choices)] = [
-            list_name,  # "list_name"
-            o.code,  # "name"
-            o.display,  # "label"
+
+    if 'value_set' in attributes and isinstance(attributes['value_set'], dict):
+        vs = attributes['value_set']
+        compose = vs.get('compose', {})
+        includes = compose.get('include', []) if isinstance(compose, dict) else []
+        for include_item in includes:
+            if isinstance(include_item, dict):
+                concepts = include_item.get('concept', [])
+                for concept in concepts:
+                    if isinstance(concept, dict):
+                        code = concept.get('code', '')
+                        display = concept.get('display', code)
+                        if code:
+                            df_choices.loc[len(df_choices)] = [
+                                list_name,
+                                code,  # "name"
+                                display,  # "label"
+                            ]
+    else:
+        # legacy for MC options_*
+        options = [
+            att for k, att in attributes.items() if k.startswith('options_') 
         ]
+        for o in options:
+            df_choices.loc[len(df_choices)] = [
+                list_name,  # "list_name"
+                getattr(o, 'code', ''),  # "name"
+                getattr(o, 'display', ''),  # "label"
+            ]
 
     return list_name
 
 def add_yes_no_options(df_choices):
     list_name = 'yes_no'
-    if len(df_choices[df_choices['list_name'] == list_name])> 0:
+    if len(df_choices[df_choices['list_name'] == list_name]) == 0:
         for o in [(1, 'Yes'), (-1, 'No')]:
             df_choices.loc[len(df_choices)] = [
                 list_name,  # "list_name"
@@ -829,10 +877,22 @@ def convert_select_option(G, node, processed_nodes, strategy, df_choices, **kwar
 
 
 def convert_input(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    df_survey.loc[len(df_survey)] = convert_generic(
+    row = convert_generic(
         G, node, processed_nodes, strategy, df_survey,
         df_choices, **kwargs
     )
+    # Align with DrawIO input approach: populate from value_set if present (fixes dh_choices/df_choices not receiving options)
+    # This ensures select_one/select_multiple get correct "type list_name" and choices sheet is filled from ValueSet concepts
+    attributes = getattr(node, 'attributes', {}) or {}
+    if 'value_set' in attributes or any(k.startswith('options_') for k in attributes):
+        list_name = add_options(node, df_choices)
+        odk_type = row[0]
+        if isinstance(odk_type, str) and odk_type.startswith(('select_one', 'select_multiple')) and list_name:
+            row[0] = f"{odk_type} {list_name}"
+    df_survey.loc[len(df_survey)] = row
+    # Add yes_no choices if needed
+    if 'yes_no' in str(row[0]) or 'yesno' in str(row[0]).lower():
+        add_yes_no_options(df_choices)
 
 
 def convert_rhombus(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -900,8 +960,75 @@ def convert_activity(
     ]
 
 
-def convert_help_message(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    logger.warning("convert_help_message not implemented")
+def convert_help_message(G, node, processed_nodes, out_strategy, df_survey, df_choices, **kwargs):
+    base_name = get_export_name(node)
+    relevance = get_relevance(G, node, processed_nodes, out_strategy) or ''
+    message = node.display or ''
+    title, stripped_message = extract_help_title(message)
+    df_survey.loc[len(df_survey)] = get_more_info_select(out_strategy, base_name, relevance)
+    df_survey.loc[len(df_survey)] = get_more_info_message(out_strategy, base_name, stripped_message)
+    if len(df_choices[df_choices["list_name"] == "more_info"]) == 0:
+        df_choices.loc[len(df_choices)] = get_more_info_choice(out_strategy, title)
+    return True
+
+def extract_help_title(message):
+    if not message:
+        return "More information", ""
+    lines = message.split('\n')
+    title = lines[0].strip() if lines else "More information"
+    stripped_message = '\n'.join(lines[1:]).strip() if len(lines) > 1 else message.strip()
+    return title, stripped_message
+
+def get_more_info_select(strategy, base_name, relevance):
+    values = []
+    for column in SURVEY_MAP:
+        if column == "type":
+            values.append("select_one more_info")
+        elif column == "label":
+            values.append(strategy.get_empty_label())
+        elif column == "name":
+            values.append(base_name + "_optin")
+        elif column == "relevance":
+            values.append(relevance)
+        else:
+            values.append(get_xfrom_trad(strategy, column, SURVEY_MAP))
+    return values
+
+def get_more_info_message(strategy, base_name, message):
+    values = []
+    for column in SURVEY_MAP:
+        if column == "type":
+            values.append("note")
+        elif column == "name":
+            values.append(base_name)
+        elif column == "relevance":
+            values.append(f"${{{base_name}_optin}} = 1")
+        elif column.startswith("label"):
+            arr = column.split("::")
+            column = arr[0]
+            trad = arr[1] if len(arr) == 2 else None
+            values.append(langs.get_trads(message, trad=trad))
+        else:
+            values.append(get_xfrom_trad(strategy, column, SURVEY_MAP, clean_html=True))
+    return values
+
+def get_more_info_choice(strategy, title=None):
+    if title is None:
+        title = "More information"
+    values = []
+    for column in CHOICE_MAP:
+        if column == "list_name":
+            values.append("more_info")
+        elif column == "value":
+            values.append("1")
+        elif column.startswith("label"):
+            arr = column.split("::")
+            column = arr[0]
+            trad = arr[1] if len(arr) == 2 else None
+            values.append(langs.get_trads(title, trad=trad))
+        else:
+            values.append(get_xfrom_trad(strategy, None, column, CHOICE_MAP, True))
+    return values
 
 
 def convert_hint_message(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -937,7 +1064,30 @@ def convert_quantity(G, node, processed_nodes, strategy, df_survey, df_choices, 
 
 
 def convert_bridge(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    logger.warning("convert_bridge not implemented")
+    name, label, odk_type = convert_basic(node)
+    data_condition = get_relevance(
+        G, node, processed_nodes, strategy, **kwargs
+    )
+    df_survey.loc[len(df_survey)] = [
+        'calculate',
+        name,
+        label,
+        '',  # hint
+        '',  # help
+        '',  # default
+        '',  # 'appearance', clean_name
+        '',  # 'constraint',
+        '',  # 'constraint_message'
+        data_condition,  # 'relevance' - bridge's own relevance as expression
+        '',  # 'disabled'
+        '',  # 'required'
+        '',  # 'required message'
+        '',  # 'read only'
+        '1',  # 'expression' - always true when relevant
+        '',  # 'repeat_count'
+        ''  # 'image'
+    ]
+    return True
 
 
 def convert_wait(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -1027,4 +1177,6 @@ TRICC_BUILDERS = {
     TriccRefMixin(system='tricc_type', code='wait').scv(): convert_wait,
     TriccRefMixin(system='tricc_type', code='operation').scv(): convert_operation,
     TriccRefMixin(system='tricc_type', code='context').scv(): convert_context,
+
+    TriccRefMixin(system='tricc_type', code='help-message').scv(): convert_help_message,
 }

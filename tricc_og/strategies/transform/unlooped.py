@@ -8,6 +8,8 @@ from tricc_og.visitors.tricc_project import (
     import_mc_flow_from_activities,
     make_main_implementation,
     get_concept_from_project,
+    process_reference,
+    resolve_and_replace_references,
 )
 from tricc_og.models.base import TriccRefMixin
 from tricc_og.models.trigger import TriccTriggers
@@ -63,11 +65,19 @@ class UnlooopStrategy(BaseTransformStrategy):
             
     def execute(self, **kwargs):
         ### TRANSFORM
-       
         project = self.project
         project.order = self._create_flat_order()
         main = make_main_implementation(project)
         logger.info(f"implementing graph have {main.graph.number_of_edges()} edges")
+        # Process references and add reference edges
+        processed_nodes = set()
+        for node_scv, node_data in main.graph.nodes(data=True):
+            node = node_data['data']
+            if not process_reference(main.graph, node, processed_nodes, warn=True):
+                logger.warning(f"Failed to process references for node {node_scv}")
+            processed_nodes.add(node_scv)
+        logger.info(f"Graph after processing references has {main.graph.number_of_edges()} edges")
+
         for start_impl in main.starts:
             # save_graphml(project.graph, start.scv(), "graph")
             # image
@@ -84,6 +94,11 @@ class UnlooopStrategy(BaseTransformStrategy):
             # self.save_simple_tree(main.graph, start_impl.scv(), "tree.png")
             # save_graphml(main.graph, start_impl.scv(), "decisiontree.graphml")
             logger.info(f"Final graph has {main.graph.number_of_edges()} edges")
+
+        # Resolve and replace references after unlooping
+        resolve_and_replace_references(main.graph)
+        logger.info(f"Graph after resolving references has {main.graph.number_of_edges()} edges")
+
         project.implementations = [main]
 
 

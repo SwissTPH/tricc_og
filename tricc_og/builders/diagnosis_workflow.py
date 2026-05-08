@@ -94,8 +94,9 @@ def create_pre_final_diagnosis_node(proposed_diag, activity, project):
     
     # Set display type to select_one
     node.display_type = TriccRefMixin(system='tricc_type', code=TriccNodeType.select_one)
-    node.attributes['archetype'] = TriccRefMixin(system='tricc_type', code='input').scv()
-    node.attributes['list_name'] = 'acc_rej'
+    #node.attributes['archetype'] = TriccRefMixin(system='tricc_type', code='input').scv()
+    node.attributes['data_type'] = TriccRefMixin(system='tricc_type', code='code').scv()
+    node.attributes['display_type'] = TriccRefMixin(system='tricc_type', code='select_accept').scv() 
     
     # Add severity and priority if available
     if hasattr(proposed_diag, 'severity'):

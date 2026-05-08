@@ -237,8 +237,28 @@ def get_nodes(diagram, activity, project=None, replacement_map=None):
                 node.display_type = TriccRefMixin(system='tricc_type',code=display_type)
                 archetype = TYPE_MAP[display_type]['archetype']
                 attributes['archetype'] = TriccRefMixin(system='tricc_type',code=archetype).scv()
+
+                # Add overrides and fallbacks for concept_type, data_type, display_type
+                override_concept_type = elm.attrib.get('concept_type')
+                override_data_type = elm.attrib.get('data_type')
+                override_display_type = elm.attrib.get('display_type')
+
+                if not override_concept_type:
+                    override_concept_type = TYPE_MAP.get(display_type, {}).get('concept_type')
+                if not override_data_type:
+                    override_data_type = TYPE_MAP.get(display_type, {}).get('data_type')
+                if not override_display_type:
+                    override_display_type = TYPE_MAP.get(display_type, {}).get('display_type')
+
+                if override_concept_type:
+                    attributes['concept_type'] = override_concept_type
+                if override_data_type:
+                    attributes['data_type'] = override_data_type
+                if override_display_type:
+                    attributes['display_type'] = override_display_type
+
                 # we check against triccTask because it has the most attributes (TriccActivityAttributes are not deducted)
-                concept = add_concept(project.code_systems, system, code, display, 
+                concept = add_concept(project.code_systems, system, code, display,
                     attributes
                 )
                 if concept:
@@ -320,12 +340,33 @@ def get_select_options(diagram, select_elm, valueset_id, codesystems, replacemen
             exit(1)
         drawio_id = elm.attrib.get("id")
         # FIXME options attributes
+        option_attributes = set_attribute(None, elm, ['save','applicability','archetype'], diagram.attrib.get("id"))
+
+        # Add overrides and fallbacks for concept_type, data_type, display_type
+        override_concept_type = elm.attrib.get('concept_type')
+        override_data_type = elm.attrib.get('data_type')
+        override_display_type = elm.attrib.get('display_type')
+
+        if not override_concept_type:
+            override_concept_type = 'value/code'  # default for options
+        if not override_data_type:
+            override_data_type = 'code'  # default for options
+        if not override_display_type:
+            override_display_type = 'select'  # default for options
+
+        if override_concept_type:
+            option_attributes['concept_type'] = override_concept_type
+        if override_data_type:
+            option_attributes['data_type'] = override_data_type
+        if override_display_type:
+            option_attributes['display_type'] = override_display_type
+
         concept = add_concept(
             codesystems,
             system,
             code,
-            display, 
-            set_attribute(None, elm, ['save','applicability','archetype'], diagram.attrib.get("id"))
+            display,
+            option_attributes
         )
         if system not in options_name_list:
             options_name_list[system] = []
@@ -364,7 +405,7 @@ def get_drawio_name(elm, act_id):
     name = elm.attrib.get("name", "")
     if not name or name.endswith("_"):
         name = name + get_id(elm.attrib.get("id"), act_id)
-    return clean_str(name)
+    return name
 
 
 def get_elm_details(elm, act_id):
@@ -455,7 +496,7 @@ def get_media(elm, node_scv, activity, project):
                 payload = image_parts[1][:-1].encode("ascii")
                 image_name = generate_id(name=payload)
                 system, code, display, code_input = get_elm_details(elm, activity.attributes['id'])
-                #activity.graph.nodes[node_scv]['data'].attributes['data:image'] = TriccRefMixin(system=system, code=code).scv()
+                activity.graph.nodes[node_scv]['data'].attributes['data:image'] = TriccRefMixin(system=system, code=code).scv()
                 return add_concept(
                     project.code_systems, system, code, display, {
                         "data": payload, 
@@ -515,14 +556,35 @@ def get_message(elm, node_scv, activity, project):
     act_id = activity.attributes['id']
     if tricc_type is not None:
         if tricc_type.endswith("-message"):
-            tricc_type = type[:-8]
+            tricc_type = tricc_type[:-8]
             system, code, display, code_input = get_elm_details(elm, act_id)
-            #activity.graph.nodes[node_scv]['data'].attributes[tricc_type] = TriccRefMixin(system=system, code=code).scv()
+            activity.graph.nodes[node_scv]['data'].attributes[tricc_type] = TriccRefMixin(system=system, code=code).scv()
+            message_attributes = {
+                'archetype': tricc_type,
+                'parent': node_scv
+            }
+
+            # Add overrides and fallbacks for concept_type, data_type, display_type
+            override_concept_type = elm.attrib.get('concept_type')
+            override_data_type = elm.attrib.get('data_type')
+            override_display_type = elm.attrib.get('display_type')
+
+            if not override_concept_type:
+                override_concept_type = 'finding'  # default for messages
+            if not override_data_type:
+                override_data_type = 'text'  # default for messages
+            if not override_display_type:
+                override_display_type = 'hidden'  # default for messages
+
+            if override_concept_type:
+                message_attributes['concept_type'] = override_concept_type
+            if override_data_type:
+                message_attributes['data_type'] = override_data_type
+            if override_display_type:
+                message_attributes['display_type'] = override_display_type
+
             return add_concept(
                 project.code_systems, system, code, display,
-                {
-                    'archetype': tricc_type,
-                    'parent': node_scv
-                }
+                message_attributes
             )
 

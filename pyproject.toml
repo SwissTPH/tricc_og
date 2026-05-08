@@ -19,7 +19,7 @@ dependencies = [
     "babel",
     "xlsxwriter",
     "html2text",
-    "pandas",
+    "pandas>=3.0.1",
     "polib",
     "networkx",
     "strenum",

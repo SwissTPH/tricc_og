@@ -1,6 +1,7 @@
 import logging
 from tricc_og.builders.utils import generate_id
 from tricc_og.models.base import TriccRefMixin, FlowType, TriccBaseModel, TriccActivity, to_scv_str, TriccReference, TriccSequence, TriccRefMixin
+from tricc_og.models.operation import TriccOperation, and_join
 import networkx as nx
 from networkx.exception import NetworkXNoCycle, NetworkXNoPath, NetworkXError
 
@@ -751,7 +752,17 @@ def unloop_from_node(graph, start, order):
                     graph.remove_edge(*se[:3])
                     # create new edge
                     graph.add_edge(new_node.scv(), se[1], **se[3])
-                   
+            # # Move ASSOCIATION edges to the new node
+            # for ie in list(graph.in_edges(old_edge[1], keys=True, data=True)):
+            #     if ie[3].get('flow_type') == FlowType.ASSOCIATION:
+            #         graph.remove_edge(*ie[:3])
+            #         graph.add_edge(ie[0], new_node.scv(), **ie[3])
+
+            # for oe in list(graph.out_edges(old_edge[1], keys=True, data=True)):
+            #     if oe[3].get('flow_type') == FlowType.ASSOCIATION:
+            #         graph.remove_edge(*oe[:3])
+            #         graph.add_edge(new_node.scv(), oe[1], **oe[3])
+
         except NetworkXNoCycle:
             no_cycle_found = False
     return new_activity_instances
@@ -773,3 +784,88 @@ def rebase_edges(graph, old_node, new_node):
                     f'"{new_node.instantiate.scv() if new_node.instantiate else new_node.scv()}"',
                 )
         graph.add_edge(new_node.scv(), e[1], **data)
+
+
+def process_reference(graph, node, processed_nodes, warn=False):
+    # Process references in node's attributes and add reference edges to the graph
+    attributes = ['relevance', 'trigger', 'constraint', 'default', 'expression', 'applicability']
+    for attr in attributes:
+        value = getattr(node, attr, None)
+        if isinstance(value, (TriccOperation, TriccReference)):
+            if not process_operation_reference(graph, value, node, processed_nodes, warn):
+                return False
+    return True
+
+
+def process_operation_reference(graph, operation, node, processed_nodes, warn=False):
+    # Get all references from the operation
+    refs = operation.get_references()
+    for ref in refs:
+        if isinstance(ref, TriccReference):
+            ref_scv = ref.value
+            if ref_scv in processed_nodes:
+                # Add reference edge from referenced node to this node
+                # Activity is the node's context (target node context)
+                activity = getattr(node, 'context', None)
+                if isinstance(activity, TriccActivity):
+                    activity = activity
+                else:
+                    activity = None  # or find the activity somehow
+                add_flow(graph, activity, ref_scv, node.scv(), flow_type=FlowType.ASSOCIATION)
+            else:
+                if warn:
+                    logger.debug(f"Reference {ref_scv} not yet processed for node {node.get_name()}")
+                return False
+        elif isinstance(ref, TriccBaseModel):
+            ref_scv = ref.scv()
+            if ref_scv in processed_nodes:
+                activity = getattr(node, 'context', None)
+                if isinstance(activity, TriccActivity):
+                    activity = activity
+                else:
+                    activity = None
+                add_flow(graph, activity, ref_scv, node.scv(), flow_type=FlowType.ASSOCIATION)
+            else:
+                if warn:
+                    logger.debug(f"Reference {ref_scv} not yet processed for node {node.get_name()}")
+                return False
+        elif isinstance(ref, TriccOperation):
+            # Recursively process nested operations
+            if not process_operation_reference(graph, ref, node, processed_nodes, warn):
+                return False
+    return True
+
+
+def resolve_and_replace_references(graph):
+    # After unlooping, resolve TriccReferences by following ASSOCIATION edges and replace with actual nodes
+    for node_scv, node_data in graph.nodes(data=True):
+        node = node_data['data']
+        attributes = ['relevance', 'trigger', 'constraint', 'default', 'expression', 'applicability']
+        for attr in attributes:
+            value = getattr(node, attr, None)
+            if isinstance(value, (TriccOperation, TriccReference)):
+                resolved = resolve_operation_references(graph, value, node_scv)
+                setattr(node, attr, resolved)
+
+
+def resolve_operation_references(graph, operation, node_scv):
+    if isinstance(operation, TriccReference):
+        # Find the target via outgoing ASSOCIATION edge
+        for _, target_scv, edge_data in graph.out_edges(node_scv, data=True):
+            if edge_data.get('flow_type') == FlowType.ASSOCIATION:
+                target_node = graph.nodes[target_scv]['data']
+                return target_node
+        raise ValueError(f"Cannot resolve reference {operation.value} for node {node_scv}: no ASSOCIATION edge found")
+    elif isinstance(operation, TriccOperation):
+        # Recursively resolve references in the operation
+        new_refs = []
+        for ref in operation.reference:
+            if isinstance(ref, (TriccOperation, TriccReference)):
+                resolved = resolve_operation_references(graph, ref, node_scv)
+                new_refs.append(resolved)
+            else:
+                new_refs.append(ref)
+        operation.reference = new_refs
+        return operation
+    else:
+        return operation
