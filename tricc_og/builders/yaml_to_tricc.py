@@ -121,6 +121,8 @@ def yaml_expr_to_cql(expr: Optional[str]) -> Optional[str]:
     """Turn oo-style ${name} tokens into CQL identifiers."""
     if not expr or not isinstance(expr, str):
         return expr
+    # a typographic minus (U+2212) pasted from a document reads as a minus sign
+    expr = expr.replace("\u2212", "-")
     return re.sub(r"\$\{([^}]+)\}", r"\1", expr)
 
 
@@ -333,6 +335,20 @@ def _create_node(project, container, ynode, instance_cache):
         return instance_cache[cache_key]
 
     archetype = type_info.get("archetype", "input")
+    if tricc_type == TriccNodeType.diagnosis:
+        # oo TriccNodeDiagnosis: an anchor that holds when the diagnosis is confirmed
+        # (``"final.X" is true``); the path after it is the treatment of X
+        dotted = ynode.name or (code if system == "default" else f"{system}.{code}")
+        node = TriccSequence(
+            code=f"anchor.{code}", display=display, system=system, type=TriccNodeType.rhombus
+        )
+        node.expression = f'"final.{dotted}" is true'
+        node.attributes["id"] = ynode.id
+        node.attributes["diagnosis"] = to_scv_str(system, code)
+        for key in ("severity", "priority"):
+            if getattr(ynode, key, None) is not None:
+                node.attributes[key] = getattr(ynode, key)
+        return node
     if archetype == "sequence" and (
         code.endswith("_") or to_scv_str(system, code) in container.graph
     ):
@@ -549,6 +565,12 @@ def render_placeholders(text: str, values: Dict[str, Any], expression: bool) -> 
         if value is None:
             return "null" if expression and not raw else ""
         if expression and not raw and isinstance(value, str):
+            text = match.string
+            before = text[match.start() - 1] if match.start() > 0 else ""
+            after = text[match.end()] if match.end() < len(text) else ""
+            if before == after and before in ("'", '"'):
+                # already written inside quotes ('{{p}}' = 'x'): insert the bare value
+                return value.replace(before, "\\" + before)
             return "'" + value.replace("'", "\\'") + "'"
         if isinstance(value, bool):
             return ("true" if value else "false") if expression else str(value).lower()

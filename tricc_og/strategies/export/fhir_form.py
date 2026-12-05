@@ -287,9 +287,21 @@ class FHIRStrategy(BaseExportStrategy):
                 refs.append(self.get_tricc_operation_expression(r))
             else:
                 refs.append(self.get_tricc_operation_operand(r))
-        method = getattr(self, f"tricc_operation_{operation.operator}", None)
+        name = f"tricc_operation_{operation.operator}"
+        method = getattr(self, name, None)
+        if method is not None and getattr(type(self), name, None) is getattr(
+            BaseExportStrategy, name, object()
+        ):
+            method = None  # the base class only has a NotImplementedError stub
         if method is None:
-            raise NotImplementedError(f"FHIRPath operator '{operation.operator}' is not supported")
+            # the shared serializer covers the operators this simpler form lacks
+            # (coalesce, isnull, divided, ifs, …); it raises if it lacks one too
+            try:
+                return FhirpathSerializer().serialize(operation)
+            except NotImplementedError as exc:
+                raise NotImplementedError(
+                    f"FHIRPath operator '{operation.operator}' is not supported"
+                ) from exc
         return method(refs, operation.reference)
 
     def get_tricc_operation_operand(self, r, coalesce_fallback=None):

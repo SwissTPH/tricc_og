@@ -281,6 +281,30 @@ class FhirpathSerializer(_BaseSerializer):
             return " - ".join(parts)
         return f"-{parts[0]}" if parts else ""
 
+    def _numbers(self, refs, originals):
+        originals = originals or []
+        return [self._numeric(e, originals[i] if i < len(originals) else None)
+                for i, e in enumerate(refs)]
+
+    # arithmetic: a missing answer gives an empty result, not an error (FHIRPath
+    # propagates empty through + - * / and mod)
+    def op_multiplied(self, refs, originals=None):
+        return "(" + " * ".join(self._numbers(refs, originals)) + ")"
+
+    def op_divided(self, refs, originals=None):
+        a, b = self._numbers(refs, originals)[:2]
+        return f"({a} / {b})"
+
+    def op_modulo(self, refs, originals=None):
+        a, b = self._numbers(refs, originals)[:2]
+        return f"({a} mod {b})"
+
+    def op_round(self, refs, originals=None):
+        return f"({self._numbers(refs, originals)[0]}).round()"
+
+    def op_abs(self, refs, originals=None):
+        return f"({self._numbers(refs, originals)[0]}).abs()"
+
     def op_more(self, refs, originals=None):
         return self._cmp(">", refs, originals)
 
@@ -357,6 +381,20 @@ class FhirpathSerializer(_BaseSerializer):
 
     def op_if(self, refs, originals=None):
         return f"iif({refs[0]}, {refs[1]}, {refs[2]})"
+
+    def op_case(self, refs, originals=None):
+        """Searched CASE (``[test, result]`` pairs, then an else) or a value CASE."""
+        if refs and isinstance(refs[0], list):
+            return self.op_ifs(refs, originals)
+        if not refs:
+            return "{}"
+        value, rest = refs[0], refs[1:]
+        default = rest[-1] if len(rest) % 2 else "{}"
+        pairs = [rest[i:i + 2] for i in range(0, len(rest) - len(rest) % 2, 2)]
+        expr = default
+        for when, result in reversed(pairs):
+            expr = f"iif({value} = {when}, {result}, {expr})"
+        return expr
 
     def op_ifs(self, refs, originals=None):
         branches = [r for r in refs if isinstance(r, list)]

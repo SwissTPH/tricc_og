@@ -19,6 +19,7 @@ from networkx.exception import NetworkXNoCycle
 from tricc_og.builders.decision_table import expand_project_tables
 from tricc_og.models.base import TriccSequence
 from tricc_og.strategies.transform.segments import apply_segment_instances
+from tricc_og.strategies.transform.saves import apply_save_calculates
 from tricc_og.strategies.transform.versions import apply_versions
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.strategies.transform.base_transform_strategy import BaseTransformStrategy
@@ -51,6 +52,8 @@ class UnlooopStrategy(BaseTransformStrategy):
         containers = apply_segment_instances(project, containers)
         # same concept in one segment: one node, its formulas merged as versions
         apply_versions(project, containers)
+        # save: X → one calculate X over all its savers
+        apply_save_calculates(project, containers)
         for container in containers:
             start = list(container.starts)[0] if container.starts else container
             try:

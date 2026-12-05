@@ -16,6 +16,8 @@ import os
 from typing import Any, Dict, List, Optional, Union
 
 import yaml
+
+from tricc_og.builders.diagnosis_workflow import add_determine_diagnosis_segment
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from tricc_og.builders.datadictionnary import add_yeno_concepts, init_codesystem
@@ -213,6 +215,7 @@ class YamlStrategy(BaseInputStrategy):
                         container.attributes["intervention"] = yaml_activity.intervention
 
         link_goto_nodes(project)
+        add_determine_diagnosis_segment(project)
         assemble_default_intervention(project)
         return project if project.activities or project.segments else None
 

@@ -421,6 +421,12 @@ def reference_to_scv(value):
     text = str(value)
     if "|" in text:
         return text
+    for prefix in ("pre_final.", "final.", "anchor."):
+        # oo diagnosis names wrap the concept: final.CHE.B23.DE101 is CHE|final.B23.DE101
+        if text.startswith(prefix):
+            inner = reference_to_scv(text[len(prefix):])
+            system, sep, code = inner.partition("|")
+            return f"{system}|{prefix}{code}" if sep else f"{prefix}{inner}"
     system, separator, code = text.partition(".")
     return f"{system}|{code}" if separator else text
 
