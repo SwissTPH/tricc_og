@@ -16,8 +16,9 @@ import logging
 import networkx as nx
 from networkx.exception import NetworkXNoCycle
 
-from tricc_og.builders.decision_table import expand_project_tables
 from tricc_og.models.base import TriccSequence
+from tricc_og.strategies.transform.calls import apply_calls
+from tricc_og.strategies.transform.requires import apply_requires
 from tricc_og.strategies.transform.segments import apply_segment_instances
 from tricc_og.strategies.transform.saves import apply_save_calculates
 from tricc_og.strategies.transform.versions import apply_versions
@@ -44,10 +45,13 @@ class UnlooopStrategy(BaseTransformStrategy):
             return project
         containers = list(iter_export_containers(project))
         containers = self.resolve_activity_links(project, containers)
-        # decision tables: after gotos/blocks are resolved so rendered copies are covered
-        expanded = expand_project_tables(project, containers)
+        # calls (functions, decision tables, retrievals): after gotos/blocks are resolved
+        # so rendered copies are covered; bound in walk order (migration/20)
+        expanded = apply_calls(project, containers)
         if expanded:
-            logger.info(f"{expanded} expression(s) with decision table calls expanded")
+            logger.info(f"{expanded} expression(s) with calls bound and expanded")
+        # requires: required concepts read from the encounter (migration/20)
+        apply_requires(project, containers)
         # one instance per segment, reuse inside a segment (migration/19)
         containers = apply_segment_instances(project, containers)
         # same concept in one segment: one node, its formulas merged as versions

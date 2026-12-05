@@ -318,8 +318,13 @@ def split_named(args) -> Tuple[List[Any], List[Tuple[str, Any]]]:
     return args, []
 
 
-def bind_call(name, args, tables, aliases):
-    """(table, output index, policy, values by input) for one call."""
+def bind_call(name, args, tables, aliases, binder=None):
+    """(table, output index, policy, values by input) for one call.
+
+    ``binder`` (task 20, ``strategies/transform/calls.py``) chooses the value of a
+    left-out input (fallback concept, earlier call, retrieval) and records the passed
+    ones; without it a left-out input reads its column concept.
+    """
     positional, named = split_named(list(args))
     if name in TABLE_FUNCTIONS:
         function, table_arg = name, (positional[0] if positional else None)
@@ -362,9 +367,16 @@ def bind_call(name, args, tables, aliases):
         if key in values:
             raise DecisionTableError("E_CALL_ARG_TWICE", f"{name}: input {key!r} given twice")
         values[key] = value
-    # a left-out input is read from its column concept
+    key = f"{table_id}.{table.outputs[out_at].name}" if table.outputs else table_id
     for column in table.inputs:
-        if column.name not in values:
+        if column.name in values:
+            if binder is not None:
+                binder.passed(key, column.name, values[column.name])
+        elif binder is not None:
+            value = binder.left_out(key, column.name, column.concept, column.retrievals)
+            values[column.name] = _NULL if value is None else value
+        else:
+            # a left-out input is read from its column concept
             values[column.name] = TriccReference(column.concept) if column.concept else _NULL
     policy = table.hit_policy
     if function == "DMNFirst":
@@ -450,20 +462,20 @@ def expand_table(table: DecisionTable, values, out_at: int, policy: str):
     return TriccOperation(TriccOperator.IFS, pairs)
 
 
-def expand_table_calls(expr, tables, aliases):
+def expand_table_calls(expr, tables, aliases, binder=None):
     """``expr`` with every table call replaced by its expansion (children first)."""
     if isinstance(expr, list):
-        return [expand_table_calls(e, tables, aliases) for e in expr]
+        return [expand_table_calls(e, tables, aliases, binder) for e in expr]
     if not isinstance(expr, TriccOperation):
         return expr
-    reference = [expand_table_calls(r, tables, aliases) for r in expr.reference]
+    reference = [expand_table_calls(r, tables, aliases, binder) for r in expr.reference]
     name = call_name(expr, aliases)
     if name is None:
         if any(a is not b for a, b in zip(reference, expr.reference)):
             return TriccOperation(expr.operator, reference)
         return expr
     probe = TriccOperation(expr.operator, reference)
-    table, out_at, policy, values = bind_call(name, call_arguments(probe), tables, aliases)
+    table, out_at, policy, values = bind_call(name, call_arguments(probe), tables, aliases, binder)
     return expand_table(table, values, out_at, policy)
 
 

@@ -735,6 +735,10 @@ class XLSFormStrategy(BaseExportStrategy):
     def tricc_operation_modulo(self, ref_expressions, original_references=None):
         return f"{ref_expressions[0]} mod {ref_expressions[1]}"
 
+    def tricc_operation_null(self, ref_expressions, original_references=None):
+        # no value: an empty string is what an unanswered field holds in XPath
+        return "''"
+
     def tricc_operation_coalesce(self, ref_expressions, original_references=None):
         if len(ref_expressions) <= 1:
             return ref_expressions[0] if ref_expressions else ""

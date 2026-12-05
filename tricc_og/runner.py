@@ -144,8 +144,17 @@ def build_project(folder: str, config: TriccProjectConfig, intervention: TriccIn
         count = load_terminology(project, terminology, config.default_code_system)
         logger.info(f"{count} concepts from {len(terminology)} CodeSystem(s)")
         load_project_tables(project, folder, config)
+        if config.libraries:
+            from tricc_og.strategies.transform.calls import load_libraries
+
+            count = load_libraries(project, resolve_globs(folder, config.libraries))
+            logger.info(f"{count} function(s) from the project libraries")
         block_files = [os.path.join(folder, b.path) for b in config.blocks]
         project = strategy.execute(block_files + files, media_path, project=project)
+        if project is not None and intervention.requires:
+            from tricc_og.strategies.transform.requires import required_concepts
+
+            project.attributes["required_concepts"] = required_concepts(folder, config, intervention)
     else:
         project = strategy.execute(files, media_path)
         if project is not None:

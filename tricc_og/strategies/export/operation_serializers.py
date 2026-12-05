@@ -382,6 +382,13 @@ class FhirpathSerializer(_BaseSerializer):
     def op_if(self, refs, originals=None):
         return f"iif({refs[0]}, {refs[1]}, {refs[2]})"
 
+    def op_null(self, refs, originals=None):
+        return "{}"
+
+    def op_length(self, refs, originals=None):
+        originals = originals or []
+        return f"({self._scalar(refs[0], originals[0] if originals else None)}).length()"
+
     def op_case(self, refs, originals=None):
         """Searched CASE (``[test, result]`` pairs, then an else) or a value CASE."""
         if refs and isinstance(refs[0], list):
