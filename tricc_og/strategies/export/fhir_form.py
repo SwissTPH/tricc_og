@@ -33,6 +33,7 @@ from tricc_og.models.base import (
 from tricc_og.models.operation import TriccOperation
 from tricc_og.models.ordered_set import OrderedSet
 from tricc_og.strategies.export.base_export_strategy import BaseExportStrategy
+from tricc_og.strategies.export.operation_serializers import yes_no_literal
 from tricc_og.visitors.tricc_project import (
     get_archetype,
     is_ready_to_process,
@@ -335,10 +336,10 @@ class FHIRStrategy(BaseExportStrategy):
         return f"%resource.repeat(item).where(linkId='{link}').answer.value"
 
     def tricc_operation_equal(self, refs, original=None):
-        return f"{refs[0]} = {refs[1]}"
+        return f"{refs[0]} = {yes_no_literal(refs[1], original, 1)}"
 
     def tricc_operation_not_equal(self, refs, original=None):
-        return f"{refs[0]} != {refs[1]}"
+        return f"{refs[0]} != {yes_no_literal(refs[1], original, 1)}"
 
     def tricc_operation_more_or_equal(self, refs, original=None):
         return f"{refs[0]} >= {refs[1]}"

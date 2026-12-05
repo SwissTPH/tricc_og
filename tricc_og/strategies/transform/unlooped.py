@@ -31,6 +31,7 @@ from tricc_og.visitors.tricc_project import (
     instantiate_block,
     resolve_as_group,
     unroll_cycles,
+    render_templates_in_place,
     iter_export_containers,
     unloop_from_node,
 )
@@ -84,6 +85,12 @@ class UnlooopStrategy(BaseTransformStrategy):
         resolved = []
         # A repeated activity may itself contain gotos, so new containers join the
         # queue; the instance cache is what stops a self-reaching activity looping.
+        inherited_args = dict(getattr(getattr(project, "intervention", None), "args", None) or {})
+        for container in pending:
+            if (container.attributes or {}).get("params"):
+                render_templates_in_place(
+                    container, bind_block_arguments(container, {}, inherited=inherited_args)
+                )
         while pending:
             container = pending.pop(0)
             resolved.append(container)

@@ -32,6 +32,18 @@ def format_fhirpath_decimal(value) -> str:
     return f"{whole}.{frac}"
 
 
+def yes_no_literal(expr, originals=None, index=1):
+    """A yes/no question is a FHIR ``boolean`` item: ``'yes'``/``'no'`` → ``true``/``false``
+    (oo fix/20260902-select-operand-coded-equality)."""
+    original = None
+    if originals is not None and len(originals) > index:
+        original = originals[index]
+    value = getattr(original, "value", None) if isinstance(original, TriccStatic) else None
+    if isinstance(value, str) and value.lower() in ("yes", "no"):
+        return "true" if value.lower() == "yes" else "false"
+    return expr
+
+
 class _BaseSerializer:
     def serialize(self, expression):
         if isinstance(expression, TriccOperation):
@@ -251,13 +263,17 @@ class FhirpathSerializer(_BaseSerializer):
     def op_equal(self, refs, originals=None):
         originals = originals or []
         left = self._wrap_value(refs[0], originals[0] if originals else None)
-        right = self._scalar(refs[1], originals[1] if len(originals) > 1 else None)
+        right = yes_no_literal(
+            self._scalar(refs[1], originals[1] if len(originals) > 1 else None), originals, 1
+        )
         return f"{left} = {right}"
 
     def op_not_equal(self, refs, originals=None):
         originals = originals or []
         left = self._wrap_value(refs[0], originals[0] if originals else None)
-        right = self._scalar(refs[1], originals[1] if len(originals) > 1 else None)
+        right = yes_no_literal(
+            self._scalar(refs[1], originals[1] if len(originals) > 1 else None), originals, 1
+        )
         return f"{left} != {right}"
 
     def op_and(self, refs, originals=None):
@@ -381,6 +397,32 @@ class FhirpathSerializer(_BaseSerializer):
 
     def op_if(self, refs, originals=None):
         return f"iif({refs[0]}, {refs[1]}, {refs[2]})"
+
+    def op_get_repeated_value(self, refs, originals=None):
+        """``GetRepeatedValue(concept, slot)``: the item of that repeat, as in XLSForm.
+
+        A repeated capture is the item ``<concept>_Rr_<slot>``; slot 1 is the base item.
+        """
+        originals = list(originals or [])
+        if len(originals) < 2:
+            return "{}"
+        concept = str(getattr(originals[0], "value", originals[0]))
+        slot = getattr(originals[1], "value", originals[1])
+        try:
+            slot = int(str(slot).strip().strip("'\""))
+        except (TypeError, ValueError):
+            return "{}"
+        link = clean_name(concept.split("::")[0])
+        if slot not in (0, 1):
+            link = f"{link}_Rr_{slot}"
+        return f"%resource.repeat(item).where(linkId='{link}').answer.value"
+
+    def op_native(self, refs, originals=None):
+        name = str(refs[0]).strip("'") if refs else ""
+        if name == "GetContentVersion":
+            # the content release is the Questionnaire version
+            return "%questionnaire.version"
+        raise NotImplementedError(f"FHIRPath function {name!r} is not supported")
 
     def op_null(self, refs, originals=None):
         return "{}"

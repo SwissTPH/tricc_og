@@ -115,9 +115,18 @@ class OpenSRPStrategy(FHIRStrategy):
 
     @staticmethod
     def is_questionnaire_empty(q: Optional[dict]) -> bool:
+        """Empty when no item other than (nested) empty groups is left
+        (oo fix/20260909-opensrp-empty-main-questionnaire-dangling-library)."""
         if not isinstance(q, dict):
             return True
-        return not q.get("item")
+
+        def has_content(items) -> bool:
+            for item in items or []:
+                if item.get("type") != "group" or has_content(item.get("item")):
+                    return True
+            return False
+
+        return not has_content(q.get("item"))
 
     def _prune_empty_questionnaires(self) -> None:
         empty = [k for k, q in list(self.questionnaires.items()) if self.is_questionnaire_empty(q)]

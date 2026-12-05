@@ -341,6 +341,29 @@ def block_args_key(values):
     return tuple(sorted((k, repr(v)) for k, v in (values or {}).items()))
 
 
+def render_templates_in_place(container, values):
+    """Render the ``{{param}}`` placeholders of a page that is not a block.
+
+    An intervention page may declare ``params`` too (oo block-params §8): its values
+    are the intervention ``args`` > the parameter default, bound once, in place.
+    """
+    from tricc_og.builders.yaml_to_tricc import render_placeholders, yaml_expr_to_cql
+    from tricc_og.builders.cql_to_operation import transform_cql_to_operation
+
+    for _, data in container.graph.nodes(data=True):
+        node = data.get("data")
+        if node is None or node is container:
+            continue
+        templates = (node.attributes or {}).pop("template", None) or {}
+        for field, raw in templates.items():
+            if field in ("display", "code"):
+                setattr(node, field, render_placeholders(raw, values, expression=False))
+            else:
+                rendered = yaml_expr_to_cql(render_placeholders(raw, values, expression=True))
+                parsed = transform_cql_to_operation(rendered, context=f"{node.scv()}_{field}")
+                setattr(node, field, parsed if parsed is not None else rendered)
+
+
 def instantiate_block(block, values, index):
     """Copy of a block page for one set of bound arguments.
 

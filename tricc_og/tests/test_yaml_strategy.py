@@ -185,8 +185,9 @@ def test_repeat_disambiguates_same_code_instances():
         if getattr(data.get("data"), "code", None) == "weight"
     ]
     assert len(weights) == 2
-    instances = {w.instance for w in weights}
-    assert instances == {1, 2}
+    # a repeat is a re-ask: it lives in `repeat`, the instance slot means segment (13/19)
+    assert {w.repeat for w in weights} == {1, 2}
+    assert {w.instance for w in weights} == {None}
 
 
 def test_two_documents_same_process_both_loaded():

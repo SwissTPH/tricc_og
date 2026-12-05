@@ -797,6 +797,10 @@ class XLSFormStrategy(BaseExportStrategy):
                     }, '{
                     self.clean_coalesce(ref_expressions[2])
                     }')"""
+            elif ref_expressions[0] == "GetContentVersion":
+                # the hidden `version` field every XLSForm export adds (inject_version)
+                # (oo fix/20261116-content-version-reference)
+                return "${version}"
             elif ref_expressions[0] == "GetFacilityParam":
                 return "0"
                 # return f"jr:choice-name({','.join(ref_expressions[1:])})"

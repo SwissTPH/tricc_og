@@ -725,8 +725,22 @@ def _export_static_value(value):
     if isinstance(value, (int, float)):
         return value
     if isinstance(value, str):
-        return f"'{value}'"
+        return xpath_literal(value)
     return value
+
+
+def xpath_literal(text: str) -> str:
+    """An XPath 1.0 string literal for any text (oo fix/20261125-xpath-text-literals).
+
+    XPath has no escape: a text with ``'`` is quoted with ``"``, one with both is a
+    ``concat()`` of pieces.
+    """
+    if "'" not in text:
+        return f"'{text}'"
+    if '"' not in text:
+        return f'"{text}"'
+    parts = text.split("'")
+    return "concat(" + ", \"'\", ".join(f"'{p}'" for p in parts) + ")"
 
 
 def get_export_name(node):

@@ -264,7 +264,8 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
                 # of it (merged in the transform, migration/19)
                 existing.attributes.setdefault("versions", []).append(node)
 
-    if is_block:
+    if is_block or yaml_act.params:
+        # a page with params is rendered once from the intervention args (transform)
         _keep_block_templates(container)
     # Parse CQL on nodes before edges so Yes/No can snapshot rhombus expressions.
     _parse_container_expressions(container)
@@ -393,9 +394,9 @@ def _create_node(project, container, ynode, instance_cache):
     if ynode.instance is not None:
         node.instance = int(ynode.instance)
     if repeat is not None:
+        # a repeat is a deliberate re-ask, not an instance (instance = segment, 13/19)
         node.attributes["repeat"] = repeat
-        if node.instance is None:
-            node.instance = int(repeat)
+        node.repeat = int(repeat)
 
     _apply_yaml_fields(node, ynode, type_info)
 
