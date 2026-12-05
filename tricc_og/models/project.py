@@ -1,6 +1,12 @@
-from typing import Dict, List, Optional, Union, Set, Annotated
+from typing import Dict, List, Optional, Union, Set, Iterator, Annotated
 from pydantic import BaseModel, Field
-from tricc_og.models.base import TriccBaseAbstractModel, TriccContext, TriccActivity
+from tricc_og.models.base import (
+    TriccBaseAbstractModel,
+    TriccContext,
+    TriccActivity,
+    TriccSegment,
+    TriccIntervention,
+)
 from tricc_og.models.tricc import TriccNodeType
 
 
@@ -8,15 +14,17 @@ class TriccProject(TriccBaseAbstractModel, TriccContext):
     title: str = "My project"
     description: str = ""
     lang_code: str = "en"
-    order: List["TriccRefMixin"] = None
-    # implementation graph
-    # segment are dict of segment svc mapping list of activity svc
-    segments: Dict[str, List[str]] = {}
-    implementations: Set[TriccActivity] = {}
-    # authored graph -- to be replaced by activities
-    activities: Dict[str, TriccActivity] = {}
+    # process names in CPG / author order (strings, not refs)
+    order: List[str] = Field(default_factory=list)
+    # process name -> segment(s) authored with a main start
+    segments: Dict[str, List[TriccSegment]] = Field(default_factory=dict)
+    implementations: Set[TriccActivity] = Field(default_factory=set)
+    # authored activities (activity_start pages) and also segments (for graph walks)
+    activities: Dict[str, TriccActivity] = Field(default_factory=dict)
+    # schedulable units; empty until input assemble or an authored intervention
+    interventions: Dict[str, TriccIntervention] = Field(default_factory=dict)
     # list of context:
-    contexts : Set[TriccContext] = set()
+    contexts : Set[TriccContext] = Field(default_factory=set)
     # TODO manage trad properly
     def get_keyword_trad(self, keyword):
         return keyword
@@ -25,6 +33,38 @@ class TriccProject(TriccBaseAbstractModel, TriccContext):
     # dict of valueset_id: valueset
     value_sets: Dict[str, dict] = {}
     media_path: str = None
+
+    def iter_graph_containers(self) -> Iterator[TriccActivity]:
+        """Activities and segments (unique by scv). Interventions are separate."""
+        seen = set()
+        for container in self.activities.values():
+            if container.scv() not in seen:
+                seen.add(container.scv())
+                yield container
+        for segs in self.segments.values():
+            for segment in segs:
+                if segment.scv() not in seen:
+                    seen.add(segment.scv())
+                    yield segment
+
+    def get_by_authored_id(self, authored_id: str) -> Optional[TriccActivity]:
+        """Lookup a segment, activity, or intervention by YAML/drawio id or code."""
+        for container in self.iter_graph_containers():
+            if container.attributes.get("id") == authored_id or container.code == authored_id:
+                return container
+        for intervention in self.interventions.values():
+            if intervention.attributes.get("id") == authored_id or intervention.code == authored_id:
+                return intervention
+        return None
+
+    def register_segment(self, segment: TriccSegment) -> None:
+        process = segment.trigger or segment.code or "main"
+        self.segments.setdefault(process, [])
+        if segment not in self.segments[process]:
+            self.segments[process].append(segment)
+        self.activities[segment.scv()] = segment
+        if process not in self.order:
+            self.order.append(process)
 
     class Config:
         # Allow arbitrary types for validation

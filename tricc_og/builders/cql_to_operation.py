@@ -1,3 +1,5 @@
+import logging
+
 from antlr4 import *
 from tricc_og.builders.cql.cqlLexer import cqlLexer
 from tricc_og.builders.cql.cqlParser import cqlParser
@@ -7,20 +9,51 @@ from tricc_og.models.base import  TriccStatic, TriccReference
 from tricc_og.models.operation import TriccOperator, TriccOperation
 
 
+logger = logging.getLogger("default")
+
 EXPRESSION = 0
 STRING = 1
 NUMBER = 2
 ANY = 3
 
+# Names as tricc_oo spells them (tricc_oo/converters/cql_to_operation.py); an
+# unmapped name falls through to NATIVE and is emitted verbatim, which produced
+# `Count(...)` where XLSForm wants `count-selected(...)`. Only the operators og
+# actually implements are listed.
 FUNCTION_MAP = {
     'AgeInYears': TriccOperator.AGE_YEAR,
     'AgeInMonths': TriccOperator.AGE_MONTH,
     'AgeInDays': TriccOperator.AGE_DAY,
     'Coalesce': TriccOperator.COALESCE,
-    'Izscore': TriccOperator.IZSCORE,
-    'Zscore': TriccOperator.ZSCORE,
+    'Concatenate': TriccOperator.CONCATENATE,
+    'Count': TriccOperator.COUNT,
+    'DateTimeToDecimal': TriccOperator.DATETIME_TO_DECIMAL,
+    'DiagnosisList': TriccOperator.DIAGNOSIS_LIST,
     'DrugDosage':  TriccOperator.DRUG_DOSAGE,
+    'GetRepeatedValue': TriccOperator.GET_REPEATED_VALUE,
+    'Abs': TriccOperator.ABS,
+    'CountSelected': TriccOperator.COUNT_SELECTED,
+    'FormatDate': TriccOperator.FORMAT_DATE,
+    'Length': TriccOperator.LENGTH,
+    'Matches': TriccOperator.MATCHES,
+    'Max': TriccOperator.MAX,
+    'Min': TriccOperator.MIN,
+    'NormalizeSpace': TriccOperator.NORMALIZE_SPACE,
+    'Now': TriccOperator.NOW,
+    'Sum': TriccOperator.SUM,
+    'ToBoolean': TriccOperator.CAST_BOOLEAN,
+    'ToString': TriccOperator.CAST_STRING,
+    'Today': TriccOperator.TODAY,
     'HasQualifier': TriccOperator.HAS_QUALIFIER,
+    'Integer': TriccOperator.CAST_INTEGER,
+    'Izscore': TriccOperator.IZSCORE,
+    'iZScore': TriccOperator.IZSCORE,
+    'Round': TriccOperator.ROUND,
+    'ToDate': TriccOperator.CAST_DATE,
+    'ToDecimal': TriccOperator.CAST_NUMBER,
+    'ToInteger': TriccOperator.CAST_INTEGER,
+    'Zscore': TriccOperator.ZSCORE,
+    'ZScore': TriccOperator.ZSCORE,
 }
 # TODO
 # Min
@@ -81,6 +114,14 @@ class cqlToXlsFormVisitor(cqlVisitor):
     
     def visitThisInvocation(self, ctx):
         return '$this'
+
+    def visitBooleanLiteral(self, ctx):
+        literal = ctx.getChild(0).getText()
+        if literal == "true":
+            return TriccStatic(True)
+        if literal == "false":
+            return TriccStatic(False)
+        return None
         
     def visitFunctionInvocation(self, ctx, operator=TriccOperator.NATIVE):
         if ctx.getChildCount() == 1:
@@ -116,23 +157,41 @@ class cqlToXlsFormVisitor(cqlVisitor):
     def visitMemberInvocation(self, ctx):
         return self.visitChildren(ctx)
 
-    def visitMembershipExpression(self, ctx):
-        function_name = ctx.getChild(1).getText()
+    @staticmethod
+    def _membership_keyword(ctx):
+        """`in` or `contains`, whichever child token carries it."""
+        for index in range(ctx.getChildCount()):
+            text = ctx.getChild(index).getText().lower()
+            if text in ("in", "contains"):
+                return text
+        return None
+
+    def _membership_operation(self, ctx):
+        keyword = self._membership_keyword(ctx)
         left = self.visit(ctx.expression(0))
         right = self.visit(ctx.expression(1))
-        if function_name == 'in':
-            op = TriccOperation(TriccOperator.SELECTED)
-            op.reference = [
-                right, 
-                left
-            ]
-        elif function_name == 'contains':
-            op = TriccOperation(TriccOperator.CONTAINS)
-            op.reference = [ 
-                left,
-                right
-            ]
-        return op
+        if keyword == "in":
+            # 'option' in question  ->  selected(question, 'option')
+            return TriccOperation(TriccOperator.SELECTED, [right, left])
+        if keyword == "contains":
+            return TriccOperation(TriccOperator.CONTAINS, [left, right])
+        logger.warning(f"unsupported membership expression '{ctx.getText()}'")
+        return None
+
+    def visitMembershipExpression(self, ctx):
+        return self._membership_operation(ctx)
+
+    def visitNegateMembershipExpression(self, ctx):
+        """`x not in y` / `x not contains y`.
+
+        Without this the negated form fell through to the generic child
+        aggregation and came back as a plain ``[left, right]`` list, which then
+        landed in the middle of a serialized expression.
+        """
+        operation = self._membership_operation(ctx)
+        if operation is None:
+            return None
+        return TriccOperation(TriccOperator.NOT, [operation])
 
     def visitBetweenExpression(self, ctx):
         ref = self.visit(ctx.expression(0))
@@ -274,10 +333,6 @@ class cqlToXlsFormVisitor(cqlVisitor):
     def visitUnionExpression(self, ctx):
         raise NotImplementedError('union not supported')
 
-    def visitThisInvocation(self, ctx):
-        # TODO
-        raise NotImplementedError('Implies not supported')
-
     def visitQuantity(self, ctx):
         # TODO
         raise NotImplementedError('Indexer not supported')
@@ -371,7 +426,42 @@ def transform_cql_to_operation(cql_input, context=None):
     # If no errors, proceed with visitor
     visitor = cqlToXlsFormVisitor()
     visitor.visit(tree)
-    return visitor.xlsform_rows[0]['calculation']
+    operation = visitor.xlsform_rows[0]['calculation']
+    unsupported = find_unvisited_operand(operation)
+    if unsupported is not None:
+        # A grammar rule with no visitor falls back to aggregating its children
+        # into a plain list. Serializing that would splice a Python list repr into
+        # the middle of an expression, so refuse it here instead.
+        logger.error(
+            f"{context or 'cql'}: unsupported construct in '{cql_input.strip()}' "
+            f"produced a raw operand list {unsupported}"
+        )
+        return None
+    return operation
+
+
+#: operators whose reference legitimately holds lists (one list per branch)
+LIST_OPERAND_OPERATORS = {TriccOperator.CASE, TriccOperator.IFS}
+
+
+def find_unvisited_operand(operation, depth=0):
+    """First raw list operand under an operator that does not expect one."""
+    if depth > 24 or not isinstance(operation, TriccOperation):
+        return None
+    allows_lists = operation.operator in LIST_OPERAND_OPERATORS
+    for reference in operation.reference or []:
+        if isinstance(reference, list):
+            if not allows_lists:
+                return [str(item) for item in reference]
+            for item in reference:
+                found = find_unvisited_operand(item, depth + 1)
+                if found is not None:
+                    return found
+            continue
+        found = find_unvisited_operand(reference, depth + 1)
+        if found is not None:
+            return found
+    return None
 
 def transform_cql_lib_to_operations(cql_input):
     input_stream = InputStream(cql_input)

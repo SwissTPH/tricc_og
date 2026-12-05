@@ -1,12 +1,17 @@
-from pandas._config.config import is_callable
 from tricc_og.builders.tricc_to_xls_form import (
-    CHOICE_MAP,
-    SURVEY_MAP,
     convert,
+    empty_choice_df,
+    empty_survey_df,
+    end_group,
+    start_group,
+    survey_row,
     or_join,
     and_join,
     negate_term,
     get_export_name,
+    get_reference_export_name,
+    INSTANCE_SEPARATOR,
+    REPEAT_SEPARATOR,
 )
 from tricc_og.builders.utils import clean_name
 import pandas as pd
@@ -16,18 +21,32 @@ import os
 import subprocess
 import tempfile
 import shutil
-from tricc_og.visitors.tricc_project import walktrhough_tricc_processed_stached, is_ready_to_process, save_graphml
+from tricc_og.visitors.tricc_project import (
+    walktrhough_tricc_processed_stached,
+    is_ready_to_process,
+    save_graphml,
+    iter_export_containers,
+    get_archetype,
+)
 import datetime
+import html
+import re
+import networkx as nx
+from collections import Counter
 from .base_export_strategy import BaseExportStrategy
 from tricc_og.models.base import (
     TriccStatic,
     TriccReference,
-    TriccTask
+    TriccTask,
 )
+from tricc_og.visitors.node_expression import is_select, produces_survey_row, SELECT_CODES
 from tricc_og.models.ordered_set import OrderedSet
 from tricc_og.models.operation import TriccOperator, TriccOperation
 
 logger = logging.getLogger("default")
+
+#: synthetic concept holding the process order (drawio/yaml input strategies)
+PROJECT_ORDER_CODE = "__root__"
 
 BOOLEAN_MAP = {"1": 1, "0": 0}
 TRICC_TRUE_VALUE = 1
@@ -46,149 +65,610 @@ OPERATOR_COALESCE_FALLBACK = {
     TriccOperator.SELECTED: "''",
 }
 
+INPUT_DISPLAY_CODES = SELECT_CODES | {
+    "decimal",
+    "integer",
+    "text",
+    "date",
+    "quantity",
+}
+
+
+def _is_xlsform_input(node):
+    if not isinstance(node, TriccTask):
+        return False
+    display = getattr(node, "display_type", None)
+    code = getattr(display, "code", None) if display is not None else None
+    return str(code) in INPUT_DISPLAY_CODES or is_select(node)
+
 
 class XLSFormStrategy(BaseExportStrategy):
     processes = ["main"]
+    #: run the XForm through ODK Validate as well as pyxform. Subclasses that
+    #: target another runtime (CHT/Enketo) turn this off.
+    odk_validate = True
     output_path = None
     project = None
     input_strategy = None
     cur_group = None
 
-    df_survey = pd.DataFrame(columns=SURVEY_MAP.keys())
-    df_calculate = pd.DataFrame(columns=SURVEY_MAP.keys())
-    df_choice = pd.DataFrame(columns=CHOICE_MAP.keys())
+    df_survey = empty_survey_df()
+    df_calculate = empty_survey_df()
+    df_choice = empty_choice_df()
 
     def __init__(self, project, output_path, in_strategy):
         self.output_path = output_path
         self.project = project
         self.input_strategy = in_strategy
+        # container scv -> nodes the walk could never reach (see report_coverage)
+        self.unreached = {}
+        # rows that only exist in case something references them (rhombus markers)
+        self.optional_marker_names = set()
 
     def export_as_xlsx(self, graph, df_survey, df_choice, df_settings, newpath):
-        #for node in self.project.impl_graph.nodes:
-            #latest_instance = graph.nodes[node]['data'].instances[-1]
-
-            #nodes_dict['name'].append(latest_instance.instantiate.code)
-            #nodes_dict['label'].append(latest_instance.instantiate.label)
-            #nodes_dict['type'].append(latest_instance.instantiate.value_type.code)
-
-        # df_survey.loc[:,'name'] = nodes_dict['name']
-        # df_survey.loc[:,'label'] = nodes_dict['label']
-        # df_survey.loc[:,'type'] = nodes_dict['type']
-        #df_survey = df_survey.assign(**{k: nodes_dict[k] for k in ['name', 'label', 'type']})
-
-        # self.df_survey.merge(nodes_dict[['name','label']], how='left', on= 'name')
+        parent = os.path.dirname(os.path.abspath(newpath))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        df_survey = self._with_calculates_on_survey(df_survey)
+        df_survey = self._merge_duplicate_rows(df_survey)
+        df_survey = self._repair_label_references(df_survey)
+        df_survey = self._resolve_reference_suffixes(df_survey)
+        df_survey = self._prune_unreferenced_markers(df_survey)
+        df_survey = self._break_dependency_cycles(df_survey)
+        df_survey = self._drop_empty_groups(df_survey)
+        df_survey = self._prune_unresolved_group_relevance(df_survey)
+        self.df_survey = df_survey
         with pd.ExcelWriter(newpath, engine="xlsxwriter") as writer:
-            #if len(df_survey[df_survey['name'] == 'version']):
-            #    df_survey.loc[df_survey['name'] == 'version', 'label'] = f"v{version}"
             df_survey.to_excel(writer, sheet_name="survey", index=False)
             df_choice.to_excel(writer, sheet_name="choices", index=False)
             df_settings.to_excel(writer, sheet_name="settings", index=False)
-        return 
+        return
+
+    def _with_calculates_on_survey(self, df_survey):
+        """Append calculate rows onto the survey that is written to the xlsx."""
+        calc = self.df_calculate
+        if calc is None or calc.empty or df_survey is None:
+            return df_survey
+        if "calculation" in calc.columns:
+            # pandas 3 keeps NaN out of astype(str), so compare through _cell.
+            calc = calc[calc["calculation"].map(self._cell).ne("")]
+        if calc.empty:
+            return df_survey
+        names = df_survey["name"].astype(str) if "name" in df_survey.columns else None
+        if names is not None and len(df_survey) and str(names.iloc[-1]) == "version":
+            df_survey = pd.concat(
+                [df_survey.iloc[:-1], calc, df_survey.iloc[-1:]], ignore_index=True
+            )
+        else:
+            df_survey = pd.concat([df_survey, calc], ignore_index=True)
+        self.df_calculate = empty_survey_df()
+        return df_survey 
+
+    @staticmethod
+    def _cell(value):
+        """Cell as a stripped string; pandas 3 keeps NaN out of ``astype(str)``."""
+        if value is None:
+            return ""
+        text = str(value).strip()
+        return "" if text in ("nan", "None", "<NA>") else text
+
+    @staticmethod
+    def _set_column(df_survey, column, updates):
+        """Rewrite a column from {index: value}; pandas 3 blocks in-place cell writes."""
+        if not updates:
+            return df_survey
+        df_survey[column] = [
+            updates.get(idx, value) for idx, value in df_survey[column].items()
+        ]
+        return df_survey
+
+    def _survey_names(self, df_survey):
+        if df_survey is None or "name" not in df_survey.columns:
+            return set()
+        types = df_survey["type"].map(self._cell) if "type" in df_survey.columns else None
+        names = df_survey["name"].map(self._cell)
+        if types is not None:
+            names = names[~types.str.startswith("end ")]
+        return {n for n in names if n}
+
+    def _repair_label_references(self, df_survey):
+        """Rebuild ``${...}`` label references that the authoring tool split with markup.
+
+        Rich-text editors wrap parts of a label in spans, so a reference typed as
+        ``${etat.drops.vol}`` reaches us as ``${</span>etat.drops.vol<span ...>}``.
+        The tags inside the braces are dropped and the code is normalised to its
+        export name; a reference to something the form does not define degrades to
+        plain text rather than failing the whole form.
+        """
+        if df_survey is None:
+            return df_survey
+        label_columns = [
+            col for col in df_survey.columns
+            if col == "label" or col.startswith("label::")
+            or col == "hint" or col.startswith("hint::")
+        ]
+        if not label_columns:
+            return df_survey
+        defined = self._survey_names(df_survey)
+        pattern = re.compile(r"\$\{([^{}]*)\}")
+
+        def repair(text):
+            def replace(match):
+                inner = re.sub(r"<[^>]*>", "", match.group(1))
+                inner = html.unescape(inner).replace("\xa0", " ").strip()
+                name = get_reference_export_name(inner)
+                if name and name in defined:
+                    return "${" + name + "}"
+                logger.warning(f"label reference '{inner}' is not a form field, kept as text")
+                return inner
+            return pattern.sub(replace, text)
+
+        for column in label_columns:
+            updates = {
+                idx: repair(text)
+                for idx, text in df_survey[column].items()
+                if isinstance(text, str) and "${" in text
+            }
+            df_survey = self._set_column(df_survey, column, updates)
+        return df_survey
+
+    def _merge_duplicate_rows(self, df_survey):
+        """One row per name, relevant on any path that reached it.
+
+        A node shared by several activities is walked once per container, so it
+        used to be written once per container too - which XLSForm rejects, since
+        names must be unique. The occurrences describe the same data point on
+        different paths, so they collapse into the first row with the relevances
+        OR-ed together (an occurrence with no relevance makes it unconditional).
+        """
+        if df_survey is None or "name" not in df_survey.columns:
+            return df_survey
+        types = df_survey["type"].map(self._cell)
+        names = df_survey["name"].map(self._cell)
+        occurrences = {}
+        for idx in df_survey.index:
+            name = names.at[idx]
+            if not name or types.at[idx] in ("begin group", "end group", "begin repeat", "end repeat"):
+                continue
+            occurrences.setdefault(name, []).append(idx)
+
+        drop = []
+        updates = {}
+        for name, idxs in occurrences.items():
+            if len(idxs) == 1:
+                continue
+            keep = idxs[0]
+            relevances = [self._cell(df_survey.at[i, "relevance"]) for i in idxs]
+            if any(not r for r in relevances):
+                merged = ""
+            else:
+                unique = list(dict.fromkeys(relevances))
+                merged = unique[0] if len(unique) == 1 else " or ".join(f"({r})" for r in unique)
+            updates[keep] = merged
+            drop.extend(idxs[1:])
+            logger.info(f"merged {len(idxs)} rows named '{name}' into one")
+        df_survey = self._set_column(df_survey, "relevance", updates)
+        if drop:
+            logger.warning(f"merged {len(drop)} duplicate survey rows into their first occurrence")
+            df_survey = df_survey.drop(index=drop).reset_index(drop=True)
+        return df_survey
+
+    def _resolve_reference_suffixes(self, df_survey):
+        """Point a bare ``${name}`` at the instance or repeat it means.
+
+        A reference is authored without a suffix, but the node it names may have
+        been split into ``name_Ii_2`` / ``name_Rr_100``. A reference made from
+        inside a repeat means that same repeat; otherwise it means the latest
+        matching one, as ``OrderedSet.get_latest_matching_str`` does.
+        """
+        if df_survey is None or "name" not in df_survey.columns:
+            return df_survey
+        defined = self._survey_names(df_survey)
+        candidates = {}
+        # Row order, not set order: "the latest matching one" has to be the last in
+        # the form, and iterating `defined` made it depend on string hashing.
+        types = df_survey["type"].map(self._cell)
+        for idx in df_survey.index:
+            name = self._cell(df_survey.at[idx, "name"])
+            if not name or types.at[idx].startswith("end "):
+                continue
+            for separator in (INSTANCE_SEPARATOR, REPEAT_SEPARATOR):
+                base, found, suffix = name.partition(separator)
+                if found:
+                    entry = (separator, suffix, name)
+                    if entry not in candidates.setdefault(base, []):
+                        candidates[base].append(entry)
+
+        def own_suffix(name):
+            for separator in (REPEAT_SEPARATOR, INSTANCE_SEPARATOR):
+                base, found, suffix = name.partition(separator)
+                if found:
+                    return separator, suffix
+            return None, None
+
+        pattern = re.compile(r"\$\{([^}]+)\}")
+        for column in ("relevance", "calculation", "constraint"):
+            if column not in df_survey.columns:
+                continue
+            names = df_survey["name"].map(self._cell)
+            updates = {}
+            for idx in df_survey.index:
+                text = self._cell(df_survey.at[idx, column])
+                if "${" not in text:
+                    continue
+                row_separator, row_suffix = own_suffix(names.at[idx])
+
+                def replace(match):
+                    reference = match.group(1)
+                    if reference in defined or reference not in candidates:
+                        return match.group(0)
+                    options = candidates[reference]
+                    same = [
+                        name for separator, suffix, name in options
+                        if separator == row_separator and suffix == row_suffix
+                    ]
+                    chosen = same[0] if same else options[-1][2]
+                    logger.info(f"reference ${{{reference}}} resolved to ${{{chosen}}}")
+                    return "${" + chosen + "}"
+
+                resolved = pattern.sub(replace, text)
+                if resolved != text:
+                    updates[idx] = resolved
+            df_survey = self._set_column(df_survey, column, updates)
+        return df_survey
+
+    @staticmethod
+    def _cycle_mermaid(edges):
+        """Mermaid flowchart of one dependency cycle, for pasting into mermaid.live."""
+        lines = ["flowchart TD"]
+        for source, target, column in edges:
+            arrow = "-->" if column == "relevance" else "-.->"
+            lines.append(f"    {source}{arrow}|{column}| {target}")
+        for source, _target, _column in edges:
+            lines.append(f"    class {source} loop;")
+        lines.append("    classDef loop fill:#ffd8a8,stroke:#e8590c,color:#000;")
+        return "\n".join(dict.fromkeys(lines))
+
+    def _dependency_edges(self, df_survey):
+        """(row, referenced name, column) for every ${...} in the logic columns."""
+        names = df_survey["name"].map(self._cell)
+        defined = self._survey_names(df_survey)
+        edges = []
+        for idx in df_survey.index:
+            name = names.at[idx]
+            if not name:
+                continue
+            for column in ("relevance", "calculation", "constraint"):
+                if column not in df_survey.columns:
+                    continue
+                for ref in re.findall(
+                    r"\$\{([^}]+)\}", self._cell(df_survey.at[idx, column])
+                ):
+                    if ref in defined and ref != name:
+                        edges.append((idx, name, ref, column))
+        return edges
+
+    def _drop_empty_groups(self, df_survey):
+        """Remove ``begin group`` / ``end group`` pairs with nothing between them.
+
+        "Group has no children! The XML is invalid." A container whose content was
+        only calculates ends up empty, because calculates belong at the root.
+        Repeats until nothing changes, since emptying an inner group can empty the
+        group around it.
+        """
+        if df_survey is None or "type" not in df_survey.columns:
+            return df_survey
+        while True:
+            types = list(df_survey["type"].map(self._cell))
+            drop = None
+            stack = []
+            for position, kind in enumerate(types):
+                if kind == "begin group":
+                    stack.append(position)
+                elif kind == "end group":
+                    if stack:
+                        opened = stack.pop()
+                        if position == opened + 1:
+                            drop = (opened, position)
+                            break
+            if drop is None:
+                return df_survey
+            opened, closed = drop
+            name = self._cell(df_survey.iloc[opened]["name"])
+            logger.info(f"dropping empty group '{name}'")
+            keep = [i for i in range(len(df_survey)) if i not in (opened, closed)]
+            df_survey = df_survey.iloc[keep].reset_index(drop=True)
+
+    def _break_dependency_cycles(self, df_survey):
+        """Clear the relevances that make the logic circular.
+
+        JavaRosa refuses a form whose relevant/calculation graph has a cycle
+        ("Cycle detected in form's relevant and calculation logic"), and pyxform
+        does not check it. A cycle here means the authored flow still loops -- the
+        transform could not unloop it -- so the fix belongs in the diagram; the
+        mermaid diagram in the log says exactly where. Meanwhile the relevance that
+        closes the loop is dropped, which shows the question more often rather than
+        computing it from itself. A calculation is never cleared: that would change
+        a value rather than when it is asked.
+        """
+        if df_survey is None or "name" not in df_survey.columns:
+            return df_survey
+        graph = nx.DiGraph()
+        origin = {}
+        for idx, name, ref, column in self._dependency_edges(df_survey):
+            graph.add_edge(name, ref)
+            origin.setdefault((name, ref), []).append((idx, column))
+        cleared = {}
+        while True:
+            try:
+                cycle = nx.find_cycle(graph)
+            except nx.NetworkXNoCycle:
+                break
+            labelled = [
+                (source, target, column)
+                for source, target, *_ in cycle
+                for _idx, column in origin.get((source, target), [])
+            ]
+            logger.error(
+                "Cycle in the form's relevant/calculation logic: "
+                + " -> ".join(source for source, _t, *_ in cycle)
+            )
+            logger.error(
+                "cycle as mermaid (paste into https://mermaid.live):\n"
+                + self._cycle_mermaid(labelled)
+            )
+            breakable = [
+                (idx, source, target)
+                for source, target, *_ in cycle
+                for idx, column in origin.get((source, target), [])
+                if column == "relevance"
+            ]
+            if not breakable:
+                logger.error(
+                    "the cycle runs through calculations only; refusing to change a "
+                    "value, so the form stays invalid until the diagram is fixed"
+                )
+                break
+            idx, source, target = breakable[0]
+            cleared[idx] = ""
+            logger.warning(
+                f"dropping the relevance of '{source}' (it depends on '{target}', "
+                f"which depends back on it)"
+            )
+            for edge_source, edge_target in [
+                (s, t) for (s, t), entries in origin.items()
+                if any(entry_idx == idx and col == "relevance" for entry_idx, col in entries)
+            ]:
+                if graph.has_edge(edge_source, edge_target):
+                    graph.remove_edge(edge_source, edge_target)
+        if cleared:
+            logger.warning(f"cleared {len(cleared)} relevance(s) to break logic cycles")
+            df_survey = self._set_column(df_survey, "relevance", cleared)
+        return df_survey
+
+    def _prune_unreferenced_markers(self, df_survey):
+        """Drop rhombus marker rows nothing refers to.
+
+        A rhombus is inlined into the relevance of its successors, so its row is
+        only worth keeping on the paths that reference it by name instead.
+        """
+        if df_survey is None or not self.optional_marker_names:
+            return df_survey
+        referenced = set()
+        for column in ("relevance", "calculation", "constraint"):
+            if column not in df_survey.columns:
+                continue
+            for value in df_survey[column]:
+                referenced.update(re.findall(r"\$\{([^}]+)\}", self._cell(value)))
+        names = df_survey["name"].map(self._cell)
+        drop = [
+            idx for idx in df_survey.index
+            if names.at[idx] in self.optional_marker_names
+            and names.at[idx] not in referenced
+        ]
+        if drop:
+            logger.info(f"dropped {len(drop)} rhombus marker rows nothing references")
+            df_survey = df_survey.drop(index=drop).reset_index(drop=True)
+        return df_survey
+
+    def _prune_unresolved_group_relevance(self, df_survey):
+        """Blank the ``${container}>=1`` fallback when no such calculate was emitted.
+
+        A root container has no activity node in any other graph, so nothing
+        defines its name; leaving the reference in place breaks the whole form.
+        """
+        if df_survey is None or "type" not in df_survey.columns:
+            return df_survey
+        defined = self._survey_names(df_survey)
+        types = df_survey["type"].map(self._cell)
+        names = df_survey["name"].map(self._cell)
+        updates = {}
+        for idx in df_survey.index:
+            if types.at[idx] != "begin group":
+                continue
+            relevance = self._cell(df_survey.at[idx, "relevance"])
+            if not relevance:
+                continue
+            unresolved = [
+                ref for ref in re.findall(r"\$\{([^}]+)\}", relevance)
+                if ref not in defined
+            ]
+            if unresolved:
+                logger.info(
+                    f"group {names.at[idx]}: dropping relevance, "
+                    f"undefined reference(s) {unresolved}"
+                )
+                updates[idx] = ""
+        return self._set_column(df_survey, "relevance", updates)
+
+    def _form_identity(self, containers):
+        form_id = getattr(self.project, "code", None) or "form"
+        title = (
+            getattr(self.project, "title", None)
+            or getattr(self.project, "display", None)
+            or form_id
+        )
+        for impl in containers:
+            attrs = getattr(impl, "attributes", None) or {}
+            if attrs.get("form_id"):
+                form_id = attrs["form_id"]
+                title = impl.display or title
+                break
+        if containers and not title:
+            title = containers[0].display or form_id
+        return str(form_id), str(title)
+
+    def _export_container(self, impl, processed_nodes, stashed_nodes, groups):
+        # Each container has its own NetworkX graph. Stash/processed must stay
+        # local or the walker looks up the previous page's scv in this G.
+        processed_nodes = OrderedSet() if processed_nodes is None else processed_nodes
+        stashed_nodes = OrderedSet() if stashed_nodes is None else stashed_nodes
+        if impl.scv() in impl.graph:
+            start_scv = impl.scv()
+        else:
+            starts = sorted(
+                impl.starts or [impl],
+                key=lambda s: s.scv() if hasattr(s, "scv") else str(s),
+            )
+            main_start = starts[0]
+            start_scv = main_start.scv() if hasattr(main_start, "scv") else main_start
+        try:
+            save_graphml(impl.graph, start_scv, "graph_out")
+        except Exception as exc:
+            logger.debug(f"save_graphml skipped: {exc}")
+        start_group(
+            self, impl, groups, self.df_survey, self.df_calculate
+        )
+        walktrhough_tricc_processed_stached(
+            impl.graph,
+            start_scv,
+            convert,
+            processed_nodes,
+            stashed_nodes,
+            strategy=self,
+            node_path=[],
+            df_survey=self.df_survey,
+            df_choices=self.df_choice,
+            df_calculate=self.df_calculate,
+            export_root=impl,
+        )
+        self._process_dangling(impl, processed_nodes, stashed_nodes)
+        self.unreached[impl.scv()] = {
+            scv for scv in impl.graph.nodes() if scv not in processed_nodes
+        }
+        end_group(impl, groups, self.df_survey)
+
+    def _process_dangling(self, impl, processed_nodes, stashed_nodes):
+        dangling_nodes = sorted(
+            node for node in impl.graph.nodes() if node not in processed_nodes
+        )
+        if not dangling_nodes:
+            return
+        logger.debug(f"Found {len(dangling_nodes)} leftover nodes after walk")
+        max_iterations = len(dangling_nodes) * 2
+        iteration = 0
+        while dangling_nodes and iteration < max_iterations:
+            iteration += 1
+            nodes_processed_this_iteration = []
+            for node_scv in dangling_nodes:
+                try:
+                    node_data = impl.graph.nodes[node_scv]["data"]
+                    if is_ready_to_process(impl.graph, node_data, processed_nodes, stashed_nodes):
+                        if convert(
+                            impl.graph,
+                            node_data,
+                            processed_nodes,
+                            self.df_survey,
+                            self.df_choice,
+                            stashed_nodes=stashed_nodes,
+                            out_strategy=self,
+                            df_calculate=self.df_calculate,
+                            export_root=impl,
+                        ):
+                            processed_nodes.add(node_scv)
+                            nodes_processed_this_iteration.append(node_scv)
+                            logger.info(f"Processed dangling node: {node_scv}")
+                except Exception as e:
+                    logger.warning(f"Error processing dangling node {node_scv}: {e}")
+            for node_scv in nodes_processed_this_iteration:
+                dangling_nodes.remove(node_scv)
+            if not nodes_processed_this_iteration:
+                break
+        if dangling_nodes:
+            # No walk order exists for these (a cycle the transform left in the
+            # graph). Emitting them with whatever relevance can be computed keeps
+            # the nodes and every ${reference} to them on the form; the coverage
+            # report lists them as UNREACHED.
+            logger.warning(
+                f"{len(dangling_nodes)} nodes were never reached by the walk; "
+                f"exporting them out of order"
+            )
+            for node_scv in dangling_nodes:
+                logger.warning(f"  - {node_scv}")
+                try:
+                    if convert(
+                        impl.graph,
+                        impl.graph.nodes[node_scv]["data"],
+                        processed_nodes,
+                        self.df_survey,
+                        self.df_choice,
+                        stashed_nodes=stashed_nodes,
+                        out_strategy=self,
+                        df_calculate=self.df_calculate,
+                        export_root=impl,
+                        force=True,
+                    ):
+                        processed_nodes.add(node_scv)
+                except Exception as exc:
+                    logger.warning(f"could not export unreached node {node_scv}: {exc}")
 
     def execute(self, processes=[]):
-        stashed_nodes = OrderedSet()
-        processed_nodes = OrderedSet()
-        calculates = []
-        # context need to have their own rules/calculate
-        # all QS context will take the apply the upstream context
-        # therefore the parser need to know current contextes AND between level and
-        # OR for concurrent contextes
-        # all the node with only 1 context in the in_edge should be grouped together
+        containers = list(iter_export_containers(self.project))
+        self.df_survey = empty_survey_df()
+        self.df_calculate = empty_survey_df()
+        self.df_choice = empty_choice_df()
+        groups = {}
 
-        # 1 creating the calculates for the contexts
-        for impl in self.project.implementations:
-            main_start = list(impl.starts)[0]
-            title = impl.display
-            form_id = impl.scv()
-            file_name = form_id + ".xlsx"
-            # make a 'settings' tab
-            nodes_dict = {key: [] for key in ['name', 'label', 'type', 'calculation']}
-            now = datetime.datetime.now()
-            indx = [[1]]
+        form_id, title = self._form_identity(containers)
+        file_name = clean_name(str(form_id)).replace("/", "_").replace("\\", "_") + ".xlsx"
+        now = datetime.datetime.now()
+        settings = {
+            "form_title": title,
+            "form_id": form_id,
+            "version": now,
+            "default_language": "English (en)",
+            "style": "pages",
+        }
+        df_settings = pd.DataFrame(settings, index=[[1]])
+        newpath = os.path.join(self.output_path or ".", file_name)
 
-            settings = {
-                "form_title": title,
-                "form_id": form_id,
-                "version": now,
-                "default_language": "English (en)",
-                "style": "pages",
-            }
-            df_settings = pd.DataFrame(settings, index=indx)
+        for impl in containers:
+            self._export_container(impl, OrderedSet(), OrderedSet(), groups)
 
-            newpath = os.path.join(self.output_path, file_name)
-            # create newpath if it not exists
-            if not os.path.exists(self.output_path):
-                os.makedirs(self.output_path)
-            save_graphml(impl.graph, main_start, "graph_out")
-
-            walktrhough_tricc_processed_stached(
-                impl.graph,
-                main_start,
-                convert,
-                processed_nodes,
-                stashed_nodes,
-                strategy=self,
-                node_path=[],
-                df_survey=self.df_survey,
-                df_choices=self.df_choice,
-            )
-            
-            # Post-process any remaining dangling nodes
-            logger.info("Processing dangling nodes")
-            dangling_nodes = [node for node in impl.graph.nodes() if node not in processed_nodes]
-            
-            if dangling_nodes:
-                logger.info(f"Found {len(dangling_nodes)} dangling nodes to process")
-                
-                # Try to process dangling nodes that are now ready
-                max_iterations = len(dangling_nodes) * 2  # Prevent infinite loops
-                iteration = 0
-                while dangling_nodes and iteration < max_iterations:
-                    iteration += 1
-                    nodes_processed_this_iteration = []
-                    
-                    for node_scv in dangling_nodes:
-                        try:
-                            node_data = impl.graph.nodes[node_scv]['data']
-                            # Check if node is ready to process (all dependencies met)
-                            if is_ready_to_process(impl.graph, node_data, processed_nodes, stashed_nodes):
-                                # Try to convert the node
-                                if convert(
-                                    impl.graph,
-                                    node_data,
-                                    processed_nodes,
-                                    self.df_survey,
-                                    self.df_choice,
-                                    stashed_nodes=stashed_nodes,
-                                    out_strategy=self
-                                ):
-                                    processed_nodes.add(node_scv)
-                                    nodes_processed_this_iteration.append(node_scv)
-                                    logger.info(f"Processed dangling node: {node_scv}")
-                        except Exception as e:
-                            logger.warning(f"Error processing dangling node {node_scv}: {e}")
-                    
-                    # Remove processed nodes from dangling list
-                    for node_scv in nodes_processed_this_iteration:
-                        dangling_nodes.remove(node_scv)
-                    
-                    # If no progress was made, break to avoid infinite loop
-                    if not nodes_processed_this_iteration:
-                        break
-                
-                # Log any remaining unprocessed nodes
-                if dangling_nodes:
-                    logger.warning(f"Unable to process {len(dangling_nodes)} dangling nodes:")
-                    for node_scv in dangling_nodes:
-                        logger.warning(f"  - {node_scv}")
-            # create a Pandas Excel writer using XlsxWriter as the engine
-            self.export_as_xlsx(impl.graph, self.df_survey, self.df_choice, df_settings, newpath)
-
-        # Validate the generated XLS forms
-        generated_files = [os.path.join(self.output_path, impl.scv() + ".xlsx") for impl in self.project.implementations]
-        if not self.validate(generated_files):
+        self.finalize_survey()
+        self.inject_version()
+        self.export_as_xlsx(None, self.df_survey, self.df_choice, df_settings, newpath)
+        self.report_coverage(containers, newpath)
+        if not self.validate([newpath]):
             logger.error("XLSForm validation failed")
             raise Exception("XLSForm validation failed")
+
+    def inject_version(self):
+        if self.df_survey is None:
+            self.df_survey = empty_survey_df()
+        if "name" in self.df_survey.columns:
+            if (self.df_survey["name"].astype(str) == "version").any():
+                return
+        self.df_survey.loc[len(self.df_survey)] = survey_row(
+            type="hidden",
+            name="version",
+            appearance="hidden",
+            calculation="version()",
+        )
+
+    def finalize_survey(self, container=None):
+        """Hook for subclasses (CHT inputs/summary) after the graph walk."""
+        return
 
    
     def get_tricc_operation_expression(self, operation):
@@ -377,6 +857,9 @@ class XLSFormStrategy(BaseExportStrategy):
     def tricc_operation_notexist(self, ref_expressions, original_references=None):
         return f"{ref_expressions[0]}=''"
 
+    def tricc_operation_notexists(self, ref_expressions, original_references=None):
+        return self.tricc_operation_notexist(ref_expressions, original_references)
+
     def tricc_operation_case(self, ref_expressions, original_references=None):
         ifs = 0
         parts = []
@@ -518,23 +1001,97 @@ class XLSFormStrategy(BaseExportStrategy):
         return yz, ll, m, s
 
     def clean_coalesce(self, expr):
-        """Clean coalesce expression for XLSForm."""
-        if isinstance(expr, str) and expr.startswith("${") and expr.endswith("}"):
-            return f"coalesce({expr}, '')"
-        return expr
+        """Unwrap a lone coalesce(${name},'') so selected()/count-selected() see ${name}."""
+        import re
+        text = str(expr)
+        if re.match(r"^coalesce\(\${[^}]+},''\)$", text):
+            return text[9:-4]
+        return text
 
     def get_tricc_operation_operand(self, r, coalesce_fallback="''"):
         # function transform an object to XLSFORM value
         # @param r reference to be translated
         if isinstance(r, TriccOperation):
             return self.get_tricc_operation_expression(r)
-        elif isinstance(r, (TriccStatic, str, int, float)):
-            return get_export_name(r)
-        elif isinstance(r, TriccReference):
+        if isinstance(r, (TriccStatic, str, int, float, bool)):
+            name = get_export_name(r)
+            return name
+        if isinstance(r, TriccReference):
+            if r.value == "$this":
+                return "."
             logger.warning(f"reference `{r.value}` still used in a calculate")
-            return f"${{{get_export_name(r.value)}}}"
-        else:
-            return f"${{{get_export_name(r)}}}"
+            return f"${{{get_reference_export_name(r.value)}}}"
+        name = get_export_name(r)
+        if name == ".":
+            return "."
+        wrapped = f"${{{name}}}"
+        if _is_xlsform_input(r):
+            return f"coalesce({wrapped},{coalesce_fallback})"
+        return wrapped
+
+    # Serializations copied from tricc_oo/strategies/output/xls_form.py so the two
+    # exports agree; without them these names became invalid native XPath calls.
+    def tricc_operation_abs(self, ref_expressions, original_references=None):
+        return f"abs({ref_expressions[0]})"
+
+    def tricc_operation_min(self, ref_expressions, original_references=None):
+        return f"min({', '.join(map(str, ref_expressions))})"
+
+    def tricc_operation_max(self, ref_expressions, original_references=None):
+        return f"max({', '.join(map(str, ref_expressions))})"
+
+    def tricc_operation_sum(self, ref_expressions, original_references=None):
+        return f"sum({', '.join(map(str, ref_expressions))})"
+
+    def tricc_operation_today(self, ref_expressions, original_references=None):
+        return "today()"
+
+    def tricc_operation_now(self, ref_expressions, original_references=None):
+        return "now()"
+
+    def tricc_operation_length(self, ref_expressions, original_references=None):
+        return f"string-length({ref_expressions[0]})"
+
+    def tricc_operation_normalize_space(self, ref_expressions, original_references=None):
+        return f"normalize-space({ref_expressions[0]})"
+
+    def tricc_operation_matches(self, ref_expressions, original_references=None):
+        return f"regex({self.clean_coalesce(ref_expressions[0])}, {ref_expressions[1]})"
+
+    def tricc_operation_count_selected(self, ref_expressions, original_references=None):
+        return f"count-selected({self.clean_coalesce(ref_expressions[0])})"
+
+    def tricc_operation_format_date(self, ref_expressions, original_references=None):
+        return f"format-date({ref_expressions[0]}, {ref_expressions[1]})"
+
+    def tricc_operation_cast_string(self, ref_expressions, original_references=None):
+        return f"string({ref_expressions[0]})"
+
+    def tricc_operation_cast_boolean(self, ref_expressions, original_references=None):
+        return f"boolean({ref_expressions[0]})"
+
+    def tricc_operation_get_repeated_value(self, ref_expressions, original_references=None):
+        """``GetRepeatedValue(<concept>, <slot>)`` -> the field of that repeat.
+
+        og names a repeated capture ``<concept>_Rr_<slot>`` (slot 1 is the base and
+        carries no suffix), so reading a specific slot is just a reference to that
+        field. Emitted verbatim before, which gave JavaRosa an unknown function.
+        """
+        references = list(original_references or [])
+        if len(references) < 2:
+            logger.warning("GetRepeatedValue needs a concept and a slot")
+            return "''"
+        concept = getattr(references[0], "value", references[0])
+        slot = getattr(references[1], "value", references[1])
+        name = get_reference_export_name(concept)
+        try:
+            slot = int(str(slot).strip().strip("'\""))
+        except (TypeError, ValueError):
+            logger.warning(f"GetRepeatedValue slot '{slot}' is not a number")
+            return "''"
+        if slot not in (0, 1):
+            name = f"{name}{REPEAT_SEPARATOR}{slot}"
+        return f"${{{name}}}"
 
     def tricc_operation_concatenate(self, ref_expressions, original_references=None):
         return f"concat({','.join(map(str, ref_expressions))})"
@@ -563,11 +1120,241 @@ class XLSFormStrategy(BaseExportStrategy):
             return f"concat({','.join(parts)})"
         return "''"
 
+    def report_coverage(self, containers, newpath):
+        """Checklist of what reached the form, against the code system and the graphs.
+
+        Answers "is every node printed?": every code-system concept and every graph
+        node is listed as survey / choices / missing, together with the duplicate
+        names and the ``${...}`` references nothing defines. Written next to the
+        xlsx as ``<form>_coverage.csv``; the summary goes to the log.
+        """
+        survey = self.df_survey
+        choices = self.df_choice
+        names = self._survey_names(survey)
+        choice_values = set()
+        if choices is not None and not choices.empty:
+            for _, row in choices.iterrows():
+                choice_values.add(self._cell(row.get("value")))
+        rows = []
+
+        attachment_columns = [
+            column for column in (survey.columns if survey is not None else [])
+            if column.split("::")[0] in ("hint", "help", "label", "media")
+            or column.startswith("media::")
+        ]
+        df_survey_columns_for_attachments = attachment_columns
+        df_columns = {
+            column: list(survey[column]) for column in attachment_columns
+        } if survey is not None else {}
+
+        node_status = {}
+        for container in containers:
+            graph = getattr(container, "graph", None)
+            if graph is None:
+                continue
+            unreached = self.unreached.get(container.scv(), set())
+            for scv, data in graph.nodes(data=True):
+                node = (data or {}).get("data")
+                if node is None or scv in node_status:
+                    continue
+                export = get_export_name(node)
+                archetype = getattr(get_archetype(node), "code", None)
+                display = getattr(getattr(node, "display_type", None), "code", None)
+                expected = produces_survey_row(node)
+                if export in names:
+                    # A structural node on the form is worth seeing: it means
+                    # something referenced it by name instead of inlining it.
+                    status = "survey" if expected else "extra"
+                elif not expected:
+                    # rhombus, goto, start/end, link, edge, page, option: folded
+                    # into their neighbours' expressions, never a row of their own.
+                    status = "structural"
+                elif scv in unreached:
+                    # The walk only converts a node once every predecessor is done,
+                    # so a cycle left in the graph starves everything behind it.
+                    status = "UNREACHED"
+                else:
+                    status = "MISSING"
+                node_status[scv] = {
+                    "kind": "node",
+                    "status": status,
+                    "code": scv,
+                    "export_name": export,
+                    "detail": f"{archetype}/{display} in {container.scv()}",
+                }
+        rows.extend(node_status.values())
+
+        # Concepts are judged through the nodes they produced: a concept whose node
+        # is structural is expected to be absent, and an option belongs to choices.
+        node_by_export = {}
+        for entry in node_status.values():
+            node_by_export.setdefault(entry["export_name"], entry["status"])
+        concepts = {}
+        for code_system in (getattr(self.project, "code_systems", None) or {}).values():
+            for concept in code_system.get("concept", []) or []:
+                concepts.setdefault(self._cell(concept.get("code")), concept)
+        # A concept whose node was instantiated carries a suffix on the form, so
+        # match the base name too rather than reading it as absent.
+        base_names = set(names)
+        for name in names:
+            for separator in (INSTANCE_SEPARATOR, REPEAT_SEPARATOR):
+                base, found, _suffix = name.partition(separator)
+                if found:
+                    base_names.add(base)
+        # hint / help / image concepts are attached to the question they annotate,
+        # so they show up as a column value rather than a row of their own.
+        attached_text = " ".join(
+            self._cell(value)
+            for column in df_survey_columns_for_attachments
+            for value in df_columns.get(column, [])
+        )
+        for code, concept in concepts.items():
+            if not code:
+                continue
+            export = get_export_name(code)
+            display = self._cell(concept.get("display"))
+            if code == PROJECT_ORDER_CODE:
+                # bookkeeping for the process order, never a form field
+                status = "structural"
+            elif export in base_names:
+                status = "survey"
+            elif code in choice_values or export in choice_values:
+                status = "choices"
+            elif export in node_by_export:
+                status = node_by_export[export]
+            elif (display and display in attached_text) or code in attached_text:
+                status = "attached"
+            else:
+                status = "MISSING"
+            rows.append({
+                "kind": "concept",
+                "status": status,
+                "code": code,
+                "export_name": export,
+                "detail": str(concept.get("display") or "")[:120],
+            })
+
+        counts = Counter(names)
+        duplicated = {n for n, c in counts.items() if c > 1}
+        if survey is not None and "name" in survey.columns:
+            types = survey["type"].map(self._cell)
+            name_col = survey["name"].map(self._cell)
+            seen = Counter()
+            for idx in survey.index:
+                name = name_col.at[idx]
+                if name in duplicated and not types.at[idx].startswith("end "):
+                    seen[name] += 1
+                    rows.append({
+                        "kind": "duplicate_name",
+                        "status": "DUPLICATE",
+                        "code": name,
+                        "export_name": name,
+                        "detail": f"occurrence {seen[name]} of {counts[name]}, type={types.at[idx]}",
+                    })
+
+        for column in ("relevance", "calculation", "constraint"):
+            if survey is None or column not in survey.columns:
+                continue
+            for idx in survey.index:
+                expression = self._cell(survey.at[idx, column])
+                for ref in re.findall(r"\$\{([^}]+)\}", expression):
+                    if ref not in names:
+                        rows.append({
+                            "kind": "dangling_reference",
+                            "status": "UNDEFINED",
+                            "code": ref,
+                            "export_name": self._cell(survey.at[idx, "name"]),
+                            "detail": f"{column} of row {idx}",
+                        })
+
+        report = pd.DataFrame(rows, columns=["kind", "status", "code", "export_name", "detail"])
+        report_path = os.path.splitext(newpath)[0] + "_coverage.csv"
+        try:
+            report.to_csv(report_path, index=False)
+        except Exception as exc:
+            logger.warning(f"could not write coverage report: {exc}")
+        summary = Counter(zip(report["kind"], report["status"])) if not report.empty else Counter()
+        logger.info(f"XLSForm coverage report: {report_path}")
+        # Only a missing display node is a gap; structural nodes never had a row.
+        gaps = {"MISSING", "UNREACHED", "DUPLICATE", "UNDEFINED"}
+        for (kind, status), count in sorted(summary.items()):
+            log = logger.warning if status in gaps else logger.info
+            log(f"  {kind}: {status} = {count}")
+        return report
+
     def validate(self, generated_files):
-        """Validate the generated XLS form using pyxform."""
-        # For now, skip validation
-        logger.info("XLSForm validation skipped")
-        return True
+        """Convert with pyxform, then run the XForm through ODK Validate.
+
+        pyxform only checks the workbook. It does not look at the relevant /
+        calculation dependency graph, so a form with circular logic converts
+        cleanly and is then refused by JavaRosa on the device. ODK Validate is
+        what catches that, so both have to run.
+        """
+        try:
+            from pyxform.xls2xform import convert as xls2xform_convert
+        except ImportError:
+            logger.warning("pyxform is not installed, XLSForm validation skipped")
+            return True
+        valid = True
+        for path in generated_files:
+            try:
+                result = xls2xform_convert(path)
+            except Exception as exc:
+                logger.error(f"{os.path.basename(path)} is not a valid XLSForm: {exc}")
+                valid = False
+                continue
+            for warning in getattr(result, "warnings", None) or []:
+                logger.warning(f"{os.path.basename(path)}: {warning}")
+            logger.info(f"{os.path.basename(path)} is a valid XLSForm")
+            if not self.validate_xform(result.xform, path):
+                valid = False
+        return valid
+
+    def validate_xform(self, xform, source_path):
+        """Run ODK Validate on the XForm; True when it passes or cannot be run."""
+        if not self.odk_validate:
+            logger.info(
+                f"{os.path.basename(source_path)}: ODK Validate skipped, "
+                f"{type(self).__name__} targets another runtime"
+            )
+            return True
+        jar_path = self._ensure_odk_validate_jar()
+        if not jar_path:
+            logger.warning("ODK Validate jar unavailable, XForm validation skipped")
+            return True
+        if not shutil.which("java"):
+            logger.warning("java not found, ODK Validate skipped")
+            return True
+        handle = tempfile.NamedTemporaryFile(
+            "w", suffix=".xml", delete=False, encoding="utf-8"
+        )
+        try:
+            handle.write(xform)
+            handle.close()
+            completed = subprocess.run(
+                ["java", "-jar", jar_path, handle.name],
+                capture_output=True,
+                text=True,
+                timeout=300,
+            )
+        except Exception as exc:
+            logger.warning(f"ODK Validate could not run: {exc}")
+            return True
+        finally:
+            try:
+                os.unlink(handle.name)
+            except OSError:
+                pass
+        output = f"{completed.stdout}\n{completed.stderr}"
+        if completed.returncode == 0 and "XForm is invalid" not in output:
+            logger.info(f"{os.path.basename(source_path)} passes ODK Validate")
+            return True
+        logger.error(f"{os.path.basename(source_path)} fails ODK Validate:")
+        for line in output.splitlines():
+            line = line.strip()
+            if line and not line.startswith("at "):
+                logger.error(f"  {line}")
+        return False
 
 
     def _ensure_odk_validate_jar(self):

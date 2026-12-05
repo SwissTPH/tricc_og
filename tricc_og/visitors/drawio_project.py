@@ -4,6 +4,7 @@ import html2text
 from tricc_og.models.base import (
     TriccBaseModel,
     TriccRefMixin,
+    TriccSequence,
     to_scv_type,
     TriccReference,
     TriccStatic,
@@ -74,27 +75,30 @@ def process_condition_edge(project, activity, source, target, label_html_free):
         operation = parse_expression(project, activity, label_html_free, expression=node_ref)
     return operation
 
-def process_exclusive_edge(activity, source, target, label):
-    error = None
-    if source.value_type == to_scv_type(TriccNodeType.calculate):
-        # insert Negate
-        if not (target.value_type == to_scv_type(TriccNodeType.exclusive) or source.value_type == to_scv_type(TriccNodeType.exclusive)):
-            return TriccBaseModel(
-                code=f"excl_{source.code}",
-                system="tricc",
-                activity=activity,
-                group=activity,
-                value_type=to_scv_type(TriccNodeType.exclusive),
-            )
-        else:
-            error = "No after or before a exclusive/negate node"
-    else:
-        error = "label not after a yesno nor a calculate"
-    if error is not None:
-        logger.warning(
-            f"Edge between {source.get_name()} and {target.get_name()} with label '{label}' could not be interpreted: {error}"
-        )
+def _node_type_code(node):
+    if isinstance(node, TriccSequence):
+        return str(node.type) if node.type is not None else None
+    display = getattr(node, "display_type", None)
+    if display is not None and getattr(display, "code", None) is not None:
+        return str(display.code)
     return None
+
+
+def _is_exclusive_node(node):
+    code = _node_type_code(node)
+    return code in (str(TriccNodeType.exclusive), "not", "exclusive")
+
+
+def process_exclusive_edge(activity, source, target, label):
+    """Interpret a No/non edge as ISFALSE(source). Conditions live on edges in og."""
+    if _is_exclusive_node(source) or _is_exclusive_node(target):
+        logger.warning(
+            f"Edge between {source.get_name()} and {target.get_name()} "
+            f"with label '{label}' could not be interpreted: "
+            "No after or before a exclusive/negate node"
+        )
+        return None
+    return TriccOperation(TriccOperator.ISFALSE, [source])
 
 
 def parse_expression(project,  activity, label=None, expression=None):

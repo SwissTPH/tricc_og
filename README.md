@@ -85,8 +85,10 @@ From the implementaiton start, start by unlooping, then inject the activity grap
 
     the edge are in general labeless unless for :
     - after a select multiple: can setup quick rhombus for the number of choice selected, an opperator is required (<>=)
-    - after a yes/no quesiton:  'Yes', 'No', 'Continue' (translation can be added in the code )
+    - after a yes/no quesiton or rhombus:  'Yes', 'No', 'Continue' (translation can be added in the code ). These become edge `condition`s (`ISTRUE` / rhombus expression vs `not(…)`).
     - before a calculate to put weight: integer only
+
+XLSForm (og, like oo): **one** `.xlsx` per project; pages are groups; calculate rows at the end of the survey sheet then `version()`; names `[0-9A-Za-z_]` via `get_export_name`. Isolated calculates (no edge from start) are walked, not left as a dangling post-pass. See `migration/07-xlsform-export.md` and `migration/11-runtime-and-odk-parity.md`.
 
 ## Nodes
 

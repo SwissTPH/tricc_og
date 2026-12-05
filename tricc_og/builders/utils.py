@@ -1,6 +1,7 @@
 from base64 import encode
 import logging
 import random
+import re
 import string
 import hashlib
 import html2text
@@ -19,16 +20,18 @@ def replace_all(text, list_char, replacement):
 
 
 def clean_str(name):
-    return replace_all(name, ["-", " ", ".", ",", ":", '|',], "_").replace('"','')
+    name = re.sub(r"[^0-9A-Za-z_]", "_", str(name))
+    name = re.sub(r"_+", "_", name)
+    return name.strip("_")
 
 
 def clean_name(name, prefix=""):
     name = clean_str(name)
+    if not name:
+        name = "n"
     if name[0].isdigit():
         name = "id_" + name
-    elif name[0].isdigit() == "_":
-        name = name[1:]
-    return name
+    return prefix + name if prefix else name
 
 
 def generate_id(name=None):

@@ -6,11 +6,9 @@ logger = logging.getLogger("default")
 
 
 class BaseTransformStrategy:
-    @classmethod
-    def __init__(cls, project, **kwargs):
-        cls.project = project
+    def __init__(self, project, **kwargs):
+        self.project = project
 
-    ### walking function
     @abc.abstractmethod
-    def execute(**kwargs):
+    def execute(self, **kwargs):
         pass

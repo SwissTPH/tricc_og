@@ -7,7 +7,7 @@ name = "tricc-og"
 version = "1.0.3"
 description = "Python library that converts CDSS L2 in L3 based on networkx"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
@@ -19,7 +19,7 @@ dependencies = [
     "babel",
     "xlsxwriter",
     "html2text",
-    "pandas>=3.0.1",
+    "pandas>=3.0.5",
     "polib",
     "networkx",
     "strenum",
@@ -29,8 +29,12 @@ dependencies = [
     "beautifulsoup4",
     "ocldev",
     "bpmn_python",
-    "pyxform"
-    "typing"
+    "pyxform",
+    "PyYAML",
+    "requests",
+    "google-api-python-client",
+    "google-auth",
+    "google-auth-httplib2",
 ]
 keywords = ["xlsform", "drawio", "authoring"]
 

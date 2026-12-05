@@ -1,0 +1,1239 @@
+kind,status,code,export_name,detail
+node,structural,etat|Etat,Etat,segment/None in etat|Etat
+node,survey,etat|notrauma,notrauma,display/note in etat|Etat
+node,survey,select_sXwoYoZlbffDs_xxgCUi-1,select_sXwoYoZlbffDs_xxgCUi_1,input/select_one in etat|Etat
+node,structural,end_30tw850i-OaCCfvjO9Ns-7,end_30tw850i_OaCCfvjO9Ns_7,end/None in etat|Etat
+node,structural,end_ztCu8TYYsCslaHXmn3DO-3,end_ztCu8TYYsCslaHXmn3DO_3,end/None in etat|Etat
+node,structural,end_ztCu8TYYsCslaHXmn3DO-1,end_ztCu8TYYsCslaHXmn3DO_1,end/None in etat|Etat
+node,survey,etat|Dehydration,Dehydration,activity/None in etat|Etat
+node,survey,etat|Final_messaging,Final_messaging,activity/None in etat|Etat
+node,survey,etat|Triage_Emergency_signs,Triage_Emergency_signs,activity/None in etat|Etat
+node,survey,etat|Circulation,Circulation,activity/None in etat|Etat
+node,survey,etat|Triage_Priority_signs,Triage_Priority_signs,activity/None in etat|Etat
+node,survey,etat|Breathing,Breathing,activity/None in etat|Etat
+node,survey,etat|Registration,Registration,activity/None in etat|Etat
+node,survey,etat|Airway,Airway,activity/None in etat|Etat
+node,survey,etat|Coma,Coma,activity/None in etat|Etat
+node,survey,etat|Convulsion,Convulsion,activity/None in etat|Etat
+node,survey,etat|r.001,r_001,input/select_one in etat|Registration
+node,survey,etat|r.002,r_002,input/select_one in etat|Registration
+node,survey,etat|r.005,r_005,input/decimal in etat|Registration
+node,survey,etat|r.006,r_006,input/decimal in etat|Registration
+node,survey,etat|r.003,r_003,input/integer in etat|Registration
+node,survey,etat|r.004,r_004,input/integer in etat|Registration
+node,survey,etat|r.011,r_011,logic/calculate in etat|Registration
+node,survey,etat|r.009,r_009,logic/calculate in etat|Registration
+node,survey,etat|r.008,r_008,logic/calculate in etat|Registration
+node,survey,etat|u12,u12,logic/calculate in etat|Registration
+node,survey,etat|r.013,r_013,logic/calculate in etat|Registration
+node,survey,etat|r.010,r_010,input/not_available in etat|Registration
+node,survey,next_sxf_4dg3rxFUHw74vPdI-31,next_sxf_4dg3rxFUHw74vPdI_31,activity_end/None in etat|Registration
+node,survey,sxf_4dg3rxFUHw74vPdI-29,sxf_4dg3rxFUHw74vPdI_29,bridge/None in etat|Registration
+node,survey,etat|Calculations,Calculations,activity/None in etat|Registration
+node,survey,etat|a.m.001,a_m_001,display/note in etat|Airway
+node,survey,etat|a.m.002,a_m_002,display/note in etat|Airway
+node,survey,etat|a.m.003,a_m_003,display/note in etat|Airway
+node,survey,V-8LZZuNZo2nutI3nf1T-5,V_8LZZuNZo2nutI3nf1T_5,display/hint-message in etat|Airway
+node,structural,OpJhMDm4_FG0fU0ySFQY-14,OpJhMDm4_FG0fU0ySFQY_14,rhombus/None in etat|Airway
+node,survey,etat|a.008,a_008,input/select_one yesno in etat|Airway
+node,survey,etat|a.013,a_013,input/select_one yesno in etat|Airway
+node,survey,next_-64q_qgs4o16KQfiu9b2-1,next_64q_qgs4o16KQfiu9b2_1,activity_end/None in etat|Airway
+node,survey,etat|Position_Airway,Position_Airway,activity/None in etat|Airway
+node,survey,etat|Clear_airway,Clear_airway,activity/None in etat|Airway
+node,survey,etat|a.013.1,a_013_1,display/note in etat|Clear_airway
+node,survey,next_xx-nzc9S3jme89QRHjCk-3,next_xx_nzc9S3jme89QRHjCk_3,activity_end/None in etat|Clear_airway
+node,survey,etat|a.m.010,a_m_010,display/note in etat|Breathing
+node,survey,etat|a.001.br,a_001_br,input/select_one in etat|Breathing
+node,survey,etat|a.q.001,a_q_001,input/select_multiple in etat|Breathing
+node,survey,next__5OPw9obJ8Z5P1AKKmHk-1,next_5OPw9obJ8Z5P1AKKmHk_1,activity_end/None in etat|Breathing
+node,survey,etat|Ventilation_therapy,Ventilation_therapy,activity/None in etat|Breathing
+node,survey,etat|Oxygen_therapy#4,Oxygen_therapy_Rr_4,activity/None in etat|Breathing
+node,survey,etat|tt.a.ntrauma.m.005,tt_a_ntrauma_m_005,display/note in etat|Position_Airway
+node,survey,etat|tt.a.ntrauma.m.006,tt_a_ntrauma_m_006,display/note in etat|Position_Airway
+node,survey,etat|tt.a.ntrauma.m.003,tt_a_ntrauma_m_003,display/note in etat|Position_Airway
+node,survey,etat|tt.a.ntrauma.m.002,tt_a_ntrauma_m_002,display/note in etat|Position_Airway
+node,survey,etat|tt.a.ntrauma.m.004,tt_a_ntrauma_m_004,display/note in etat|Position_Airway
+node,survey,etat|tt.a.ntrauma.m.001,tt_a_ntrauma_m_001,display/note in etat|Position_Airway
+node,structural,aS2fwzB5ybVKytE5rXoU-10,aS2fwzB5ybVKytE5rXoU_10,rhombus/None in etat|Position_Airway
+node,survey,etat|tt.a.ntrauma.001,tt_a_ntrauma_001,input/select_one yesno in etat|Position_Airway
+node,survey,next_7aWCozhZx91Ff6HMhKSh-3,next_7aWCozhZx91Ff6HMhKSh_3,activity_end/None in etat|Position_Airway
+node,survey,etat|vt.m.001,vt_m_001,display/note in etat|Ventilation_therapy
+node,survey,etat|vt.m.003,vt_m_003,display/note in etat|Ventilation_therapy
+node,survey,etat|vt.m.002,vt_m_002,display/note in etat|Ventilation_therapy
+node,survey,etat|vt.m.006,vt_m_006,display/note in etat|Ventilation_therapy
+node,survey,etat|vt.001,vt_001,input/select_one yesno in etat|Ventilation_therapy
+node,survey,next_FeaTVg2cdHjf2LuU14c0-4,next_FeaTVg2cdHjf2LuU14c0_4,activity_end/None in etat|Ventilation_therapy
+node,survey,etat|Oropharyngeal_airway_guedel,Oropharyngeal_airway_guedel,activity/None in etat|Ventilation_therapy
+node,survey,etat|Oxygen_therapy#5,Oxygen_therapy_Rr_5,activity/None in etat|Ventilation_therapy
+node,survey,etat|org.m.001,org_m_001,display/note in etat|Oropharyngeal_airway_guedel
+node,survey,etat|org.m.003,org_m_003,display/note in etat|Oropharyngeal_airway_guedel
+node,survey,etat|org.m.002,org_m_002,display/note in etat|Oropharyngeal_airway_guedel
+node,survey,QmffNBDnAdCuhrHWyY2J-1,QmffNBDnAdCuhrHWyY2J_1,display/hint-message in etat|Oropharyngeal_airway_guedel
+node,survey,next_wpc0WoeZMdXIJ5NPcle_-12,next_wpc0WoeZMdXIJ5NPcle_12,activity_end/None in etat|Oropharyngeal_airway_guedel
+node,survey,etat|Oxygen_therapy,Oxygen_therapy,activity/None in etat|Oxygen_therapy
+node,survey,etat|otc.m.005,otc_m_005,display/note in etat|Oxygen_therapy
+node,survey,etat|otc.m.003,otc_m_003,display/note in etat|Oxygen_therapy
+node,survey,etat|otc.m.002,otc_m_002,display/note in etat|Oxygen_therapy
+node,survey,etat|otc.m.004,otc_m_004,display/note in etat|Oxygen_therapy
+node,survey,etat|otc.m.001,otc_m_001,display/note in etat|Oxygen_therapy
+node,structural,9Y02UodVY_juYm6xvIGh-0,id_9Y02UodVY_juYm6xvIGh_0,rhombus/None in etat|Oxygen_therapy
+node,extra,9Y02UodVY_juYm6xvIGh-2,id_9Y02UodVY_juYm6xvIGh_2,rhombus/None in etat|Oxygen_therapy
+node,extra,9Y02UodVY_juYm6xvIGh-1,id_9Y02UodVY_juYm6xvIGh_1,rhombus/None in etat|Oxygen_therapy
+node,survey,next_l_Ad9QRa6tk2qp2xpu-W-5,next_l_Ad9QRa6tk2qp2xpu_W_5,activity_end/None in etat|Oxygen_therapy
+node,survey,etat|c.m.001,c_m_001,display/note in etat|Circulation
+node,survey,etat|c.m.014,c_m_014,display/note in etat|Circulation
+node,survey,etat|c.m.013,c_m_013,display/note in etat|Circulation
+node,survey,etat|c.m.015,c_m_015,display/note in etat|Circulation
+node,survey,etat|circulation.004.sam,circulation_004_sam,input/select_one in etat|Circulation
+node,survey,etat|circulation.004,circulation_004,input/select_one in etat|Circulation
+node,survey,etat|c.009,c_009,input/select_one in etat|Circulation
+node,survey,etat|c.006,c_006,input/select_one in etat|Circulation
+node,survey,etat|circulation.006.sam,circulation_006_sam,input/select_one in etat|Circulation
+node,survey,etat|c.005,c_005,input/select_one in etat|Circulation
+node,survey,etat|c.004,c_004,input/select_multiple in etat|Circulation
+node,survey,etat|c.m.calc.001,c_m_calc_001,logic/calculate in etat|Circulation
+node,survey,has_odema_both_feet,has_odema_both_feet,logic/calculate in etat|Circulation
+node,structural,Q3umcLnNbQbTW39MF0sG-88,Q3umcLnNbQbTW39MF0sG_88,rhombus/None in etat|Circulation
+node,structural,Q3umcLnNbQbTW39MF0sG-137,Q3umcLnNbQbTW39MF0sG_137,rhombus/None in etat|Circulation
+node,structural,Q3umcLnNbQbTW39MF0sG-78,Q3umcLnNbQbTW39MF0sG_78,rhombus/None in etat|Circulation
+node,structural,96B25v0DFwykMqAhDTgd-11,id_96B25v0DFwykMqAhDTgd_11,rhombus/None in etat|Circulation
+node,structural,Q3umcLnNbQbTW39MF0sG-75,Q3umcLnNbQbTW39MF0sG_75,rhombus/None in etat|Circulation
+node,structural,Q3umcLnNbQbTW39MF0sG-33,Q3umcLnNbQbTW39MF0sG_33,rhombus/None in etat|Circulation
+node,structural,Q3umcLnNbQbTW39MF0sG-140,Q3umcLnNbQbTW39MF0sG_140,rhombus/None in etat|Circulation
+node,survey,etat|c.002,c_002,input/select_one yesno in etat|Circulation
+node,survey,etat|c.016,c_016,input/select_one yesno in etat|Circulation
+node,survey,etat|c.015,c_015,input/select_one yesno in etat|Circulation
+node,survey,etat|c.013,c_013,input/select_one yesno in etat|Circulation
+node,survey,etat|c.007,c_007,input/select_one yesno in etat|Circulation
+node,survey,etat|c.001,c_001,input/select_one yesno in etat|Circulation
+node,survey,etat|c.008,c_008,input/select_one yesno in etat|Circulation
+node,survey,etat|c.006.2,c_006_2,input/select_one yesno in etat|Circulation
+node,survey,etat|c.012,c_012,input/select_one yesno in etat|Circulation
+node,survey,etat|c.003,c_003,input/select_one yesno in etat|Circulation
+node,survey,etat|c.014,c_014,input/select_one yesno in etat|Circulation
+node,survey,etat|c.010,c_010,input/select_one yesno in etat|Circulation
+node,survey,next_Q3umcLnNbQbTW39MF0sG-64,next_Q3umcLnNbQbTW39MF0sG_64,activity_end/None in etat|Circulation
+node,survey,next_Q3umcLnNbQbTW39MF0sG-124,next_Q3umcLnNbQbTW39MF0sG_124,activity_end/None in etat|Circulation
+node,survey,next_96B25v0DFwykMqAhDTgd-20,next_96B25v0DFwykMqAhDTgd_20,activity_end/None in etat|Circulation
+node,survey,Q3umcLnNbQbTW39MF0sG-208,Q3umcLnNbQbTW39MF0sG_208,bridge/None in etat|Circulation
+node,survey,Q3umcLnNbQbTW39MF0sG-148,Q3umcLnNbQbTW39MF0sG_148,bridge/None in etat|Circulation
+node,survey,EgJKOyfshHWjYrcgea40-1,EgJKOyfshHWjYrcgea40_1,bridge/None in etat|Circulation
+node,survey,etat|IO_access#3,IO_access_Rr_3,activity/None in etat|Circulation
+node,survey,etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2,Fluids_hypovolaemic_shock_severe_dehydration_non_SAM_Rr_2,activity/None in etat|Circulation
+node,survey,etat|SAM_Fluids_shock_severe_dehydration_oral#2,SAM_Fluids_shock_severe_dehydration_oral_Rr_2,activity/None in etat|Circulation
+node,survey,etat|Maintenance_fluids#2,Maintenance_fluids_Rr_2,activity/None in etat|Circulation
+node,survey,etat|Malaria_treatment,Malaria_treatment,activity/None in etat|Circulation
+node,survey,etat|Blood_transfusion_non_SAM,Blood_transfusion_non_SAM,activity/None in etat|Circulation
+node,survey,etat|Check_weight,Check_weight,activity/None in etat|Circulation
+node,survey,etat|Maintenance_fluids#6,Maintenance_fluids_Rr_6,activity/None in etat|Circulation
+node,survey,etat|Check_estimated_weight,Check_estimated_weight,activity/None in etat|Circulation
+node,survey,etat|Hypoglycaemia_treatment_IV_IO#2,Hypoglycaemia_treatment_IV_IO_Rr_2,activity/None in etat|Circulation
+node,survey,etat|Fluids_septic_shock_non_SAM,Fluids_septic_shock_non_SAM,activity/None in etat|Circulation
+node,survey,etat|Maintenance_fluids,Maintenance_fluids,activity/None in etat|Circulation
+node,survey,etat|IO_access,IO_access,activity/None in etat|Circulation
+node,survey,etat|IO_access#2,IO_access_Rr_2,activity/None in etat|Circulation
+node,survey,etat|SAM_Fluids_shock_severe_dehydration_oral,SAM_Fluids_shock_severe_dehydration_oral,activity/None in etat|Circulation
+node,survey,etat|Antibiotic_treatment_septic_shock,Antibiotic_treatment_septic_shock,activity/None in etat|Circulation
+node,survey,etat|SAM_Fluids_shock_IV_IO,SAM_Fluids_shock_IV_IO,activity/None in etat|Circulation
+node,survey,etat|Refeeding_with_F75,Refeeding_with_F75,activity/None in etat|Circulation
+node,survey,etat|SAM_shock_severe_dehydration_improvement_oral,SAM_shock_severe_dehydration_improvement_oral,activity/None in etat|Circulation
+node,survey,etat|SAM_Blood_transfusion,SAM_Blood_transfusion,activity/None in etat|Circulation
+node,survey,etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM,Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM,activity/None in etat|Circulation
+node,survey,etat|Additional_fluid_bolus_septic_shock_non_SAM,Additional_fluid_bolus_septic_shock_non_SAM,activity/None in etat|Circulation
+node,survey,etat|Maintenance_fluids#3,Maintenance_fluids_Rr_3,activity/None in etat|Circulation
+node,survey,etat|SAM_non_SAM_ORAL_Hypoglycaemia_treatment,SAM_non_SAM_ORAL_Hypoglycaemia_treatment,activity/None in etat|Circulation
+node,survey,etat|Hypoglycaemia_treatment_IV_IO#3,Hypoglycaemia_treatment_IV_IO_Rr_3,activity/None in etat|Circulation
+node,survey,etat|2nd_blood_glucose_check,id_2nd_blood_glucose_check,activity/None in etat|Circulation
+node,survey,etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM,Fluids_hypovolaemic_shock_severe_dehydration_non_SAM,activity/None in etat|Circulation
+node,survey,etat|Additional_fluid_bolus_septic_shock_non_SAM#2,Additional_fluid_bolus_septic_shock_non_SAM_Rr_2,activity/None in etat|Circulation
+node,survey,etat|Additional_fluid_bolus_septic_shock_non_SAM#3,Additional_fluid_bolus_septic_shock_non_SAM_Rr_3,activity/None in etat|Circulation
+node,survey,etat|c.m.019,c_m_019,display/note in etat|2nd_blood_glucose_check
+node,survey,etat|c.r.005#2,c_r_005_Rr_2,input/select_one in etat|2nd_blood_glucose_check
+node,survey,next_flgloQKKvzT6crL1DYT5-3,next_flgloQKKvzT6crL1DYT5_3,activity_end/None in etat|2nd_blood_glucose_check
+node,survey,7fiXT5y2jWtNjRfQv6zx-16,id_7fiXT5y2jWtNjRfQv6zx_16,bridge/None in etat|2nd_blood_glucose_check
+node,survey,etat|Hypoglycaemia_treatment_IV_IO#4,Hypoglycaemia_treatment_IV_IO_Rr_4,activity/None in etat|2nd_blood_glucose_check
+node,survey,etat|Hypoglycaemia_treatment_IV_IO,Hypoglycaemia_treatment_IV_IO,activity/None in etat|Hypoglycaemia_treatment_IV_IO
+node,survey,etat|coma.m.003,coma_m_003,display/note in etat|Hypoglycaemia_treatment_IV_IO
+node,survey,glucose_ml,glucose_ml,logic/calculate in etat|Hypoglycaemia_treatment_IV_IO
+node,survey,next_Ix6_ucK3NHUbeiRwyAQf-1,next_Ix6_ucK3NHUbeiRwyAQf_1,activity_end/None in etat|Hypoglycaemia_treatment_IV_IO
+node,survey,etat|hypoglycemia.sam.draft,hypoglycemia_sam_draft,display/note in etat|SAM_non_SAM_ORAL_Hypoglycaemia_treatment
+node,survey,next_R3fBa8nTycWqu8BvLCw3-6,next_R3fBa8nTycWqu8BvLCw3_6,activity_end/None in etat|SAM_non_SAM_ORAL_Hypoglycaemia_treatment
+node,survey,etat|io.m.001,io_m_001,display/note in etat|IO_access
+node,survey,etat|io.m.002,io_m_002,display/note in etat|IO_access
+node,survey,XhjtEGLCQlOpbnEGBs-x-1,XhjtEGLCQlOpbnEGBs_x_1,display/hint-message in etat|IO_access
+node,survey,next_EcdU5G_Nh-t7KSoZ_qZh-9,next_EcdU5G_Nh_t7KSoZ_qZh_9,activity_end/None in etat|IO_access
+node,survey,etat|fluids.hypovolemic.shock.nSAM.002,fluids_hypovolemic_shock_nSAM_002,display/note in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|fluids.hypovolemic.shock.nSAM.001,fluids_hypovolemic_shock_nSAM_001,display/note in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,mt9iiMVX012sb1n10O5X-1,mt9iiMVX012sb1n10O5X_1,display/hint-message in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,mt9iiMVX012sb1n10O5X-18,mt9iiMVX012sb1n10O5X_18,display/hint-message in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|ringer_lactate.duration#100,ringer_lactate_duration_Rr_100,logic/calculate in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|ringer_lactate.rate#100,ringer_lactate_rate_Rr_100,logic/calculate in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,structural,mt9iiMVX012sb1n10O5X-6,mt9iiMVX012sb1n10O5X_6,rhombus/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,next_UR65ohdgzp9ZUovW7e75-4,next_UR65ohdgzp9ZUovW7e75_4,activity_end/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|ringer_lactate_drops,ringer_lactate_drops,activity/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|hypovolemic.shock.nSAM.2nd.001,hypovolemic_shock_nSAM_2nd_001,display/note in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|hypovolemic.shock.nSAM.2nd.002,hypovolemic_shock_nSAM_2nd_002,display/note in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,_ECpDd0jFQHJXzNwm2Ex-1,ECpDd0jFQHJXzNwm2Ex_1,display/hint-message in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,_ECpDd0jFQHJXzNwm2Ex-22,ECpDd0jFQHJXzNwm2Ex_22,display/hint-message in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|ringer_lactate.duration#101,ringer_lactate_duration_Rr_101,logic/calculate in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|ringer_lactate.rate#101,ringer_lactate_rate_Rr_101,logic/calculate in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,extra,_ECpDd0jFQHJXzNwm2Ex-5,ECpDd0jFQHJXzNwm2Ex_5,rhombus/None in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,next_y8DVctGZXMutVNDvGtKR-3,next_y8DVctGZXMutVNDvGtKR_3,activity_end/None in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM
+node,survey,etat|fluid.septic.shock.m.001,fluid_septic_shock_m_001,display/note in etat|Fluids_septic_shock_non_SAM
+node,survey,i_5ckGVbS-y3wx3vFYe_-1,i_5ckGVbS_y3wx3vFYe_1,display/hint-message in etat|Fluids_septic_shock_non_SAM
+node,survey,etat|ringer_lactate.rate#102,ringer_lactate_rate_Rr_102,logic/calculate in etat|Fluids_septic_shock_non_SAM
+node,survey,etat|ringer_lactate.duration#102,ringer_lactate_duration_Rr_102,logic/calculate in etat|Fluids_septic_shock_non_SAM
+node,survey,next_Z2ysQhG7H_FtIXXlm6I3-3,next_Z2ysQhG7H_FtIXXlm6I3_3,activity_end/None in etat|Fluids_septic_shock_non_SAM
+node,survey,etat|add.bolus.septic.shock.nSAM.m.001,add_bolus_septic_shock_nSAM_m_001,display/note in etat|Additional_fluid_bolus_septic_shock_non_SAM
+node,survey,hskFaJrztHERxfNX89fB-2,hskFaJrztHERxfNX89fB_2,display/hint-message in etat|Additional_fluid_bolus_septic_shock_non_SAM
+node,survey,etat|ringer_lactate.rate#103,ringer_lactate_rate_Rr_103,logic/calculate in etat|Additional_fluid_bolus_septic_shock_non_SAM
+node,survey,etat|ringer_lactate.duration#103,ringer_lactate_duration_Rr_103,logic/calculate in etat|Additional_fluid_bolus_septic_shock_non_SAM
+node,survey,next_wv5qQV5A_B-i95RZg4MM-1,next_wv5qQV5A_B_i95RZg4MM_1,activity_end/None in etat|Additional_fluid_bolus_septic_shock_non_SAM
+node,survey,etat|fluids.shock.sam.oral.m.001,fluids_shock_sam_oral_m_001,display/note in etat|SAM_Fluids_shock_severe_dehydration_oral
+node,survey,resomal_vol,resomal_vol,logic/calculate in etat|SAM_Fluids_shock_severe_dehydration_oral
+node,survey,resomal_ml,resomal_ml,logic/calculate in etat|SAM_Fluids_shock_severe_dehydration_oral
+node,survey,next_DC8sKjGk0yb62A2Hteo0-7,next_DC8sKjGk0yb62A2Hteo0_7,activity_end/None in etat|SAM_Fluids_shock_severe_dehydration_oral
+node,survey,etat|fluids.shock.sam.oral.impr.m.001,fluids_shock_sam_oral_impr_m_001,display/note in etat|SAM_shock_severe_dehydration_improvement_oral
+node,survey,next_u8dfIVqSI9izOg34_Vjg-6,next_u8dfIVqSI9izOg34_Vjg_6,activity_end/None in etat|SAM_shock_severe_dehydration_improvement_oral
+node,survey,etat|fluids.shock.sam.ivio.m.001,fluids_shock_sam_ivio_m_001,display/note in etat|SAM_Fluids_shock_IV_IO
+node,survey,etat|ringer_lactate.rate#104,ringer_lactate_rate_Rr_104,logic/calculate in etat|SAM_Fluids_shock_IV_IO
+node,survey,etat|ringer_lactate.duration#104,ringer_lactate_duration_Rr_104,logic/calculate in etat|SAM_Fluids_shock_IV_IO
+node,survey,next_DnPW-nyN3CCfwmg7VrKD-6,next_DnPW_nyN3CCfwmg7VrKD_6,activity_end/None in etat|SAM_Fluids_shock_IV_IO
+node,survey,etat|b.t.nsam.m.008,b_t_nsam_m_008,display/note in etat|Blood_transfusion_non_SAM
+node,survey,etat|b.t.nsam.m.007,b_t_nsam_m_007,display/note in etat|Blood_transfusion_non_SAM
+node,survey,etat|b.t.nsam.m.001,b_t_nsam_m_001,display/note in etat|Blood_transfusion_non_SAM
+node,survey,etat|b.t.nsam.m.002,b_t_nsam_m_002,display/note in etat|Blood_transfusion_non_SAM
+node,survey,LuzpzGgLbknv2XAc_nZ8-7,LuzpzGgLbknv2XAc_nZ8_7,display/hint-message in etat|Blood_transfusion_non_SAM
+node,survey,etat|b.t.nsam.001,b_t_nsam_001,input/select_one in etat|Blood_transfusion_non_SAM
+node,survey,etat|blood.prc#100,blood_prc_Rr_100,logic/calculate in etat|Blood_transfusion_non_SAM
+node,survey,etat|blood.rate#100,blood_rate_Rr_100,logic/calculate in etat|Blood_transfusion_non_SAM
+node,survey,etat|blood.duration#100,blood_duration_Rr_100,logic/calculate in etat|Blood_transfusion_non_SAM
+node,survey,next_p8KMyE4C1jtHyz-IDpGt-1,next_p8KMyE4C1jtHyz_IDpGt_1,activity_end/None in etat|Blood_transfusion_non_SAM
+node,survey,etat|blood_cells_drops,blood_cells_drops,activity/None in etat|Blood_transfusion_non_SAM
+node,survey,etat|b.t.sam.m.007,b_t_sam_m_007,display/note in etat|SAM_Blood_transfusion
+node,survey,etat|b.t.sam.m.001,b_t_sam_m_001,display/note in etat|SAM_Blood_transfusion
+node,survey,etat|b.t.sam.m.002,b_t_sam_m_002,display/note in etat|SAM_Blood_transfusion
+node,survey,etat|b.t.sam.m.008,b_t_sam_m_008,display/note in etat|SAM_Blood_transfusion
+node,survey,etat|b.t.sam.001,b_t_sam_001,input/select_one in etat|SAM_Blood_transfusion
+node,survey,etat|blood.rate#101,blood_rate_Rr_101,logic/calculate in etat|SAM_Blood_transfusion
+node,survey,etat|blood.prc#101,blood_prc_Rr_101,logic/calculate in etat|SAM_Blood_transfusion
+node,survey,etat|blood.duration#101,blood_duration_Rr_101,logic/calculate in etat|SAM_Blood_transfusion
+node,survey,next_rA_24Z7SUDCqaNY8lcVH-4,next_rA_24Z7SUDCqaNY8lcVH_4,activity_end/None in etat|SAM_Blood_transfusion
+node,survey,etat|coma.007,coma_007,display/note in etat|Coma
+node,survey,etat|coma.008,coma_008,display/note in etat|Coma
+node,survey,UUk3E_xYvIIZIiZOG4-w-55,UUk3E_xYvIIZIiZOG4_w_55,display/hint-message in etat|Coma
+node,survey,etat|coma.005,coma_005,input/select_one in etat|Coma
+node,survey,etat|coma.004,coma_004,input/select_one in etat|Coma
+node,survey,etat|coma.001,coma_001,input/select_one in etat|Coma
+node,survey,etat|coma.006,coma_006,input/select_one in etat|Coma
+node,survey,etat|coma.003,coma_003,input/select_multiple in etat|Coma
+node,structural,iEg2oDPBoASeMLpWzVQh-1,iEg2oDPBoASeMLpWzVQh_1,rhombus/None in etat|Coma
+node,structural,UUk3E_xYvIIZIiZOG4-w-69,UUk3E_xYvIIZIiZOG4_w_69,rhombus/None in etat|Coma
+node,structural,8V3Ex-Ina3r8-0YYSGjP-1,id_8V3Ex_Ina3r8_0YYSGjP_1,rhombus/None in etat|Coma
+node,survey,etat|coma.002,coma_002,input/select_one yesno in etat|Coma
+node,survey,etat|cv.tt.o2.001,cv_tt_o2_001,input/select_one yesno in etat|Coma
+node,survey,next_UUk3E_xYvIIZIiZOG4-w-3,next_UUk3E_xYvIIZIiZOG4_w_3,activity_end/None in etat|Coma
+node,survey,aHESdvz_HFwmzT2txE7m-1,aHESdvz_HFwmzT2txE7m_1,bridge/None in etat|Coma
+node,survey,UUk3E_xYvIIZIiZOG4-w-52,UUk3E_xYvIIZIiZOG4_w_52,bridge/None in etat|Coma
+node,survey,etat|Hypoglycaemia_treatment_IV_IO#5,Hypoglycaemia_treatment_IV_IO_Rr_5,activity/None in etat|Coma
+node,survey,etat|IO_access#4,IO_access_Rr_4,activity/None in etat|Coma
+node,survey,etat|Oxygen_therapy#2,Oxygen_therapy_Rr_2,activity/None in etat|Coma
+node,survey,etat|cv.m.009,cv_m_009,display/note in etat|Convulsion
+node,survey,etat|cv.m.002,cv_m_002,display/note in etat|Convulsion
+node,survey,etat|cv.m.001,cv_m_001,display/note in etat|Convulsion
+node,survey,etat|cv.m.008,cv_m_008,display/note in etat|Convulsion
+node,survey,etat|c.005.r,c_005_r,input/select_one in etat|Convulsion
+node,survey,etat|cv.002.r,cv_002_r,input/select_one in etat|Convulsion
+node,survey,etat|cv.003,cv_003,input/select_multiple in etat|Convulsion
+node,structural,OYU1IS-PvJjQRNGXJhKL-0,OYU1IS_PvJjQRNGXJhKL_0,rhombus/None in etat|Convulsion
+node,structural,1sipv6_JLcsF7-KvUAgq-6,id_1sipv6_JLcsF7_KvUAgq_6,rhombus/None in etat|Convulsion
+node,structural,ZItOrucuqNTuKGFIsod4-6,ZItOrucuqNTuKGFIsod4_6,rhombus/None in etat|Convulsion
+node,structural,Z5eSQLYDSWlmv18CoidY-0,Z5eSQLYDSWlmv18CoidY_0,rhombus/None in etat|Convulsion
+node,structural,FPb67OBHywn1cBIkwTEi-0,FPb67OBHywn1cBIkwTEi_0,rhombus/None in etat|Convulsion
+node,survey,etat|cv.001,cv_001,input/select_one yesno in etat|Convulsion
+node,survey,etat|cv.tt.u2.002,cv_tt_u2_002,input/select_one yesno in etat|Convulsion
+node,structural,lko_82eH7z8zcPm0rLhTyfc0-68,lko_82eH7z8zcPm0rLhTyfc0_68,goto/None in etat|Convulsion
+node,structural,lko_U1iYDZ1f52xTCfw2SFKN-0,lko_U1iYDZ1f52xTCfw2SFKN_0,goto/None in etat|Convulsion
+node,survey,next_82eH7z8zcPm0rLhTyfc0-3,next_82eH7z8zcPm0rLhTyfc0_3,activity_end/None in etat|Convulsion
+node,survey,U1iYDZ1f52xTCfw2SFKN-10,U1iYDZ1f52xTCfw2SFKN_10,bridge/None in etat|Convulsion
+node,survey,1IsOfmK70ZHdiMPoCpOe-9,id_1IsOfmK70ZHdiMPoCpOe_9,bridge/None in etat|Convulsion
+node,survey,etat|Oxygen_therapy#3,Oxygen_therapy_Rr_3,activity/None in etat|Convulsion
+node,survey,etat|IO_access#5,IO_access_Rr_5,activity/None in etat|Convulsion
+node,survey,etat|Treatment_convulsions_age_2_weeks_1_dose,Treatment_convulsions_age_2_weeks_1_dose,activity/None in etat|Convulsion
+node,survey,etat|Treatment_convulsions_age_2_weeks_2_dose,Treatment_convulsions_age_2_weeks_2_dose,activity/None in etat|Convulsion
+node,survey,etat|cv.tt.o2.m.002,cv_tt_o2_m_002,display/note in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,etat|cv.tt.o2.m.001,cv_tt_o2_m_001,display/note in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,Q2IaqyVHuP8v7PlSZCf7-5,Q2IaqyVHuP8v7PlSZCf7_5,display/hint-message in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,diazepam_025mg,diazepam_025mg,logic/calculate in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,diazepam_cv_no_ivio,diazepam_cv_no_ivio,logic/calculate in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,diazepam_05mg,diazepam_05mg,logic/calculate in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,diazepam_cv_ivio,diazepam_cv_ivio,logic/calculate in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,structural,wlDMrRrohHWrEBPaR3To-1,wlDMrRrohHWrEBPaR3To_1,rhombus/None in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,next_KYZ-hgHUzdaKaO2y_qc5-5,next_KYZ_hgHUzdaKaO2y_qc5_5,activity_end/None in etat|Treatment_convulsions_age_2_weeks_1_dose
+node,survey,etat|cv.tt.o2.2nd.m.002,cv_tt_o2_2nd_m_002,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.m.004,cv_tt_o2_2nd_m_004,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.m.005,cv_tt_o2_2nd_m_005,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.m.007,cv_tt_o2_2nd_m_007,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.m.008,cv_tt_o2_2nd_m_008,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.m.006,cv_tt_o2_2nd_m_006,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.m.003,cv_tt_o2_2nd_m_003,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.m.001,cv_tt_o2_2nd_m_001,display/note in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,FKnkeBRB23bGKAKp5A5V-26,FKnkeBRB23bGKAKp5A5V_26,display/hint-message in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,FKnkeBRB23bGKAKp5A5V-44,FKnkeBRB23bGKAKp5A5V_44,display/hint-message in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,FKnkeBRB23bGKAKp5A5V-18,FKnkeBRB23bGKAKp5A5V_18,display/hint-message in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,select_FKnkeBRB23bGKAKp5A5V-39,select_FKnkeBRB23bGKAKp5A5V_39,input/select_one in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.003,cv_tt_o2_2nd_003,input/select_one in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,phenobarbitone_20mg,phenobarbitone_20mg,logic/calculate in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,phenobarbitone_im,phenobarbitone_im,logic/calculate in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,phenytoin_iv,phenytoin_iv,logic/calculate in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,phenytoin_iv_18mg,phenytoin_iv_18mg,logic/calculate in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,structural,yJuD5W6S_lSLdbNf5ZNf-7,yJuD5W6S_lSLdbNf5ZNf_7,rhombus/None in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,structural,OA9kfpWsIf0h4ayzfK9w-0,OA9kfpWsIf0h4ayzfK9w_0,rhombus/None in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.002,cv_tt_o2_2nd_002,input/select_one yesno in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|cv.tt.o2.2nd.001,cv_tt_o2_2nd_001,input/select_one yesno in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,next_3S7EePesn80TBEXgxWlg-4,next_3S7EePesn80TBEXgxWlg_4,activity_end/None in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,FKnkeBRB23bGKAKp5A5V-38,FKnkeBRB23bGKAKp5A5V_38,bridge/None in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,qYWTdm3QwaoO4epR4f9W-6,qYWTdm3QwaoO4epR4f9W_6,bridge/None in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,FKnkeBRB23bGKAKp5A5V-47,FKnkeBRB23bGKAKp5A5V_47,bridge/None in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|IO_access#6,IO_access_Rr_6,activity/None in etat|Treatment_convulsions_age_2_weeks_2_dose
+node,survey,etat|sdh.m.006,sdh_m_006,display/note in etat|Dehydration
+node,survey,etat|sdh.m.005,sdh_m_005,display/note in etat|Dehydration
+node,survey,etat|sdh.m.002,sdh_m_002,display/note in etat|Dehydration
+node,survey,etat|sdh.m.001,sdh_m_001,display/note in etat|Dehydration
+node,survey,etat|sdh.m.004,sdh_m_004,display/note in etat|Dehydration
+node,survey,etat|sdh.m.003,sdh_m_003,display/note in etat|Dehydration
+node,survey,P93cbIfj8RQM6LCJaAIw-0,P93cbIfj8RQM6LCJaAIw_0,display/hint-message in etat|Dehydration
+node,survey,etat|sdh.037,sdh_037,input/select_one in etat|Dehydration
+node,survey,etat|sdh.004,sdh_004,input/select_one in etat|Dehydration
+node,survey,etat|sdh.009,sdh_009,input/select_one in etat|Dehydration
+node,survey,etat|sdh.002,sdh_002,input/select_multiple in etat|Dehydration
+node,survey,etat|dh.003,dh_003,input/select_multiple in etat|Dehydration
+node,survey,etat|r.006::1#1,r_006,input/decimal in etat|Dehydration
+node,structural,io1VoemBWA3ifchyjGwb-70,io1VoemBWA3ifchyjGwb_70,rhombus/None in etat|Dehydration
+node,structural,xOHtV6iwEAFh4Fuzs1-g-0,xOHtV6iwEAFh4Fuzs1_g_0,rhombus/None in etat|Dehydration
+node,structural,FTTgeikYH0EkSmoevrSY-0,FTTgeikYH0EkSmoevrSY_0,rhombus/None in etat|Dehydration
+node,structural,wDrPQ670jZTpqKMdDrhh-0,wDrPQ670jZTpqKMdDrhh_0,rhombus/None in etat|Dehydration
+node,structural,JQ5KLJVHNNJCxdmGL6yF-3,JQ5KLJVHNNJCxdmGL6yF_3,rhombus/None in etat|Dehydration
+node,structural,VgsaMTCklJ8ot1TPTcts-12,VgsaMTCklJ8ot1TPTcts_12,rhombus/None in etat|Dehydration
+node,survey,etat|sdh.001,sdh_001,input/select_one yesno in etat|Dehydration
+node,survey,etat|sdh.tt.o2.001,sdh_tt_o2_001,input/select_one yesno in etat|Dehydration
+node,survey,etat|sdh.036,sdh_036,input/select_one yesno in etat|Dehydration
+node,survey,etat|sdh.035,sdh_035,input/select_one yesno in etat|Dehydration
+node,survey,next_io1VoemBWA3ifchyjGwb-1,next_io1VoemBWA3ifchyjGwb_1,activity_end/None in etat|Dehydration
+node,survey,io1VoemBWA3ifchyjGwb-77,io1VoemBWA3ifchyjGwb_77,bridge/None in etat|Dehydration
+node,survey,io1VoemBWA3ifchyjGwb-90,io1VoemBWA3ifchyjGwb_90,bridge/None in etat|Dehydration
+node,survey,etat|Oral_rehydration_via_NGT_Dehydration_non_SAM,Oral_rehydration_via_NGT_Dehydration_non_SAM,activity/None in etat|Dehydration
+node,survey,etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#3,Fluids_hypovolaemic_shock_severe_dehydration_non_SAM_Rr_3,activity/None in etat|Dehydration
+node,survey,etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM#2,Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM_Rr_2,activity/None in etat|Dehydration
+node,survey,etat|Maintenance_fluids#5,Maintenance_fluids_Rr_5,activity/None in etat|Dehydration
+node,survey,etat|Oral_rehydration_following_plan_C,Oral_rehydration_following_plan_C,activity/None in etat|Dehydration
+node,survey,etat|SAM_Fluids_shock_severe_dehydration_oral#3,SAM_Fluids_shock_severe_dehydration_oral_Rr_3,activity/None in etat|Dehydration
+node,survey,etat|Hypoglycaemia_treatment_IV_IO#6,Hypoglycaemia_treatment_IV_IO_Rr_6,activity/None in etat|Dehydration
+node,survey,etat|SAM_shock_severe_dehydration_improvement_oral#2,SAM_shock_severe_dehydration_improvement_oral_Rr_2,activity/None in etat|Dehydration
+node,survey,etat|Maintenance_fluids#4,Maintenance_fluids_Rr_4,activity/None in etat|Dehydration
+node,survey,etat|Refeeding_with_F75#2,Refeeding_with_F75_Rr_2,activity/None in etat|Dehydration
+node,survey,etat|mf.m.001,mf_m_001,display/note in etat|Maintenance_fluids
+node,survey,etat|mf.m.002,mf_m_002,display/note in etat|Maintenance_fluids
+node,survey,etat|ringer_lactate.rate#105,ringer_lactate_rate_Rr_105,logic/calculate in etat|Maintenance_fluids
+node,survey,etat|ringer_lactate.duration#105,ringer_lactate_duration_Rr_105,logic/calculate in etat|Maintenance_fluids
+node,survey,next_gTa1CWiY_pQ8L8ydMJbn-5,next_gTa1CWiY_pQ8L8ydMJbn_5,activity_end/None in etat|Maintenance_fluids
+node,survey,etat|oral_rh_ngt.m.001,oral_rh_ngt_m_001,display/note in etat|Oral_rehydration_via_NGT_Dehydration_non_SAM
+node,survey,etat|oral_rh_ngt.m.002,oral_rh_ngt_m_002,display/note in etat|Oral_rehydration_via_NGT_Dehydration_non_SAM
+node,survey,ors_ngt_20ml_vol,ors_ngt_20ml_vol,logic/calculate in etat|Oral_rehydration_via_NGT_Dehydration_non_SAM
+node,survey,ors_ngt_20ml,ors_ngt_20ml,logic/calculate in etat|Oral_rehydration_via_NGT_Dehydration_non_SAM
+node,survey,next_ntmMby47o2VqX5TW6lrq-2,next_ntmMby47o2VqX5TW6lrq_2,activity_end/None in etat|Oral_rehydration_via_NGT_Dehydration_non_SAM
+node,survey,etat|oral.rh.planc.m.001,oral_rh_planc_m_001,display/note in etat|Oral_rehydration_following_plan_C
+node,survey,ors_5ml,ors_5ml,logic/calculate in etat|Oral_rehydration_following_plan_C
+node,survey,next_wB3tHsDSR08twkjz6Dhr-2,next_wB3tHsDSR08twkjz6Dhr_2,activity_end/None in etat|Oral_rehydration_following_plan_C
+node,survey,etat|refeed.f75.m.002,refeed_f75_m_002,display/note in etat|Refeeding_with_F75
+node,survey,etat|refeed.f75.m.001,refeed_f75_m_001,display/note in etat|Refeeding_with_F75
+node,survey,etat|refeed.f75.m.003,refeed_f75_m_003,display/note in etat|Refeeding_with_F75
+node,survey,f75_130ml,f75_130ml,logic/calculate in etat|Refeeding_with_F75
+node,survey,f75_100ml,f75_100ml,logic/calculate in etat|Refeeding_with_F75
+node,survey,f75_130ml_total,f75_130ml_total,logic/calculate in etat|Refeeding_with_F75
+node,survey,f75_100ml_total,f75_100ml_total,logic/calculate in etat|Refeeding_with_F75
+node,structural,oyeuUklXKlvvauoWVtLk-27,oyeuUklXKlvvauoWVtLk_27,rhombus/None in etat|Refeeding_with_F75
+node,survey,next_oyeuUklXKlvvauoWVtLk-2,next_oyeuUklXKlvvauoWVtLk_2,activity_end/None in etat|Refeeding_with_F75
+node,survey,etat|atb.septic.m.006,atb_septic_m_006,display/note in etat|Antibiotic_treatment_septic_shock
+node,survey,etat|atb.septic.m.005,atb_septic_m_005,display/note in etat|Antibiotic_treatment_septic_shock
+node,survey,etat|atb.septic.m.007,atb_septic_m_007,display/note in etat|Antibiotic_treatment_septic_shock
+node,survey,etat|atb.septic.m.003,atb_septic_m_003,display/note in etat|Antibiotic_treatment_septic_shock
+node,survey,etat|atb.septic.m.002,atb_septic_m_002,display/note in etat|Antibiotic_treatment_septic_shock
+node,survey,etat|atb.septic.m.004,atb_septic_m_004,display/note in etat|Antibiotic_treatment_septic_shock
+node,survey,etat|atb.septic.m.001,atb_septic_m_001,display/note in etat|Antibiotic_treatment_septic_shock
+node,survey,Zc7zaHq1UPjueAnz9uec-14,Zc7zaHq1UPjueAnz9uec_14,display/hint-message in etat|Antibiotic_treatment_septic_shock
+node,survey,NUURlD4kIc2YpbIRzfck-1,NUURlD4kIc2YpbIRzfck_1,display/hint-message in etat|Antibiotic_treatment_septic_shock
+node,survey,UUFAQ7ARNUrLL6rk5iTg-0,UUFAQ7ARNUrLL6rk5iTg_0,display/hint-message in etat|Antibiotic_treatment_septic_shock
+node,survey,49kgxeRTXQJAcxAq2J7Y-7,id_49kgxeRTXQJAcxAq2J7Y_7,display/hint-message in etat|Antibiotic_treatment_septic_shock
+node,survey,Zc7zaHq1UPjueAnz9uec-12,Zc7zaHq1UPjueAnz9uec_12,display/hint-message in etat|Antibiotic_treatment_septic_shock
+node,survey,select_1TAxsjmKVakINujz1GSt-17,select_1TAxsjmKVakINujz1GSt_17,input/select_one in etat|Antibiotic_treatment_septic_shock
+node,survey,gentamicin_40mg_5mg,gentamicin_40mg_5mg,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,survey,benzylpenicillin_3gvial_ml,benzylpenicillin_3gvial_ml,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,survey,ceftriaxone_50mg_vol,ceftriaxone_50mg_vol,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,survey,ceftriaxone_100mg_vol,ceftriaxone_100mg_vol,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,survey,ceftriaxone_50mg,ceftriaxone_50mg,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,survey,ceftriaxone_100mg,ceftriaxone_100mg,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,survey,benzylpenicillin_3gvial,benzylpenicillin_3gvial,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,survey,gentamicin_40mg_5mg_vol,gentamicin_40mg_5mg_vol,logic/calculate in etat|Antibiotic_treatment_septic_shock
+node,structural,usV7awy_HxME4mQZai5V-0,usV7awy_HxME4mQZai5V_0,rhombus/None in etat|Antibiotic_treatment_septic_shock
+node,structural,Zc7zaHq1UPjueAnz9uec-7,Zc7zaHq1UPjueAnz9uec_7,rhombus/None in etat|Antibiotic_treatment_septic_shock
+node,survey,next_49kgxeRTXQJAcxAq2J7Y-4,next_49kgxeRTXQJAcxAq2J7Y_4,activity_end/None in etat|Antibiotic_treatment_septic_shock
+node,survey,etat|malaria.tt.m.001,malaria_tt_m_001,display/note in etat|Malaria_treatment
+node,survey,label_Q0MgUylKOBf_yeqWBM6k-4,label_Q0MgUylKOBf_yeqWBM6k_4,display/note in etat|Malaria_treatment
+node,survey,etat|malaria.tt.m.002,malaria_tt_m_002,display/note in etat|Malaria_treatment
+node,survey,artesunate_3mg,artesunate_3mg,logic/calculate in etat|Malaria_treatment
+node,survey,artesunate_2_4mg_im_vol,artesunate_2_4mg_im_vol,logic/calculate in etat|Malaria_treatment
+node,survey,artesunate_3mg_im_vol,artesunate_3mg_im_vol,logic/calculate in etat|Malaria_treatment
+node,survey,artesunate_2_4mg_ivio_vol,artesunate_2_4mg_ivio_vol,logic/calculate in etat|Malaria_treatment
+node,survey,artesunate_2_4mg,artesunate_2_4mg,logic/calculate in etat|Malaria_treatment
+node,survey,artesunate_3mg_ivio_vol,artesunate_3mg_ivio_vol,logic/calculate in etat|Malaria_treatment
+node,structural,Q0MgUylKOBf_yeqWBM6k-1,Q0MgUylKOBf_yeqWBM6k_1,rhombus/None in etat|Malaria_treatment
+node,structural,uv1fBWwyV6IwvSpZK3m2-4,uv1fBWwyV6IwvSpZK3m2_4,rhombus/None in etat|Malaria_treatment
+node,survey,next_uv1fBWwyV6IwvSpZK3m2-10,next_uv1fBWwyV6IwvSpZK3m2_10,activity_end/None in etat|Malaria_treatment
+node,survey,next_Q0MgUylKOBf_yeqWBM6k-7,next_Q0MgUylKOBf_yeqWBM6k_7,activity_end/None in etat|Malaria_treatment
+node,survey,etat|fm.m.001,fm_m_001,display/note in etat|Final_messaging
+node,survey,etat|fm.m.002,fm_m_002,display/note in etat|Final_messaging
+node,survey,etat|fm.m.003,fm_m_003,display/note in etat|Final_messaging
+node,survey,next_5ID1JggssSl5LpxV-Kqa-8,next_5ID1JggssSl5LpxV_Kqa_8,activity_end/None in etat|Final_messaging
+node,survey,drops_wset_whole_blood,drops_wset_whole_blood,logic/calculate in etat|Calculations
+node,survey,drops_noset_packed_rc,drops_noset_packed_rc,logic/calculate in etat|Calculations
+node,survey,packed_rc_10ml,packed_rc_10ml,logic/calculate in etat|Calculations
+node,survey,whole_blood_10ml,whole_blood_10ml,logic/calculate in etat|Calculations
+node,survey,drops_wset_whole_blood_no_sam,drops_wset_whole_blood_no_sam,logic/calculate in etat|Calculations
+node,survey,drops_noset_whole_blood_no_sam,drops_noset_whole_blood_no_sam,logic/calculate in etat|Calculations
+node,survey,drops_noset_whole_blood_sam,drops_noset_whole_blood_sam,logic/calculate in etat|Calculations
+node,survey,drops_wset_packed_rc,drops_wset_packed_rc,logic/calculate in etat|Calculations
+node,survey,whole_blood_20ml,whole_blood_20ml,logic/calculate in etat|Calculations
+node,survey,common_denominator,common_denominator,logic/calculate in etat|Calculations
+node,survey,ringers_lactate_ml,ringers_lactate_ml,logic/calculate in etat|Calculations
+node,survey,next_hiPyhWoibLH13z7JuWrJ-2,next_hiPyhWoibLH13z7JuWrJ_2,activity_end/None in etat|Calculations
+node,survey,etat|drops.m.001#100,drops_m_001_Rr_100,display/note in etat|ringer_lactate_drops
+node,survey,xurqKUV2h13s5Re6Omen-9,xurqKUV2h13s5Re6Omen_9,display/hint-message in etat|ringer_lactate_drops
+node,survey,etat|drops.001#100,drops_001_Rr_100,input/select_one in etat|ringer_lactate_drops
+node,survey,etat|drops.gcd_fl#100,drops_gcd_fl_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.hvol#100,drops_hvol_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.type_cat,drops_type_cat,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.period_h_fl#100,drops_period_h_fl_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.vol#100,drops_vol_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.rounded_fl#100,drops_rounded_fl_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.period_var#100,drops_period_var_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.drops_fl#100,drops_drops_fl_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.period_fl#100,drops_period_fl_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.scaled_fl#100,drops_scaled_fl_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.type_val,drops_type_val,logic/calculate in etat|ringer_lactate_drops
+node,survey,etat|drops.raw_fl#100,drops_raw_fl_Rr_100,logic/calculate in etat|ringer_lactate_drops
+node,survey,next_xurqKUV2h13s5Re6Omen-3,next_xurqKUV2h13s5Re6Omen_3,activity_end/None in etat|ringer_lactate_drops
+node,survey,etat|b.t.nsam.m.006,b_t_nsam_m_006,display/note in etat|blood_cells_drops
+node,survey,etat|b.t.nsam.m.003,b_t_nsam_m_003,display/note in etat|blood_cells_drops
+node,survey,etat|b.t.nsam.m.005,b_t_nsam_m_005,display/note in etat|blood_cells_drops
+node,survey,etat|b.t.nsam.m.004,b_t_nsam_m_004,display/note in etat|blood_cells_drops
+node,survey,f37TIbk-ow3eKSC56hXw-19,f37TIbk_ow3eKSC56hXw_19,display/hint-message in etat|blood_cells_drops
+node,survey,etat|blood.drops.drops_fl#100,blood_drops_drops_fl_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.period_fl#100,blood_drops_period_fl_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.vol#100,blood_drops_vol_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.scaled_fl#100,blood_drops_scaled_fl_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.type_val,blood_drops_type_val,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.period_h_fl#100,blood_drops_period_h_fl_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.raw_fl#100,blood_drops_raw_fl_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.period_var#100,blood_drops_period_var_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.rounded_fl#100,blood_drops_rounded_fl_Rr_100,logic/calculate in etat|blood_cells_drops
+node,survey,etat|blood.drops.gcd_fl#100,blood_drops_gcd_fl_Rr_100,logic/calculate in etat|blood_cells_drops
+node,structural,f37TIbk-ow3eKSC56hXw-7,f37TIbk_ow3eKSC56hXw_7,rhombus/None in etat|blood_cells_drops
+node,structural,f37TIbk-ow3eKSC56hXw-5,f37TIbk_ow3eKSC56hXw_5,rhombus/None in etat|blood_cells_drops
+node,survey,etat|b.t.nsam.002,b_t_nsam_002,input/select_one yesno in etat|blood_cells_drops
+node,survey,next_QsH1XV8Sicdc8Y96PEPV-1,next_QsH1XV8Sicdc8Y96PEPV_1,activity_end/None in etat|blood_cells_drops
+node,survey,etat|r.006#2,r_006_Rr_2,input/decimal in etat|Check_estimated_weight
+node,survey,etat|r.005#2,r_005_Rr_2,input/decimal in etat|Check_estimated_weight
+node,survey,etat|r.004#2,r_004_Rr_2,input/integer in etat|Check_estimated_weight
+node,survey,etat|r.003#2,r_003_Rr_2,input/integer in etat|Check_estimated_weight
+node,survey,latest_estimated_weight,latest_estimated_weight,logic/calculate in etat|Check_estimated_weight
+node,survey,latest_weight,latest_weight,logic/calculate in etat|Check_estimated_weight
+node,survey,wait_check_done_2,wait_check_done_2,logic/calculate in etat|Check_estimated_weight
+node,structural,2aAzVmRf3Qfq9iQ0f29q-3,id_2aAzVmRf3Qfq9iQ0f29q_3,rhombus/None in etat|Check_estimated_weight
+node,structural,kv2wEg_xaI8tA_ZDv4x7-4,kv2wEg_xaI8tA_ZDv4x7_4,rhombus/None in etat|Check_estimated_weight
+node,structural,Gm5elUDMcQVqc17wjuIl-1,Gm5elUDMcQVqc17wjuIl_1,rhombus/None in etat|Check_estimated_weight
+node,survey,etat|c.035,c_035,input/select_one yesno in etat|Check_estimated_weight
+node,survey,etat|c.042,c_042,input/select_one yesno in etat|Check_estimated_weight
+node,survey,next__tgR73Gxljf8mJKWao8r-3,next_tgR73Gxljf8mJKWao8r_3,activity_end/None in etat|Check_estimated_weight
+node,survey,etat|r.006#3,r_006_Rr_3,input/decimal in etat|Check_weight
+node,survey,etat|r.006#4,r_006_Rr_4,input/decimal in etat|Check_weight
+node,survey,wait_check_done,wait_check_done,logic/calculate in etat|Check_weight
+node,structural,UhnqlF-NsiIq3iIB34kF-5,UhnqlF_NsiIq3iIB34kF_5,rhombus/None in etat|Check_weight
+node,survey,next_5meIrfKubvBwh-HugIqR-1,next_5meIrfKubvBwh_HugIqR_1,activity_end/None in etat|Check_weight
+node,survey,etat|triage.m.s001,triage_m_s001,display/note in etat|Triage_Emergency_signs
+node,survey,etat|triage.s001,triage_s001,display/note in etat|Triage_Emergency_signs
+node,survey,etat|triage.s009,triage_s009,display/note in etat|Triage_Emergency_signs
+node,survey,etat|triage.m.s002,triage_m_s002,display/note in etat|Triage_Emergency_signs
+node,survey,etat|triage.s005,triage_s005,input/select_one in etat|Triage_Emergency_signs
+node,survey,etat|triage.s008,triage_s008,input/select_multiple in etat|Triage_Emergency_signs
+node,survey,etat|triage.s002,triage_s002,input/select_multiple in etat|Triage_Emergency_signs
+node,survey,etat|triage.s004,triage_s004,input/select_multiple in etat|Triage_Emergency_signs
+node,survey,etat|triage.s003,triage_s003,input/select_multiple in etat|Triage_Emergency_signs
+node,structural,stored_qwcwqObISVqW7rOo7MND-21,stored_qwcwqObISVqW7rOo7MND_21,rhombus/None in etat|Triage_Emergency_signs
+node,structural,stored_qwcwqObISVqW7rOo7MND-34,stored_qwcwqObISVqW7rOo7MND_34,rhombus/None in etat|Triage_Emergency_signs
+node,structural,stored_qwcwqObISVqW7rOo7MND-31,stored_qwcwqObISVqW7rOo7MND_31,rhombus/None in etat|Triage_Emergency_signs
+node,structural,stored_CygqGc_SKZWTAO10CaAV-28,stored_CygqGc_SKZWTAO10CaAV_28,rhombus/None in etat|Triage_Emergency_signs
+node,survey,etat|triage.s006,triage_s006,input/select_one yesno in etat|Triage_Emergency_signs
+node,survey,etat|triage.s007,triage_s007,input/select_one yesno in etat|Triage_Emergency_signs
+node,survey,etat|triage.s010,triage_s010,input/select_one yesno in etat|Triage_Emergency_signs
+node,survey,next_qwcwqObISVqW7rOo7MND-46,next_qwcwqObISVqW7rOo7MND_46,activity_end/None in etat|Triage_Emergency_signs
+node,survey,etat|triage.m.ps001,triage_m_ps001,display/note in etat|Triage_Priority_signs
+node,survey,etat|triage.m.ps006,triage_m_ps006,display/note in etat|Triage_Priority_signs
+node,survey,etat|triage.m.ps007,triage_m_ps007,display/note in etat|Triage_Priority_signs
+node,survey,etat|triage.m.ps003,triage_m_ps003,display/note in etat|Triage_Priority_signs
+node,survey,etat|triage.m.ps004,triage_m_ps004,display/note in etat|Triage_Priority_signs
+node,survey,etat|triage.m.ps005,triage_m_ps005,display/note in etat|Triage_Priority_signs
+node,survey,etat|triage.m.ps002,triage_m_ps002,display/note in etat|Triage_Priority_signs
+node,survey,cptnVywcXJHxUFE1bca8-58,cptnVywcXJHxUFE1bca8_58,display/hint-message in etat|Triage_Priority_signs
+node,survey,MxxgC_wEWToghVvL1HOd-7,MxxgC_wEWToghVvL1HOd_7,display/hint-message in etat|Triage_Priority_signs
+node,structural,stored_CwxVqxGysFnxaILmfVxg-5,stored_CwxVqxGysFnxaILmfVxg_5,rhombus/None in etat|Triage_Priority_signs
+node,survey,etat|triage.ps013,triage_ps013,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps001,triage_ps001,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps006,triage_ps006,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps010,triage_ps010,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps012,triage_ps012,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps007,triage_ps007,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps002,triage_ps002,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps009,triage_ps009,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps003,triage_ps003,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps008,triage_ps008,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps004,triage_ps004,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps011,triage_ps011,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,etat|triage.ps005,triage_ps005,input/select_one yesno in etat|Triage_Priority_signs
+node,survey,next_cptnVywcXJHxUFE1bca8-80,next_cptnVywcXJHxUFE1bca8_80,activity_end/None in etat|Triage_Priority_signs
+node,survey,cptnVywcXJHxUFE1bca8-1,cptnVywcXJHxUFE1bca8_1,bridge/None in etat|Triage_Priority_signs
+node,survey,cptnVywcXJHxUFE1bca8-28,cptnVywcXJHxUFE1bca8_28,bridge/None in etat|Triage_Priority_signs
+node,survey,cptnVywcXJHxUFE1bca8-40,cptnVywcXJHxUFE1bca8_40,bridge/None in etat|Triage_Priority_signs
+node,survey,cptnVywcXJHxUFE1bca8-71,cptnVywcXJHxUFE1bca8_71,bridge/None in etat|Triage_Priority_signs
+node,survey,etat|Fever_treatment,Fever_treatment,activity/None in etat|Triage_Priority_signs
+node,survey,etat|fever.tt.001,fever_tt_001,display/note in etat|Fever_treatment
+node,survey,etat|triage.sam,triage_sam,input/select_multiple in etat|Fever_treatment
+node,survey,etat|r.006.pws,r_006_pws,logic/calculate in etat|Fever_treatment
+node,survey,etat|r.006.pw,r_006_pw,logic/calculate in etat|Fever_treatment
+node,survey,paracetamol_oral,paracetamol_oral,logic/calculate in etat|Fever_treatment
+node,survey,paracetamol_oral_vol,paracetamol_oral_vol,logic/calculate in etat|Fever_treatment
+node,survey,next_tdkMrMuzDTGTJ54PNvBN-2,next_tdkMrMuzDTGTJ54PNvBN_2,activity_end/None in etat|Fever_treatment
+node,survey,etat|otc.m.005#4,otc_m_005_Rr_4,display/note in etat|Oxygen_therapy#4
+node,survey,etat|otc.m.003#4,otc_m_003_Rr_4,display/note in etat|Oxygen_therapy#4
+node,survey,etat|otc.m.002#4,otc_m_002_Rr_4,display/note in etat|Oxygen_therapy#4
+node,survey,etat|otc.m.004#4,otc_m_004_Rr_4,display/note in etat|Oxygen_therapy#4
+node,survey,etat|otc.m.001#4,otc_m_001_Rr_4,display/note in etat|Oxygen_therapy#4
+node,structural,9Y02UodVY_juYm6xvIGh-0#4,id_9Y02UodVY_juYm6xvIGh_0_Rr_4,rhombus/None in etat|Oxygen_therapy#4
+node,structural,9Y02UodVY_juYm6xvIGh-2#4,id_9Y02UodVY_juYm6xvIGh_2_Rr_4,rhombus/None in etat|Oxygen_therapy#4
+node,structural,9Y02UodVY_juYm6xvIGh-1#4,id_9Y02UodVY_juYm6xvIGh_1_Rr_4,rhombus/None in etat|Oxygen_therapy#4
+node,survey,next_l_Ad9QRa6tk2qp2xpu-W-5#4,next_l_Ad9QRa6tk2qp2xpu_W_5_Rr_4,activity_end/None in etat|Oxygen_therapy#4
+node,survey,etat|otc.m.005#5,otc_m_005_Rr_5,display/note in etat|Oxygen_therapy#5
+node,survey,etat|otc.m.003#5,otc_m_003_Rr_5,display/note in etat|Oxygen_therapy#5
+node,survey,etat|otc.m.002#5,otc_m_002_Rr_5,display/note in etat|Oxygen_therapy#5
+node,survey,etat|otc.m.004#5,otc_m_004_Rr_5,display/note in etat|Oxygen_therapy#5
+node,survey,etat|otc.m.001#5,otc_m_001_Rr_5,display/note in etat|Oxygen_therapy#5
+node,structural,9Y02UodVY_juYm6xvIGh-0#5,id_9Y02UodVY_juYm6xvIGh_0_Rr_5,rhombus/None in etat|Oxygen_therapy#5
+node,structural,9Y02UodVY_juYm6xvIGh-2#5,id_9Y02UodVY_juYm6xvIGh_2_Rr_5,rhombus/None in etat|Oxygen_therapy#5
+node,structural,9Y02UodVY_juYm6xvIGh-1#5,id_9Y02UodVY_juYm6xvIGh_1_Rr_5,rhombus/None in etat|Oxygen_therapy#5
+node,survey,next_l_Ad9QRa6tk2qp2xpu-W-5#5,next_l_Ad9QRa6tk2qp2xpu_W_5_Rr_5,activity_end/None in etat|Oxygen_therapy#5
+node,survey,etat|io.m.001#3,io_m_001_Rr_3,display/note in etat|IO_access#3
+node,survey,etat|io.m.002#3,io_m_002_Rr_3,display/note in etat|IO_access#3
+node,survey,XhjtEGLCQlOpbnEGBs-x-1#3,XhjtEGLCQlOpbnEGBs_x_1_Rr_3,display/hint-message in etat|IO_access#3
+node,survey,next_EcdU5G_Nh-t7KSoZ_qZh-9#3,next_EcdU5G_Nh_t7KSoZ_qZh_9_Rr_3,activity_end/None in etat|IO_access#3
+node,survey,etat|fluids.hypovolemic.shock.nSAM.002#2,fluids_hypovolemic_shock_nSAM_002_Rr_2,display/note in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,etat|fluids.hypovolemic.shock.nSAM.001#2,fluids_hypovolemic_shock_nSAM_001_Rr_2,display/note in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,mt9iiMVX012sb1n10O5X-1#2,mt9iiMVX012sb1n10O5X_1_Rr_2,display/hint-message in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,mt9iiMVX012sb1n10O5X-18#2,mt9iiMVX012sb1n10O5X_18_Rr_2,display/hint-message in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,etat|ringer_lactate.duration#2,ringer_lactate_duration_Rr_2,logic/calculate in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,etat|ringer_lactate.rate#2,ringer_lactate_rate_Rr_2,logic/calculate in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,structural,mt9iiMVX012sb1n10O5X-6#2,mt9iiMVX012sb1n10O5X_6_Rr_2,rhombus/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,next_UR65ohdgzp9ZUovW7e75-4#2,next_UR65ohdgzp9ZUovW7e75_4_Rr_2,activity_end/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,etat|ringer_lactate_drops#2,ringer_lactate_drops_Rr_2,activity/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,etat|fluids.shock.sam.oral.m.001#2,fluids_shock_sam_oral_m_001_Rr_2,display/note in etat|SAM_Fluids_shock_severe_dehydration_oral#2
+node,survey,resomal_vol#2,resomal_vol_Rr_2,logic/calculate in etat|SAM_Fluids_shock_severe_dehydration_oral#2
+node,survey,resomal_ml#2,resomal_ml_Rr_2,logic/calculate in etat|SAM_Fluids_shock_severe_dehydration_oral#2
+node,survey,next_DC8sKjGk0yb62A2Hteo0-7#2,next_DC8sKjGk0yb62A2Hteo0_7_Rr_2,activity_end/None in etat|SAM_Fluids_shock_severe_dehydration_oral#2
+node,survey,etat|mf.m.001#2,mf_m_001_Rr_2,display/note in etat|Maintenance_fluids#2
+node,survey,etat|mf.m.002#2,mf_m_002_Rr_2,display/note in etat|Maintenance_fluids#2
+node,survey,next_gTa1CWiY_pQ8L8ydMJbn-5#2,next_gTa1CWiY_pQ8L8ydMJbn_5_Rr_2,activity_end/None in etat|Maintenance_fluids#2
+node,survey,etat|mf.m.001#6,mf_m_001_Rr_6,display/note in etat|Maintenance_fluids#6
+node,survey,etat|mf.m.002#6,mf_m_002_Rr_6,display/note in etat|Maintenance_fluids#6
+node,survey,etat|ringer_lactate.rate#6,ringer_lactate_rate_Rr_6,logic/calculate in etat|Maintenance_fluids#6
+node,survey,etat|ringer_lactate.duration#6,ringer_lactate_duration_Rr_6,logic/calculate in etat|Maintenance_fluids#6
+node,survey,next_gTa1CWiY_pQ8L8ydMJbn-5#6,next_gTa1CWiY_pQ8L8ydMJbn_5_Rr_6,activity_end/None in etat|Maintenance_fluids#6
+node,survey,etat|ringer_lactate_drops#6,ringer_lactate_drops_Rr_6,activity/None in etat|Maintenance_fluids#6
+node,survey,etat|coma.m.003#2,coma_m_003_Rr_2,display/note in etat|Hypoglycaemia_treatment_IV_IO#2
+node,survey,glucose_ml#2,glucose_ml_Rr_2,logic/calculate in etat|Hypoglycaemia_treatment_IV_IO#2
+node,survey,next_Ix6_ucK3NHUbeiRwyAQf-1#2,next_Ix6_ucK3NHUbeiRwyAQf_1_Rr_2,activity_end/None in etat|Hypoglycaemia_treatment_IV_IO#2
+node,survey,etat|io.m.001#2,io_m_001_Rr_2,display/note in etat|IO_access#2
+node,survey,etat|io.m.002#2,io_m_002_Rr_2,display/note in etat|IO_access#2
+node,survey,XhjtEGLCQlOpbnEGBs-x-1#2,XhjtEGLCQlOpbnEGBs_x_1_Rr_2,display/hint-message in etat|IO_access#2
+node,survey,next_EcdU5G_Nh-t7KSoZ_qZh-9#2,next_EcdU5G_Nh_t7KSoZ_qZh_9_Rr_2,activity_end/None in etat|IO_access#2
+node,survey,etat|mf.m.001#3,mf_m_001_Rr_3,display/note in etat|Maintenance_fluids#3
+node,survey,etat|mf.m.002#3,mf_m_002_Rr_3,display/note in etat|Maintenance_fluids#3
+node,survey,etat|ringer_lactate.rate#3,ringer_lactate_rate_Rr_3,logic/calculate in etat|Maintenance_fluids#3
+node,survey,etat|ringer_lactate.duration#3,ringer_lactate_duration_Rr_3,logic/calculate in etat|Maintenance_fluids#3
+node,survey,next_gTa1CWiY_pQ8L8ydMJbn-5#3,next_gTa1CWiY_pQ8L8ydMJbn_5_Rr_3,activity_end/None in etat|Maintenance_fluids#3
+node,survey,etat|ringer_lactate_drops#3,ringer_lactate_drops_Rr_3,activity/None in etat|Maintenance_fluids#3
+node,survey,etat|coma.m.003#3,coma_m_003_Rr_3,display/note in etat|Hypoglycaemia_treatment_IV_IO#3
+node,survey,glucose_ml#3,glucose_ml_Rr_3,logic/calculate in etat|Hypoglycaemia_treatment_IV_IO#3
+node,survey,next_Ix6_ucK3NHUbeiRwyAQf-1#3,next_Ix6_ucK3NHUbeiRwyAQf_1_Rr_3,activity_end/None in etat|Hypoglycaemia_treatment_IV_IO#3
+node,survey,etat|add.bolus.septic.shock.nSAM.m.001#2,add_bolus_septic_shock_nSAM_m_001_Rr_2,display/note in etat|Additional_fluid_bolus_septic_shock_non_SAM#2
+node,survey,hskFaJrztHERxfNX89fB-2#2,hskFaJrztHERxfNX89fB_2_Rr_2,display/hint-message in etat|Additional_fluid_bolus_septic_shock_non_SAM#2
+node,survey,next_wv5qQV5A_B-i95RZg4MM-1#2,next_wv5qQV5A_B_i95RZg4MM_1_Rr_2,activity_end/None in etat|Additional_fluid_bolus_septic_shock_non_SAM#2
+node,survey,etat|add.bolus.septic.shock.nSAM.m.001#3,add_bolus_septic_shock_nSAM_m_001_Rr_3,display/note in etat|Additional_fluid_bolus_septic_shock_non_SAM#3
+node,survey,hskFaJrztHERxfNX89fB-2#3,hskFaJrztHERxfNX89fB_2_Rr_3,display/hint-message in etat|Additional_fluid_bolus_septic_shock_non_SAM#3
+node,survey,next_wv5qQV5A_B-i95RZg4MM-1#3,next_wv5qQV5A_B_i95RZg4MM_1_Rr_3,activity_end/None in etat|Additional_fluid_bolus_septic_shock_non_SAM#3
+node,survey,etat|coma.m.003#4,coma_m_003_Rr_4,display/note in etat|Hypoglycaemia_treatment_IV_IO#4
+node,survey,glucose_ml#4,glucose_ml_Rr_4,logic/calculate in etat|Hypoglycaemia_treatment_IV_IO#4
+node,survey,next_Ix6_ucK3NHUbeiRwyAQf-1#4,next_Ix6_ucK3NHUbeiRwyAQf_1_Rr_4,activity_end/None in etat|Hypoglycaemia_treatment_IV_IO#4
+node,survey,etat|coma.m.003#5,coma_m_003_Rr_5,display/note in etat|Hypoglycaemia_treatment_IV_IO#5
+node,survey,glucose_ml#5,glucose_ml_Rr_5,logic/calculate in etat|Hypoglycaemia_treatment_IV_IO#5
+node,survey,next_Ix6_ucK3NHUbeiRwyAQf-1#5,next_Ix6_ucK3NHUbeiRwyAQf_1_Rr_5,activity_end/None in etat|Hypoglycaemia_treatment_IV_IO#5
+node,survey,etat|io.m.001#4,io_m_001_Rr_4,display/note in etat|IO_access#4
+node,survey,etat|io.m.002#4,io_m_002_Rr_4,display/note in etat|IO_access#4
+node,survey,XhjtEGLCQlOpbnEGBs-x-1#4,XhjtEGLCQlOpbnEGBs_x_1_Rr_4,display/hint-message in etat|IO_access#4
+node,survey,next_EcdU5G_Nh-t7KSoZ_qZh-9#4,next_EcdU5G_Nh_t7KSoZ_qZh_9_Rr_4,activity_end/None in etat|IO_access#4
+node,survey,etat|otc.m.005#2,otc_m_005_Rr_2,display/note in etat|Oxygen_therapy#2
+node,survey,etat|otc.m.003#2,otc_m_003_Rr_2,display/note in etat|Oxygen_therapy#2
+node,survey,etat|otc.m.002#2,otc_m_002_Rr_2,display/note in etat|Oxygen_therapy#2
+node,survey,etat|otc.m.004#2,otc_m_004_Rr_2,display/note in etat|Oxygen_therapy#2
+node,survey,etat|otc.m.001#2,otc_m_001_Rr_2,display/note in etat|Oxygen_therapy#2
+node,structural,9Y02UodVY_juYm6xvIGh-0#2,id_9Y02UodVY_juYm6xvIGh_0_Rr_2,rhombus/None in etat|Oxygen_therapy#2
+node,structural,9Y02UodVY_juYm6xvIGh-2#2,id_9Y02UodVY_juYm6xvIGh_2_Rr_2,rhombus/None in etat|Oxygen_therapy#2
+node,structural,9Y02UodVY_juYm6xvIGh-1#2,id_9Y02UodVY_juYm6xvIGh_1_Rr_2,rhombus/None in etat|Oxygen_therapy#2
+node,survey,next_l_Ad9QRa6tk2qp2xpu-W-5#2,next_l_Ad9QRa6tk2qp2xpu_W_5_Rr_2,activity_end/None in etat|Oxygen_therapy#2
+node,survey,etat|otc.m.005#3,otc_m_005_Rr_3,display/note in etat|Oxygen_therapy#3
+node,survey,etat|otc.m.003#3,otc_m_003_Rr_3,display/note in etat|Oxygen_therapy#3
+node,survey,etat|otc.m.002#3,otc_m_002_Rr_3,display/note in etat|Oxygen_therapy#3
+node,survey,etat|otc.m.004#3,otc_m_004_Rr_3,display/note in etat|Oxygen_therapy#3
+node,survey,etat|otc.m.001#3,otc_m_001_Rr_3,display/note in etat|Oxygen_therapy#3
+node,structural,9Y02UodVY_juYm6xvIGh-0#3,id_9Y02UodVY_juYm6xvIGh_0_Rr_3,rhombus/None in etat|Oxygen_therapy#3
+node,structural,9Y02UodVY_juYm6xvIGh-2#3,id_9Y02UodVY_juYm6xvIGh_2_Rr_3,rhombus/None in etat|Oxygen_therapy#3
+node,structural,9Y02UodVY_juYm6xvIGh-1#3,id_9Y02UodVY_juYm6xvIGh_1_Rr_3,rhombus/None in etat|Oxygen_therapy#3
+node,survey,next_l_Ad9QRa6tk2qp2xpu-W-5#3,next_l_Ad9QRa6tk2qp2xpu_W_5_Rr_3,activity_end/None in etat|Oxygen_therapy#3
+node,survey,etat|io.m.001#5,io_m_001_Rr_5,display/note in etat|IO_access#5
+node,survey,etat|io.m.002#5,io_m_002_Rr_5,display/note in etat|IO_access#5
+node,survey,XhjtEGLCQlOpbnEGBs-x-1#5,XhjtEGLCQlOpbnEGBs_x_1_Rr_5,display/hint-message in etat|IO_access#5
+node,survey,next_EcdU5G_Nh-t7KSoZ_qZh-9#5,next_EcdU5G_Nh_t7KSoZ_qZh_9_Rr_5,activity_end/None in etat|IO_access#5
+node,survey,etat|io.m.001#6,io_m_001_Rr_6,display/note in etat|IO_access#6
+node,survey,etat|io.m.002#6,io_m_002_Rr_6,display/note in etat|IO_access#6
+node,survey,XhjtEGLCQlOpbnEGBs-x-1#6,XhjtEGLCQlOpbnEGBs_x_1_Rr_6,display/hint-message in etat|IO_access#6
+node,survey,next_EcdU5G_Nh-t7KSoZ_qZh-9#6,next_EcdU5G_Nh_t7KSoZ_qZh_9_Rr_6,activity_end/None in etat|IO_access#6
+node,survey,etat|fluids.hypovolemic.shock.nSAM.002#3,fluids_hypovolemic_shock_nSAM_002_Rr_3,display/note in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#3
+node,survey,etat|fluids.hypovolemic.shock.nSAM.001#3,fluids_hypovolemic_shock_nSAM_001_Rr_3,display/note in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#3
+node,survey,mt9iiMVX012sb1n10O5X-1#3,mt9iiMVX012sb1n10O5X_1_Rr_3,display/hint-message in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#3
+node,survey,mt9iiMVX012sb1n10O5X-18#3,mt9iiMVX012sb1n10O5X_18_Rr_3,display/hint-message in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#3
+node,structural,mt9iiMVX012sb1n10O5X-6#3,mt9iiMVX012sb1n10O5X_6_Rr_3,rhombus/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#3
+node,survey,next_UR65ohdgzp9ZUovW7e75-4#3,next_UR65ohdgzp9ZUovW7e75_4_Rr_3,activity_end/None in etat|Fluids_hypovolaemic_shock_severe_dehydration_non_SAM#3
+node,survey,etat|hypovolemic.shock.nSAM.2nd.001#2,hypovolemic_shock_nSAM_2nd_001_Rr_2,display/note in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,etat|hypovolemic.shock.nSAM.2nd.002#2,hypovolemic_shock_nSAM_2nd_002_Rr_2,display/note in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,_ECpDd0jFQHJXzNwm2Ex-1#2,ECpDd0jFQHJXzNwm2Ex_1_Rr_2,display/hint-message in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,_ECpDd0jFQHJXzNwm2Ex-22#2,ECpDd0jFQHJXzNwm2Ex_22_Rr_2,display/hint-message in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,structural,_ECpDd0jFQHJXzNwm2Ex-5#2,ECpDd0jFQHJXzNwm2Ex_5_Rr_2,rhombus/None in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,next_y8DVctGZXMutVNDvGtKR-3#2,next_y8DVctGZXMutVNDvGtKR_3_Rr_2,activity_end/None in etat|Plan_C_part_2_hypovolaemic_shock_severe_dehydration_non_SAM#2
+node,survey,etat|mf.m.001#5,mf_m_001_Rr_5,display/note in etat|Maintenance_fluids#5
+node,survey,etat|mf.m.002#5,mf_m_002_Rr_5,display/note in etat|Maintenance_fluids#5
+node,survey,etat|ringer_lactate.rate#5,ringer_lactate_rate_Rr_5,logic/calculate in etat|Maintenance_fluids#5
+node,survey,etat|ringer_lactate.duration#5,ringer_lactate_duration_Rr_5,logic/calculate in etat|Maintenance_fluids#5
+node,survey,next_gTa1CWiY_pQ8L8ydMJbn-5#5,next_gTa1CWiY_pQ8L8ydMJbn_5_Rr_5,activity_end/None in etat|Maintenance_fluids#5
+node,survey,etat|ringer_lactate_drops#5,ringer_lactate_drops_Rr_5,activity/None in etat|Maintenance_fluids#5
+node,survey,etat|fluids.shock.sam.oral.m.001#3,fluids_shock_sam_oral_m_001_Rr_3,display/note in etat|SAM_Fluids_shock_severe_dehydration_oral#3
+node,survey,resomal_vol#3,resomal_vol_Rr_3,logic/calculate in etat|SAM_Fluids_shock_severe_dehydration_oral#3
+node,survey,resomal_ml#3,resomal_ml_Rr_3,logic/calculate in etat|SAM_Fluids_shock_severe_dehydration_oral#3
+node,survey,next_DC8sKjGk0yb62A2Hteo0-7#3,next_DC8sKjGk0yb62A2Hteo0_7_Rr_3,activity_end/None in etat|SAM_Fluids_shock_severe_dehydration_oral#3
+node,survey,etat|coma.m.003#6,coma_m_003_Rr_6,display/note in etat|Hypoglycaemia_treatment_IV_IO#6
+node,survey,glucose_ml#6,glucose_ml_Rr_6,logic/calculate in etat|Hypoglycaemia_treatment_IV_IO#6
+node,survey,next_Ix6_ucK3NHUbeiRwyAQf-1#6,next_Ix6_ucK3NHUbeiRwyAQf_1_Rr_6,activity_end/None in etat|Hypoglycaemia_treatment_IV_IO#6
+node,survey,etat|fluids.shock.sam.oral.impr.m.001#2,fluids_shock_sam_oral_impr_m_001_Rr_2,display/note in etat|SAM_shock_severe_dehydration_improvement_oral#2
+node,survey,next_u8dfIVqSI9izOg34_Vjg-6#2,next_u8dfIVqSI9izOg34_Vjg_6_Rr_2,activity_end/None in etat|SAM_shock_severe_dehydration_improvement_oral#2
+node,survey,etat|mf.m.001#4,mf_m_001_Rr_4,display/note in etat|Maintenance_fluids#4
+node,survey,etat|mf.m.002#4,mf_m_002_Rr_4,display/note in etat|Maintenance_fluids#4
+node,survey,etat|ringer_lactate.rate#4,ringer_lactate_rate_Rr_4,logic/calculate in etat|Maintenance_fluids#4
+node,survey,etat|ringer_lactate.duration#4,ringer_lactate_duration_Rr_4,logic/calculate in etat|Maintenance_fluids#4
+node,survey,next_gTa1CWiY_pQ8L8ydMJbn-5#4,next_gTa1CWiY_pQ8L8ydMJbn_5_Rr_4,activity_end/None in etat|Maintenance_fluids#4
+node,survey,etat|ringer_lactate_drops#4,ringer_lactate_drops_Rr_4,activity/None in etat|Maintenance_fluids#4
+node,survey,etat|refeed.f75.m.002#2,refeed_f75_m_002_Rr_2,display/note in etat|Refeeding_with_F75#2
+node,survey,etat|refeed.f75.m.001#2,refeed_f75_m_001_Rr_2,display/note in etat|Refeeding_with_F75#2
+node,survey,etat|refeed.f75.m.003#2,refeed_f75_m_003_Rr_2,display/note in etat|Refeeding_with_F75#2
+node,survey,f75_130ml#2,f75_130ml_Rr_2,logic/calculate in etat|Refeeding_with_F75#2
+node,survey,f75_100ml#2,f75_100ml_Rr_2,logic/calculate in etat|Refeeding_with_F75#2
+node,survey,f75_130ml_total#2,f75_130ml_total_Rr_2,logic/calculate in etat|Refeeding_with_F75#2
+node,survey,f75_100ml_total#2,f75_100ml_total_Rr_2,logic/calculate in etat|Refeeding_with_F75#2
+node,structural,oyeuUklXKlvvauoWVtLk-27#2,oyeuUklXKlvvauoWVtLk_27_Rr_2,rhombus/None in etat|Refeeding_with_F75#2
+node,survey,next_oyeuUklXKlvvauoWVtLk-2#2,next_oyeuUklXKlvvauoWVtLk_2_Rr_2,activity_end/None in etat|Refeeding_with_F75#2
+node,survey,etat|drops.m.001#2,drops_m_001_Rr_2,display/note in etat|ringer_lactate_drops#2
+node,survey,xurqKUV2h13s5Re6Omen-9#2,xurqKUV2h13s5Re6Omen_9_Rr_2,display/hint-message in etat|ringer_lactate_drops#2
+node,survey,etat|drops.001#2,drops_001_Rr_2,input/select_one in etat|ringer_lactate_drops#2
+node,survey,etat|drops.gcd_fl#2,drops_gcd_fl_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.hvol#2,drops_hvol_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.type_cat#2,drops_type_cat_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.period_h_fl#2,drops_period_h_fl_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.vol#2,drops_vol_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.rounded_fl#2,drops_rounded_fl_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.period_var#2,drops_period_var_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.drops_fl#2,drops_drops_fl_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.period_fl#2,drops_period_fl_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.scaled_fl#2,drops_scaled_fl_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.type_val#2,drops_type_val_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,etat|drops.raw_fl#2,drops_raw_fl_Rr_2,logic/calculate in etat|ringer_lactate_drops#2
+node,survey,next_xurqKUV2h13s5Re6Omen-3#2,next_xurqKUV2h13s5Re6Omen_3_Rr_2,activity_end/None in etat|ringer_lactate_drops#2
+node,survey,etat|drops.m.001#6,drops_m_001_Rr_6,display/note in etat|ringer_lactate_drops#6
+node,survey,xurqKUV2h13s5Re6Omen-9#6,xurqKUV2h13s5Re6Omen_9_Rr_6,display/hint-message in etat|ringer_lactate_drops#6
+node,survey,etat|drops.001#6,drops_001_Rr_6,input/select_one in etat|ringer_lactate_drops#6
+node,survey,etat|drops.gcd_fl#6,drops_gcd_fl_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.hvol#6,drops_hvol_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.type_cat#6,drops_type_cat_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.period_h_fl#6,drops_period_h_fl_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.vol#6,drops_vol_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.rounded_fl#6,drops_rounded_fl_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.period_var#6,drops_period_var_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.drops_fl#6,drops_drops_fl_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.period_fl#6,drops_period_fl_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.scaled_fl#6,drops_scaled_fl_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.type_val#6,drops_type_val_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,etat|drops.raw_fl#6,drops_raw_fl_Rr_6,logic/calculate in etat|ringer_lactate_drops#6
+node,survey,next_xurqKUV2h13s5Re6Omen-3#6,next_xurqKUV2h13s5Re6Omen_3_Rr_6,activity_end/None in etat|ringer_lactate_drops#6
+node,survey,etat|drops.m.001#3,drops_m_001_Rr_3,display/note in etat|ringer_lactate_drops#3
+node,survey,xurqKUV2h13s5Re6Omen-9#3,xurqKUV2h13s5Re6Omen_9_Rr_3,display/hint-message in etat|ringer_lactate_drops#3
+node,survey,etat|drops.001#3,drops_001_Rr_3,input/select_one in etat|ringer_lactate_drops#3
+node,survey,etat|drops.gcd_fl#3,drops_gcd_fl_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.hvol#3,drops_hvol_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.type_cat#3,drops_type_cat_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.period_h_fl#3,drops_period_h_fl_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.vol#3,drops_vol_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.rounded_fl#3,drops_rounded_fl_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.period_var#3,drops_period_var_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.drops_fl#3,drops_drops_fl_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.period_fl#3,drops_period_fl_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.scaled_fl#3,drops_scaled_fl_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.type_val#3,drops_type_val_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,etat|drops.raw_fl#3,drops_raw_fl_Rr_3,logic/calculate in etat|ringer_lactate_drops#3
+node,survey,next_xurqKUV2h13s5Re6Omen-3#3,next_xurqKUV2h13s5Re6Omen_3_Rr_3,activity_end/None in etat|ringer_lactate_drops#3
+node,survey,etat|drops.m.001#5,drops_m_001_Rr_5,display/note in etat|ringer_lactate_drops#5
+node,survey,xurqKUV2h13s5Re6Omen-9#5,xurqKUV2h13s5Re6Omen_9_Rr_5,display/hint-message in etat|ringer_lactate_drops#5
+node,survey,etat|drops.001#5,drops_001_Rr_5,input/select_one in etat|ringer_lactate_drops#5
+node,survey,etat|drops.gcd_fl#5,drops_gcd_fl_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.hvol#5,drops_hvol_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.type_cat#5,drops_type_cat_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.period_h_fl#5,drops_period_h_fl_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.vol#5,drops_vol_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.rounded_fl#5,drops_rounded_fl_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.period_var#5,drops_period_var_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.drops_fl#5,drops_drops_fl_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.period_fl#5,drops_period_fl_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.scaled_fl#5,drops_scaled_fl_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.type_val#5,drops_type_val_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,etat|drops.raw_fl#5,drops_raw_fl_Rr_5,logic/calculate in etat|ringer_lactate_drops#5
+node,survey,next_xurqKUV2h13s5Re6Omen-3#5,next_xurqKUV2h13s5Re6Omen_3_Rr_5,activity_end/None in etat|ringer_lactate_drops#5
+node,survey,etat|drops.m.001#4,drops_m_001_Rr_4,display/note in etat|ringer_lactate_drops#4
+node,survey,xurqKUV2h13s5Re6Omen-9#4,xurqKUV2h13s5Re6Omen_9_Rr_4,display/hint-message in etat|ringer_lactate_drops#4
+node,survey,etat|drops.001#4,drops_001_Rr_4,input/select_one in etat|ringer_lactate_drops#4
+node,survey,etat|drops.gcd_fl#4,drops_gcd_fl_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.hvol#4,drops_hvol_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.type_cat#4,drops_type_cat_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.period_h_fl#4,drops_period_h_fl_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.vol#4,drops_vol_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.rounded_fl#4,drops_rounded_fl_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.period_var#4,drops_period_var_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.drops_fl#4,drops_drops_fl_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.period_fl#4,drops_period_fl_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.scaled_fl#4,drops_scaled_fl_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.type_val#4,drops_type_val_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,etat|drops.raw_fl#4,drops_raw_fl_Rr_4,logic/calculate in etat|ringer_lactate_drops#4
+node,survey,next_xurqKUV2h13s5Re6Omen-3#4,next_xurqKUV2h13s5Re6Omen_3_Rr_4,activity_end/None in etat|ringer_lactate_drops#4
+concept,structural,__root__,root,Overall order
+concept,choices,1,id_1,Yes
+concept,choices,-1,id_1,No
+concept,survey,notrauma,notrauma,"<span style=""text-align: center;"">Use <b>digital ETAT</b> <b>only for medical cases, not for trauma cases</b> - in such "
+concept,survey,select_sXwoYoZlbffDs_xxgCUi-1,select_sXwoYoZlbffDs_xxgCUi_1,Which algorithm do you need ?
+concept,choices,triage,triage,Triage: Emergency signs
+concept,choices,assessment_and_tt,assessment_and_tt,Emergency  assessment and treatement
+concept,choices,priority,priority,Triage: Priority signs
+concept,survey,r.001,r_001,Age Category
+concept,choices,r.001.1,r_001_1,Young infant (< 2 months)
+concept,choices,r.001.2,r_001_2,Infant (>= 2 month -11 month)
+concept,choices,r.001.3,r_001_3,Child (>= 1 year - 15 years)
+concept,survey,r.002,r_002,Sex of child
+concept,choices,female,female,Female
+concept,choices,male,male,Male
+concept,survey,r.005,r_005,Age in years
+concept,survey,r.006,r_006,Weigh the child and put in the current weight (kg)
+concept,survey,r.003,r_003,Age in weeks
+concept,survey,r.004,r_004,Age in months
+concept,survey,r.011,r_011,Usable weight
+concept,survey,r.009,r_009,Age in Days
+concept,survey,r.008,r_008,weight for age
+concept,survey,u12,u12,Under 12m
+concept,survey,r.013,r_013,Age in Months
+concept,survey,r.010,r_010,"Not&nbsp;stable enough, Weight cannot be measured"
+concept,survey,a.m.001,a_m_001,<div><b>Call for help!&nbsp;</b></div>
+concept,survey,a.m.002,a_m_002,"<div><div><ul><li><b>Give 5 back blows</b>&nbsp;(see image).</li><li>If obstruction persists,&nbsp;<span style=""backgrou"
+concept,survey,a.m.003,a_m_003,"<ul><li><b>Give 5 back blows </b>(see image).</li><li>If the obstruction persists, perform&nbsp;<span style=""background-"
+concept,survey,V-8LZZuNZo2nutI3nf1T-5,V_8LZZuNZo2nutI3nf1T_5,"<div><span style=""color: light-dark(rgb(0, 0, 0), rgb(237, 237, 237)); background-color: transparent;"">Is there stridor?"
+concept,survey,a.008,a_008,"Are there signs of choking, foreign body aspiration?"
+concept,survey,a.013,a_013,Is the airway obstructed?
+concept,attached,OpJhMDm4_FG0fU0ySFQY-34,OpJhMDm4_FG0fU0ySFQY_34,"<div><span style=""""><b>[How to clear an obstructed airway in a young infant:]</b></span></div><ul><li><span style="""">Lay"
+concept,attached,OpJhMDm4_FG0fU0ySFQY-11,OpJhMDm4_FG0fU0ySFQY_11,
+concept,attached,OpJhMDm4_FG0fU0ySFQY-16,OpJhMDm4_FG0fU0ySFQY_16,
+concept,attached,OpJhMDm4_FG0fU0ySFQY-35,OpJhMDm4_FG0fU0ySFQY_35,"<div><b>[How to clear an obstructed airway in a child:]</b></div><div><b><br></b></div><div style=""""><b>Heimlich manoeuv"
+concept,attached,8_4_mTCbHbMJ2Tvi3aix-0,id_8_4_mTCbHbMJ2Tvi3aix_0,"<div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><br></span></div>"
+concept,survey,a.013.1,a_013_1,"<ul><li><font style=""color: rgb(0, 0, 0);"">Check mouth for obstruction (vomit, blood, secretions, visible foreign object"
+concept,survey,a.m.010,a_m_010,"<b style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Call for help!</b><br><sp"
+concept,survey,a.001.br,a_001_br,"
+Is the child breathing? LOOK LISTEN FEEL
+"
+concept,choices,true,true,Yes
+concept,choices,false,false,No or gasping
+concept,survey,a.q.001,a_q_001,Signs of respiratory distress?
+concept,choices,a.002,a_002,Very fast breathing
+concept,choices,a.003,a_003,Severe lower chest wall indrawing
+concept,choices,a.004,a_004,Use of auxiliary muscles
+concept,choices,a.007,a_007,"Central cyanosis (bluish tongue, gums)"
+concept,choices,a.005,a_005,Head nodding
+concept,choices,a.006,a_006,"Inability to drink or breastfeed because of
+respiratory problems"
+concept,choices,opt_none,opt_none,None of the above
+concept,attached,iCRJ1mUG9z_89VGcF7D5-26,iCRJ1mUG9z_89VGcF7D5_26,"<b>[How to check if the child is breathing:]</b><div><ul><li><b>Look: </b>if active, talking, or crying, the child is ob"
+concept,attached,r4OjHJO6cpwhTV7-YlR_-0,r4OjHJO6cpwhTV7_YlR_0,"<b>[Normal respiratory rate:]</b><div><b>Respiratory rate:&nbsp;</b><br><div><p class=""MsoNormal""></p><ul><li><span lang"
+concept,survey,tt.a.ntrauma.m.005,tt_a_ntrauma_m_005,"<span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(237, 237, 237));"">If not yet done:&nbsp;"
+concept,survey,tt.a.ntrauma.m.006,tt_a_ntrauma_m_006,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,tt.a.ntrauma.m.003,tt_a_ntrauma_m_003,Lift chin with the <b>nose pointing up.</b>
+concept,survey,tt.a.ntrauma.m.002,tt_a_ntrauma_m_002,Lift chin&nbsp;with the <b>chin pointing up.</b>
+concept,survey,tt.a.ntrauma.m.004,tt_a_ntrauma_m_004,"<font style=""color: rgb(0, 0, 0);"">Open the airway with jaw thrust manoeuvre</font>"
+concept,survey,tt.a.ntrauma.m.001,tt_a_ntrauma_m_001,<div>Position the child to open the airway.</div>
+concept,survey,tt.a.ntrauma.001,tt_a_ntrauma_001,"<font style=""color: rgb(0, 0, 0);"">Suspected spinal injury?</font>"
+concept,attached,JPrgwRUZLmQXGvffg8N5-8,JPrgwRUZLmQXGvffg8N5_8,
+concept,attached,JPrgwRUZLmQXGvffg8N5-15,JPrgwRUZLmQXGvffg8N5_15,"<div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><b>[Log roll:]</b"
+concept,attached,JPrgwRUZLmQXGvffg8N5-17,JPrgwRUZLmQXGvffg8N5_17,"<b>[Jaw trust manoeuvre:]</b><div><div>Place two or three fingers under the angle of the</div><div>jaw on both sides, an"
+concept,attached,JPrgwRUZLmQXGvffg8N5-13,JPrgwRUZLmQXGvffg8N5_13,
+concept,attached,aS2fwzB5ybVKytE5rXoU-5,aS2fwzB5ybVKytE5rXoU_5,
+concept,attached,aS2fwzB5ybVKytE5rXoU-7,aS2fwzB5ybVKytE5rXoU_7,
+concept,attached,JPrgwRUZLmQXGvffg8N5-3,JPrgwRUZLmQXGvffg8N5_3,
+concept,attached,JPrgwRUZLmQXGvffg8N5-10,JPrgwRUZLmQXGvffg8N5_10,"<div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><b>[If child is r"
+concept,survey,vt.m.001,vt_m_001,"<ul><li><span style=""forced-color-adjust: none; text-align: center;"">Check equipment before use.</span></li><li><span st"
+concept,survey,vt.m.003,vt_m_003,"<font style=""color: rgb(0, 0, 0);""><b>Check and resolve if necessary:</b></font><div><ul><li><font style=""color: rgb(0, "
+concept,survey,vt.m.002,vt_m_002,"<div style=""forced-color-adjust: none;""><b style=""color: rgb(0, 0, 0);"">Start ventilation with mask and bag <font style="
+concept,survey,vt.m.006,vt_m_006,"<span style=""color: rgb(0, 0, 0);"">If not breathing regularly, continue ventilation during urgent referral!</span>"
+concept,survey,vt.001,vt_001,Is the child breathing regularly now?
+concept,attached,dL14rJZ763kOirECp_Jc-1,dL14rJZ763kOirECp_Jc_1,
+concept,attached,-N6H5HuwGBlRZpru5N18-1,N6H5HuwGBlRZpru5N18_1,
+concept,survey,org.m.001,org_m_001,"<ul><li><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><span style=""background-color: rgb(255, 255, "
+concept,survey,org.m.003,org_m_003,"<div><ul><li><span style=""background-color: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); color: light-dark(rgb(0, 0,"
+concept,survey,org.m.002,org_m_002,<ul><li>Position the child to open the airway.&nbsp;</li></ul>
+concept,survey,QmffNBDnAdCuhrHWyY2J-1,QmffNBDnAdCuhrHWyY2J_1,<b>[Measurement of correct sized guedel:]</b><div>Measure from the center of the teeth (incisors) to the angle of the ja
+concept,attached,wpc0WoeZMdXIJ5NPcle_-1,wpc0WoeZMdXIJ5NPcle_1,
+concept,attached,eeJzdQOSIHIF-gTPaqiE-1,eeJzdQOSIHIF_gTPaqiE_1,
+concept,survey,otc.m.005,otc_m_005,<b>Monitor clinical condition of the child and&nbsp;oxygen flow rate regularly!&nbsp;</b><div><ul><li>Look for signs of 
+concept,survey,otc.m.003,otc_m_003,"<ul><li><span style=""color: rgb(0, 0, 0);""><font style=""color: rgb(0, 0, 0);""><b>Start with a flow rate of </b><b style="
+concept,survey,otc.m.002,otc_m_002,"<ul><li><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><b>Start with a flow of 0.5 - 1 L/min&nbsp; &"
+concept,survey,otc.m.004,otc_m_004,"<ul><li><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 144, 144));""><b>Start with a flow rate of 2 - 4 L/min&nbsp"
+concept,survey,otc.m.001,otc_m_001,"<div><b style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Give oxygen, choose:"
+concept,attached,EHkMSL3194pSg3L-Fu3Q-1,EHkMSL3194pSg3L_Fu3Q_1,"<b>[Normal respiratory rate:]</b><div><b>Respiratory rate:&nbsp;</b><br><div><p class=""MsoNormal""></p><ul><li><span lang"
+concept,attached,l_Ad9QRa6tk2qp2xpu-W-8,l_Ad9QRa6tk2qp2xpu_W_8,
+concept,survey,c.m.001,c_m_001,"<b><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Child is in </span>"
+concept,survey,c.m.014,c_m_014,"<div><b>Assume the child&nbsp;<span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, "
+concept,survey,c.m.013,c_m_013,"<span style=""color: rgb(0, 0, 0);"">Continue with maintenaince fluids, any necessary&nbsp;<font>pre-referral treatment (l"
+concept,survey,c.m.015,c_m_015,"<div style=""""><span style=""font-family: 'Segoe UI';"">After giving Ringers lactate with glucose 5 %&nbsp;<b>(again),&nbsp"
+concept,survey,circulation.004.sam,circulation_004_sam,"Establish IV access and draw emergency blood 
+such as blood glucose, Hb, malaria RDT"
+concept,choices,circulation.004.sam.1,circulation_004_sam_1,IV access not possible
+concept,survey,circulation.004,circulation_004,"Establish IV access and draw emergency blood 
+such as blood glucose, Hb, malaria RDT"
+concept,choices,circulation.004.1,circulation_004_1,IV access not possible
+concept,survey,c.009,c_009,"Check blood glucose if possible (draw emergency 
+blood if possible such as  Hb and malaria RDT as well) "
+concept,choices,c.009.1,c_009_1,< 3 mmol/l
+concept,choices,c.009.2,c_009_2,≥ 3 mmol/l
+concept,choices,c.009.3,c_009_3,Not able to measure
+concept,survey,c.006,c_006,What is the most likely cause of shock?
+concept,choices,c.006.1,c_006_1,Hypovolaemia (loss of fluids)
+concept,survey,c.006.2,c_006_2,Severe anaemia
+concept,choices,c.006.3,c_006_3,Severe infection (high fever)
+concept,survey,circulation.006.sam,circulation_006_sam,"Establish IV access and draw emergency blood 
+such as blood glucose, Hb, malaria RDT"
+concept,choices,circulation.006.sam.1,circulation_006_sam_1,IV access not possible
+concept,survey,c.005,c_005,Check blood glucose if possible 
+concept,choices,c.005.1,c_005_1,< 2.5 mmol/l
+concept,choices,c.005.2,c_005_2,≥ 2.5 mmol/l
+concept,choices,c.005.3,c_005_3,Not able to measure
+concept,survey,c.004,c_004,Is the child severely malnourished? Check MUAC now
+concept,choices,c.004.1,c_004_1,Severe wasting?
+concept,choices,c.004.2,c_004_2,Oedema of both feet?
+concept,choices,c.004.3,c_004_3,MUAC < 115?
+concept,survey,c.m.calc.001,c_m_calc_001,Hypovolaemic fluid treatment shock 2<sup>nd</sup> round
+concept,survey,has_odema_both_feet,has_odema_both_feet,Odema both feet
+concept,survey,c.002,c_002,"<div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Is the capillary "
+concept,survey,c.016,c_016,"Improvement?&nbsp;<span style=""text-align: center; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,c.015,c_015,"Improvement?&nbsp;<span style=""text-align: center; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,c.013,c_013,"Improvement?&nbsp;<span style=""text-align: center; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,c.007,c_007,Are you able to give blood transfusion?
+concept,survey,c.001,c_001,<div>Does the child have cold hands?</div>
+concept,survey,c.008,c_008,"Improvement?&nbsp;<span style=""text-align: center; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,c.012,c_012,"Improvement?&nbsp;<span style=""text-align: center; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,c.003,c_003,"<div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Is the </span><sp"
+concept,survey,c.014,c_014,"Improvement?&nbsp;<span style=""text-align: center; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,c.010,c_010,"<span><span id=""message-body-1777461148055"" class=""fui-ChatMessage__body rxadtj ___e9rro20 f10pi13n ftqa4ok f2hkw1w f8hk"
+concept,attached,yXlwCBD1IdM88pgWw0bN-0,yXlwCBD1IdM88pgWw0bN_0,"<b style=""color: rgb(0, 0, 0);"">[Check of capillary refill time:]</b><div><span style=""color: rgb(0, 0, 0);"">Applying pr"
+concept,attached,Q3umcLnNbQbTW39MF0sG-35,Q3umcLnNbQbTW39MF0sG_35,"<font style=""color: rgb(0, 0, 0);""><b style="""">[How to determine cause of shock:]</b></font><div><font><span style=""colo"
+concept,attached,Q3umcLnNbQbTW39MF0sG-143,Q3umcLnNbQbTW39MF0sG_143,<b>[When using a nasogastric tube:]</b><div><ul><li>Use correct size</li><li>check correct placement&nbsp;</li><li>check
+concept,attached,Q3umcLnNbQbTW39MF0sG-91,Q3umcLnNbQbTW39MF0sG_91,"<b style=""color: rgb(0, 0, 0);"">[How to assess for malnutrition:]</b><div><span style=""color: rgb(0, 0, 0);"">Signs of se"
+concept,attached,vxWfUpgU8LBXSyYvU7KJ-0,vxWfUpgU8LBXSyYvU7KJ_0,"<b>[Normal heart rate:]</b><div><div><b>Heart rate:&nbsp;</b></div><div><p class=""MsoNormal""></p><ul><li><span lang=""EN-"
+concept,survey,c.m.019,c_m_019,"<div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">If low blood gluc"
+concept,survey,c.r.005,c_r_005,Check blood glucose if possible 
+concept,choices,c.r.005.1,c_r_005_1,< 2.5 mmol/l
+concept,choices,c.r.005.2,c_r_005_2,≥ 2.5 mmol/l
+concept,choices,c.r.005.3,c_r_005_3,Not able to measure
+concept,survey,coma.m.003,coma_m_003,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,glucose_ml,glucose_ml,glucose calc
+concept,attached,LHluqKw1orOQNnJqzFpC-1,LHluqKw1orOQNnJqzFpC_1,"<div><b>[How to mix glucose 10%</b>:]</div><div><br></div><div><span style=""background-color: transparent; color: light-"
+concept,survey,hypoglycemia.sam.draft,hypoglycemia_sam_draft,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,attached,R3fBa8nTycWqu8BvLCw3-5,R3fBa8nTycWqu8BvLCw3_5,"<div><b>[How to mix glucose 10%</b>:]</div><div><br></div><div><span style=""background-color: transparent; color: light-"
+concept,survey,io.m.001,io_m_001,"<span style=""color: rgb(0, 0, 0);""><font style="""">If unable to puncture peripheral or jugular vein<b style="""">&nbsp; est"
+concept,survey,io.m.002,io_m_002,"<div style=""text-align: left;""><b>Where?</b></div><div style=""text-align: left;""><ul><li>The first choice: proximal tibi"
+concept,survey,XhjtEGLCQlOpbnEGBs-x-1,XhjtEGLCQlOpbnEGBs_x_1,"Alternative side:&nbsp;the distal femur, 2 cm above the lateral condyle."
+concept,attached,EcdU5G_Nh-t7KSoZ_qZh-16,EcdU5G_Nh_t7KSoZ_qZh_16,
+concept,survey,fluids.hypovolemic.shock.nSAM.002,fluids_hypovolemic_shock_nSAM_002,"<div style=""text-align: left;""><span style=""color: rgb(0, 0, 0);""><span style=""background-color: transparent;"">For&nbsp;"
+concept,survey,fluids.hypovolemic.shock.nSAM.001,fluids_hypovolemic_shock_nSAM_001,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><span style=""backgroun"
+concept,survey,mt9iiMVX012sb1n10O5X-1,mt9iiMVX012sb1n10O5X_1,If no Ringers lactat available use Normal saline&nbsp;
+concept,survey,mt9iiMVX012sb1n10O5X-18,mt9iiMVX012sb1n10O5X_18,If no Ringers lactat available use Normal saline&nbsp;
+concept,survey,ringer_lactate.duration,ringer_lactate_duration,Ringer lactate duration 30 to 60 min
+concept,survey,ringer_lactate.rate,ringer_lactate_rate,Ringer lactate rate: 30ml
+concept,survey,hypovolemic.shock.nSAM.2nd.001,hypovolemic_shock_nSAM_2nd_001,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><span style=""backgroun"
+concept,survey,hypovolemic.shock.nSAM.2nd.002,hypovolemic_shock_nSAM_2nd_002,"<div style=""text-align: left;""><span style=""background-color: transparent;""><span style=""color: light-dark(rgb(0, 0, 0),"
+concept,survey,_ECpDd0jFQHJXzNwm2Ex-1,ECpDd0jFQHJXzNwm2Ex_1,If no Ringers lactat available use Normal saline&nbsp;
+concept,survey,_ECpDd0jFQHJXzNwm2Ex-22,ECpDd0jFQHJXzNwm2Ex_22,If no Ringers lactat available use Normal saline&nbsp;
+concept,survey,fluid.septic.shock.m.001,fluid_septic_shock_m_001,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(51, 0, 26), rgb(255, 255, 255));""><span style=""backgro"
+concept,survey,i_5ckGVbS-y3wx3vFYe_-1,i_5ckGVbS_y3wx3vFYe_1,If no Ringers lactat available use Normal saline&nbsp;
+concept,survey,add.bolus.septic.shock.nSAM.m.001,add_bolus_septic_shock_nSAM_m_001,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><span style=""backgroun"
+concept,survey,hskFaJrztHERxfNX89fB-2,hskFaJrztHERxfNX89fB_2,If no Ringers lactat available use Normal saline&nbsp;
+concept,survey,fluids.shock.sam.oral.m.001,fluids_shock_sam_oral_m_001,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,resomal_vol,resomal_vol,ReSoMal total volume
+concept,survey,resomal_ml,resomal_ml,ReSoMal ml
+concept,attached,xdU2d9LHtk1JYjod1aCh-0,xdU2d9LHtk1JYjod1aCh_0,<b>[When using a nasogastric tube:]</b><div><ul><li>Use correct size.</li><li>Check correct placement.&nbsp;</li><li>Che
+concept,survey,fluids.shock.sam.oral.impr.m.001,fluids_shock_sam_oral_impr_m_001,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,attached,q_mGkzHA087IkwvEPwlE-0,q_mGkzHA087IkwvEPwlE_0,<b>[When using a nasogastric tube:]</b><div><ul><li>Use correct size.</li><li>Check correct placement.&nbsp;</li><li>Che
+concept,survey,fluids.shock.sam.ivio.m.001,fluids_shock_sam_ivio_m_001,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,attached,mBsEgCOmwklKdBaaZj2U-0,mBsEgCOmwklKdBaaZj2U_0,<b>[How to mix Ringers lactat / Normal saline with glucose 5%:]</b><div><b>For 500 ml total volume:&nbsp;</b></div><div>
+concept,survey,b.t.nsam.m.008,b_t_nsam_m_008,"<font style=""color: rgb(51, 0, 26);""><b style="""">During transfusion check:</b>&nbsp;</font><div><ul><li><font style=""col"
+concept,survey,b.t.nsam.m.007,b_t_nsam_m_007,"<font style=""color: rgb(51, 0, 26);""><b style="""">Before you start transfusion check:</b>&nbsp;</font><div><ul><li><font "
+concept,survey,b.t.nsam.m.001,b_t_nsam_m_001,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,b.t.nsam.m.002,b_t_nsam_m_002,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,LuzpzGgLbknv2XAc_nZ8-7,LuzpzGgLbknv2XAc_nZ8_7,For patients that are in shock preferable whole blood should be given.&nbsp;
+concept,survey,b.t.nsam.001,b_t_nsam_001,What kind of blood product do you want to give?
+concept,choices,b.t.nsam.001.1,b_t_nsam_001_1,Packed Red Cells (PRC)
+concept,choices,b.t.nsam.001.2,b_t_nsam_001_2,Whole blood
+concept,survey,blood.prc,blood_prc,blood prc
+concept,survey,blood.rate,blood_rate,blood rate: 10ml to 20ml
+concept,survey,blood.duration,blood_duration,blood transfusion duration: 4h
+concept,attached,YaPccYx3v9PS1uBvAREY-1,YaPccYx3v9PS1uBvAREY_1,<b>[Attention to fluid overload:]</b><br><div><div>If the child deteriorates during the IV rehydration (breathing increa
+concept,survey,b.t.sam.m.007,b_t_sam_m_007,"<font style=""color: rgb(51, 0, 26);""><b style="""">Before you start transfusion check:</b>&nbsp;</font><div><ul><li><font "
+concept,survey,b.t.sam.m.001,b_t_sam_m_001,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(51, 0, 26), rgb(255, 215, 237)); background-color: tra"
+concept,survey,b.t.sam.m.002,b_t_sam_m_002,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(51, 0, 26), rgb(255, 215, 237)); background-color: tra"
+concept,survey,b.t.sam.m.008,b_t_sam_m_008,"<font style=""color: rgb(51, 0, 26);""><b style="""">During transfusion check:</b>&nbsp;</font><div><ul><li><font style=""col"
+concept,survey,b.t.sam.001,b_t_sam_001,What kind of blood product do you want to give?
+concept,choices,b.t.sam.001.1,b_t_sam_001_1,Packed Red Cells (PRC)
+concept,choices,b.t.sam.001.2,b_t_sam_001_2,Whole blood
+concept,attached,dQiy8nMy13zPfgP_bPve-44,dQiy8nMy13zPfgP_bPve_44,<b>[Attention to fluid overload:]</b><br><div><div>If the child deteriorates during the IV rehydration (breathing increa
+concept,survey,coma.007,coma_007,"<span style="""">Recheck blood glucose after 30 min, treat again if still low, give the same amount of glucose 10% again ("
+concept,survey,coma.008,coma_008,"<ul><li><span style=""color: light-dark(rgb(51, 0, 26), rgb(255, 255, 255));""><span style=""background-color: transparent;"
+concept,survey,UUk3E_xYvIIZIiZOG4-w-55,UUk3E_xYvIIZIiZOG4_w_55,"<div style="""">A child who is</div><div style="""">awake, <span style=""background-color: transparent; color: light-dark(rgb"
+concept,survey,coma.005,coma_005,Check blood glucose if possible
+concept,choices,coma.005.1,coma_005_1,< 2.5 mmol/l
+concept,choices,coma.005.2,coma_005_2,≥ 2.5 mmol/l
+concept,choices,coma.005.3,coma_005_3,Not able to measure
+concept,survey,coma.004,coma_004,Check blood glucose if possible
+concept,choices,coma.004.1,coma_004_1,< 3 mmol/l
+concept,choices,coma.004.2,coma_004_2,≥ 3 mmol/l
+concept,choices,coma.004.3,coma_004_3,Not able to measure
+concept,survey,coma.001,coma_001,"Is the child in coma?
+Check the level of consciousness"
+concept,choices,coma.001.1,coma_001_1,A: the child is alert
+concept,choices,coma.001.2,coma_001_2,V: the child is responding to voice
+concept,choices,coma.001.3,coma_001_3,P: the child is only responding to pain
+concept,choices,coma.001.4,coma_001_4,"U: the child is unconscious
+(unresponsive to pain)"
+concept,choices,coma.001.5,coma_001_5,The child is convulsing now
+concept,survey,coma.006,coma_006,"Establish IV access and draw emergency blood such as blood glucose, Hb, malaria RDT"
+concept,choices,coma.006.1,coma_006_1,IV access not possible
+concept,survey,coma.003,coma_003,Is the child severely malnurished? check MUAC now
+concept,choices,coma.003.1,coma_003_1,Severe wasting?  
+concept,choices,coma.003.2,coma_003_2,Oedema of both feet?
+concept,choices,coma.003.3,coma_003_3,MUAC < 115
+concept,survey,coma.002,coma_002,Do you have difficulty keeping the airway open?
+concept,survey,cv.tt.o2.001,cv_tt_o2_001,Do you have an IV or IO access already?
+concept,attached,UUk3E_xYvIIZIiZOG4-w-8,UUk3E_xYvIIZIiZOG4_w_8,
+concept,attached,UUk3E_xYvIIZIiZOG4-w-10,UUk3E_xYvIIZIiZOG4_w_10,"<div><b>[Recovery position:]</b></div><div>Any unconscious child without trauma.&nbsp;</div><div><span style=""background"
+concept,survey,cv.m.009,cv_m_009,"<ul><li><font style=""color: rgb(51, 0, 26);"">Check airway and breathing regularly!</font></li><li><font style=""color: rg"
+concept,survey,cv.m.002,cv_m_002,"<div style=""text-align: left;""><ul><li><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(2"
+concept,survey,cv.m.001,cv_m_001,<b>Call for help!&nbsp;</b>
+concept,survey,cv.m.008,cv_m_008,"<span style="""">Recheck blood glucose after 30 min, treat again if still low, give the same amount of glucose 10% again ("
+concept,survey,c.005.r,c_005_r,Check blood glucose if possible
+concept,choices,c.005.r.1,c_005_r_1,< 2.5 mmol/l
+concept,choices,c.005.r.2,c_005_r_2,≥ 2.5 mmol/l
+concept,choices,c.005.r.3,c_005_r_3,Not able to measure
+concept,survey,cv.002.r,cv_002_r,Check blood glucose if possible
+concept,choices,cv.002.r.1,cv_002_r_1,< 3 mmol/l
+concept,choices,cv.002.r.2,cv_002_r_2,≥ 3 mmol/l
+concept,choices,cv.002.r.3,cv_002_r_3,Not able to measure
+concept,survey,cv.003,cv_003,Is the child severely malnourished? check MUAC now
+concept,choices,cv.003.1,cv_003_1,Severe wasting? 
+concept,choices,cv.003.2,cv_003_2,Oedema of both feet?
+concept,choices,cv.003.3,cv_003_3,MUAC < 115
+concept,survey,cv.001,cv_001,Is the child convulsing now?&nbsp;
+concept,survey,cv.tt.u2.002,cv_tt_u2_002,"<div style=""""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Reassess"
+concept,attached,82eH7z8zcPm0rLhTyfc0-54,id_82eH7z8zcPm0rLhTyfc0_54,"<div><b>[Recovery position:]</b></div><div>Any unconscious child without trauma.&nbsp;</div><div><span style=""background"
+concept,attached,82eH7z8zcPm0rLhTyfc0-42,id_82eH7z8zcPm0rLhTyfc0_42,
+concept,MISSING,cv.tt.u2.m.002,cv_tt_u2_m_002,"<span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">For young infants (or older&nbsp;</span>children afte"
+concept,attached,SOJ5Q8YbTBZkhpeWx73R-10,SOJ5Q8YbTBZkhpeWx73R_10,"Check breathing regularly, be ready to ventilate with mask and bag if needed!&nbsp;&nbsp;"
+concept,survey,phenobarbitone_im,phenobarbitone_im,Phenobarbitone IM
+concept,survey,phenobarbitone_20mg,phenobarbitone_20mg,Phenobarbitone 20mg
+concept,MISSING,cv.tt.u2.2nd.m.004,cv_tt_u2_2nd_m_004,"<div><span style=""color: rgb(0, 0, 0);"">For young infants who continue to have convulsions after a 2<sup>nd</sup>&nbsp;d"
+concept,MISSING,cv.tt.u2.2nd.m.002,cv_tt_u2_2nd_m_002,"<font style=""color: rgb(0, 0, 0);"">For young infants who continue to have convulsions after a 1<sup style="""">st</sup> do"
+concept,MISSING,cv.tt.u2.2nd.m.003,cv_tt_u2_2nd_m_003,"<span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Consider urgent referr"
+concept,MISSING,i365Nhz1GrC6jOu8BTPD-0,i365Nhz1GrC6jOu8BTPD_0,"<div><span style=""color: light-dark(rgb(0, 0, 0), rgb(237, 237, 237)); background-color: transparent;"">Check breathing r"
+concept,MISSING,phenobarbitone_im_2nd,phenobarbitone_im_2nd,Phenobarbitone IM 2nd dose
+concept,MISSING,paraldehyde_im_ml,paraldehyde_im_ml,Paraldehyde IM ml
+concept,MISSING,phenobarbitone_10mg,phenobarbitone_10mg,Phenobarbitone 10mg
+concept,MISSING,paraldehyde_im_mg,paraldehyde_im_mg,Paraldehyde IM mg
+concept,MISSING,cv.tt.u2.2nd.001,cv_tt_u2_2nd_001,"<span style=""text-align: center;"">Reassess after 10 min, is the young infant still convulsing?&nbsp;</span>"
+concept,survey,cv.tt.o2.m.002,cv_tt_o2_m_002,"<span style=""color: rgb(0, 0, 0);"">For children (&gt;2 weeks old) to stop convulsion give:</span><div><div><br></div><di"
+concept,survey,cv.tt.o2.m.001,cv_tt_o2_m_001,"<span style=""color: rgb(0, 0, 0);"">For children (&gt;2 weeks old) to stop convulsion give:</span><div><br></div><div><di"
+concept,survey,Q2IaqyVHuP8v7PlSZCf7-5,Q2IaqyVHuP8v7PlSZCf7_5,"<div>Check breathing regularly, be ready to ventilate with mask and bag if needed!&nbsp;&nbsp;</div>"
+concept,survey,diazepam_025mg,diazepam_025mg,diazepam 0.25mg
+concept,survey,diazepam_cv_no_ivio,diazepam_cv_no_ivio,Diazepam cv no ivio
+concept,survey,diazepam_05mg,diazepam_05mg,diazepam 0.5mg
+concept,survey,diazepam_cv_ivio,diazepam_cv_ivio,Diazepam cv ivio
+concept,attached,Q2IaqyVHuP8v7PlSZCf7-3,Q2IaqyVHuP8v7PlSZCf7_3,"<div><b>[How to give diazepam rectally:]</b></div><div>Draw up the dose <span style=""background-color: transparent; colo"
+concept,survey,cv.tt.o2.2nd.m.002,cv_tt_o2_2nd_m_002,"<span style=""color: rgb(0, 0, 0);"">For children (&gt;2 weeks old) <font>who continue to have convulsions after a 1<sup>s"
+concept,survey,cv.tt.o2.2nd.m.004,cv_tt_o2_2nd_m_004,"<font style=""font-size: 12px"">Consider urgent referral or further treatment depending on available medication!</font>"
+concept,survey,cv.tt.o2.2nd.m.005,cv_tt_o2_2nd_m_005,Ask for senior help and/or refer urgently!&nbsp;
+concept,survey,cv.tt.o2.2nd.m.007,cv_tt_o2_2nd_m_007,"<span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">For young infants (or older&nbsp;</span>children afte"
+concept,survey,cv.tt.o2.2nd.m.008,cv_tt_o2_2nd_m_008,"<span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">For children (&gt;2 weeks old) who continue to have c"
+concept,survey,cv.tt.o2.2nd.m.006,cv_tt_o2_2nd_m_006,"<div><span style=""color: rgb(0, 0, 0);"">For children (&gt;2 weeks old) who continue to have convulsions after a 2<sup>nd"
+concept,survey,cv.tt.o2.2nd.m.003,cv_tt_o2_2nd_m_003,"<div><span style=""color: rgb(0, 0, 0);"">For children (&gt;2 weeks old) <font>who continue to have convulsions after a 1<"
+concept,survey,cv.tt.o2.2nd.m.001,cv_tt_o2_2nd_m_001,Draw emergency blood including blood glucose if not done before!
+concept,survey,FKnkeBRB23bGKAKp5A5V-26,FKnkeBRB23bGKAKp5A5V_26,"<div><div>Check breathing regularly, be ready to ventilate with mask and bag if needed!&nbsp;&nbsp;</div></div>"
+concept,survey,FKnkeBRB23bGKAKp5A5V-44,FKnkeBRB23bGKAKp5A5V_44,"<div>Ask for senior help!&nbsp;</div><div>Check breathing regularly, be ready to ventilate with mask and bag if needed!&"
+concept,survey,FKnkeBRB23bGKAKp5A5V-18,FKnkeBRB23bGKAKp5A5V_18,"<div><div>Check breathing regularly, be ready to ventilate with mask and bag if needed!&nbsp;&nbsp;</div></div>"
+concept,survey,select_FKnkeBRB23bGKAKp5A5V-39,select_FKnkeBRB23bGKAKp5A5V_39,For further treatment choose available medication: 
+concept,choices,cv.tt.o2.2nd.004.1,cv_tt_o2_2nd_004_1,3rd dose of Diazepam 
+concept,choices,cv.tt.o2.2nd.004.2,cv_tt_o2_2nd_004_2,Phenobarbitone IM
+concept,choices,cv.tt.o2.2nd.004.3,cv_tt_o2_2nd_004_3,Phenytoin 
+concept,survey,cv.tt.o2.2nd.003,cv_tt_o2_2nd_003,"Establish IV access and draw emergency blood 
+such as blood glucose, Hb, malaria RDT"
+concept,choices,cv.tt.o2.2nd.003.1,cv_tt_o2_2nd_003_1,IV access not possible
+concept,survey,phenytoin_iv,phenytoin_iv,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,phenytoin_iv_18mg,phenytoin_iv_18mg,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,cv.tt.o2.2nd.002,cv_tt_o2_2nd_002,"Reassess after 10 min, is the child still convulsing?"
+concept,survey,cv.tt.o2.2nd.001,cv_tt_o2_2nd_001,Is an IV access possible now?
+concept,survey,sdh.m.006,sdh_m_006,"<span style=""color: rgb(0, 0, 0);"">Monitor the child every 30 min, <font>assess hydration status&nbsp;&nbsp;</font></spa"
+concept,survey,sdh.m.005,sdh_m_005,"<font style=""color: rgb(0, 0, 0);"">Make sure to investigate the cause of diarrhoea and treat accordingly or refer for fu"
+concept,survey,sdh.m.002,sdh_m_002,"Recheck blood sugar after 30 min, treat again if still low, give the same bolus of 10% glucose again (5ml/kg)"
+concept,survey,sdh.m.001,sdh_m_001,"<span style=""color: rgb(51, 51, 51);"">Give more ReSoMal if child wants more or for large stool loss or vomiting!&nbsp;</"
+concept,survey,sdh.m.004,sdh_m_004,"<span style=""text-align: center;"">As soon as dehydration has resolved start refeeding with F75</span>"
+concept,survey,sdh.m.003,sdh_m_003,"<span style=""color: rgb(51, 51, 51);"">Give more ReSoMal if child wants more or for large stool loss or vomiting!&nbsp;</"
+concept,survey,P93cbIfj8RQM6LCJaAIw-0,P93cbIfj8RQM6LCJaAIw_0,Signs might be difficult to spot in malnourished children!&nbsp;
+concept,survey,sdh.037,sdh_037,Check blood glucose if possible
+concept,choices,sdh.037.1,sdh_037_1,< 2.5 mmol/l
+concept,choices,sdh.037.2,sdh_037_2,≥ 2.5 mmol/l
+concept,choices,sdh.037.3,sdh_037_3,Not able to measure
+concept,survey,sdh.004,sdh_004,"Establish IV access and draw emergency blood 
+such as blood glucose, Hb, malaria RDT"
+concept,choices,sdh.004.1,sdh_004_1,IV access not possible
+concept,survey,sdh.009,sdh_009,Check blood glucose if possible
+concept,choices,sdh.009.1,sdh_009_1,< 3 mmol/l
+concept,choices,sdh.009.2,sdh_009_2,≥ 3 mmol/l
+concept,choices,sdh.009.3,sdh_009_3,Not able to measure
+concept,survey,sdh.002,sdh_002,Signs of severe dehydration? 
+concept,choices,dh.002.1,dh_002_1,Sunken eyes? 
+concept,choices,dh.002.2,dh_002_2,Skin pinch > 2 sec? 
+concept,choices,dh.002.3,dh_002_3,"Lethargy? (child is not alert, only reacting to voice) "
+concept,choices,dh.002.4,dh_002_4,Unable to drink or breastfeed
+concept,survey,dh.003,dh_003,Is the child severely malnourished? Check MUAC now
+concept,choices,dh.003.1,dh_003_1,Severe wasting?
+concept,choices,dh.003.2,dh_003_2,Oedema of both feet?
+concept,choices,dh.003.3,dh_003_3,MUAC < 115?
+concept,survey,sdh.001,sdh_001,Does the child have diarrhoea or vomiting?
+concept,survey,sdh.tt.o2.001,sdh_tt_o2_001,Do you have an IV or IO access already?&nbsp;
+concept,survey,sdh.036,sdh_036,This child is considered SAM and the weight is ${etat.r.006}. Is this correct?
+concept,survey,sdh.035,sdh_035,Can the child tolerate oral fluids?
+concept,MISSING,io1VoemBWA3ifchyjGwb-16,io1VoemBWA3ifchyjGwb_16,
+concept,MISSING,io1VoemBWA3ifchyjGwb-18,io1VoemBWA3ifchyjGwb_18,
+concept,attached,io1VoemBWA3ifchyjGwb-48,io1VoemBWA3ifchyjGwb_48,<b>[When using a nasogastric tube:]</b><div><ul><li>Use correct size</li><li>check correct placement&nbsp;</li><li>check
+concept,survey,mf.m.001,mf_m_001,"<div><br></div><div>If maintenance fluids have not yet been started, start now. If already started continue as indicated"
+concept,survey,mf.m.002,mf_m_002,"<div>As maintenance fluids give:</div><div><br></div><div><span style=""background-color: transparent;""><b style=""color: "
+concept,attached,a5OlCUY-WCdCqx72DvMF-1,a5OlCUY_WCdCqx72DvMF_1,<b>[How to mix Ringers lactat/Normal saline with glucose 5%:]</b><div><b>For 500 ml total volume:&nbsp;</b></div><div>Ta
+concept,survey,oral_rh_ngt.m.001,oral_rh_ngt_m_001,"If not able to insert IV line start fluid replacement via nasogastric tube with:&nbsp;<div><br></div><div style=""text-al"
+concept,survey,oral_rh_ngt.m.002,oral_rh_ngt_m_002,"<span style=""color: rgb(51, 51, 51);"">Increase fluid amount if child wants more or for large stool loss or vomiting!&nbs"
+concept,survey,ors_ngt_20ml_vol,ors_ngt_20ml_vol,ORS via NGT 20ml vol
+concept,survey,ors_ngt_20ml,ors_ngt_20ml,ORS via NGT 20ml
+concept,attached,_8DpNxSl5PfL6BALrx_g-1,id_8DpNxSl5PfL6BALrx_g_1,<b>[When using a nasogastric tube:]</b><div><ul><li>Use correct size.</li><li>Check correct placement.&nbsp;</li><li>Che
+concept,survey,oral.rh.planc.m.001,oral_rh_planc_m_001,"<div><div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">As soon as t"
+concept,survey,ors_5ml,ors_5ml,ORS 5ml
+concept,survey,refeed.f75.m.002,refeed_f75_m_002,For children with SAM start refeeding with:&nbsp;<div><br><div><b>F75 formular oral or NGT:</b></div><div><ul><li><b>130
+concept,survey,refeed.f75.m.001,refeed_f75_m_001,"For children with SAM and severe oedema start refeeding with:&nbsp;<div><span style=""background-color: transparent; colo"
+concept,survey,refeed.f75.m.003,refeed_f75_m_003,"For further treatment refer to malnutrition guideline and specialized care centers.&nbsp;<span style=""background-color: "
+concept,survey,f75_130ml,f75_130ml,F75 Oral or NGT 130ml
+concept,survey,f75_100ml,f75_100ml,F75 Oral or NGT 100ml
+concept,survey,f75_130ml_total,f75_130ml_total,F75 Oral or NGT 130ml
+concept,survey,f75_100ml_total,f75_100ml_total,F75 Oral or NGT 100ml
+concept,attached,oyeuUklXKlvvauoWVtLk-12,oyeuUklXKlvvauoWVtLk_12,"<div><b>[What to do if child is unable to drink, is vomiting after feeds:]</b></div>Feed via NGT if &lt;80% of offered o"
+concept,attached,oyeuUklXKlvvauoWVtLk-20,oyeuUklXKlvvauoWVtLk_20,"<div><b>[What to do if child is unable to drink, is vomiting after feeds:]</b></div>Feed via NGT if &lt;80% of offered o"
+concept,survey,atb.septic.m.006,atb_septic_m_006,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));""><span style=""backgroun"
+concept,survey,atb.septic.m.005,atb_septic_m_005,"<span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Treat neonatal sepsis with Benzylpenicillin and Genta"
+concept,survey,atb.septic.m.007,atb_septic_m_007,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Treat septic shock wit"
+concept,survey,atb.septic.m.003,atb_septic_m_003,"<span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Treat neonatal sepsis with Benzylpenicillin and Genta"
+concept,survey,atb.septic.m.002,atb_septic_m_002,"<span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Treat neonatal sepsis with Benzylpenicillin and Genta"
+concept,survey,atb.septic.m.004,atb_septic_m_004,"<div><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Treat severe pneumonia with Benzylpenicillin:&nb"
+concept,survey,atb.septic.m.001,atb_septic_m_001,"<b>All children with septic shock should be given antibiotics within the first hour, based on the most likely underlying"
+concept,survey,Zc7zaHq1UPjueAnz9uec-14,Zc7zaHq1UPjueAnz9uec_14,"<span style=""color: rgb(0, 0, 0); text-align: center;"">If possible treat IV (or IO), if not start treatment IM with the "
+concept,survey,NUURlD4kIc2YpbIRzfck-1,NUURlD4kIc2YpbIRzfck_1,"<span style=""color: rgb(0, 0, 0); text-align: center;"">If possible treat IV (or IO), if not start treatment IM with the "
+concept,survey,UUFAQ7ARNUrLL6rk5iTg-0,UUFAQ7ARNUrLL6rk5iTg_0,"<span style=""color: rgb(0, 0, 0); text-align: center;"">If possible treat IV (or IO), if not start treatment IM with the "
+concept,survey,49kgxeRTXQJAcxAq2J7Y-7,id_49kgxeRTXQJAcxAq2J7Y_7,"<span style=""color: rgb(0, 0, 0); text-align: center;"">If possible treat IV (or IO), if not start treatment IM with the "
+concept,survey,Zc7zaHq1UPjueAnz9uec-12,Zc7zaHq1UPjueAnz9uec_12,"<span style=""color: rgb(0, 0, 0); text-align: center;"">If possible treat IV (or IO), if not start treatment IM with the "
+concept,survey,select_1TAxsjmKVakINujz1GSt-17,select_1TAxsjmKVakINujz1GSt_17,What is the most likely cause of septic shock?
+concept,choices,atb.septic.001.1,atb_septic_001_1,Severe pneumonia (child > 4 weeks old) 
+concept,choices,atb.septic.001.2,atb_septic_001_2,Urosepsis (UTI) 
+concept,choices,atb.septic.001.3,atb_septic_001_3,Typhoid fever (infection with salmonella typhi) 
+concept,choices,atb.septic.001.4,atb_septic_001_4,Meningitis 
+concept,choices,atb.septic.001.5,atb_septic_001_5,"Unclear, I am not sure "
+concept,survey,gentamicin_40mg_5mg,gentamicin_40mg_5mg,Gentamicin IV/IO/IM 40mg/ml&nbsp;
+concept,survey,benzylpenicillin_3gvial_ml,benzylpenicillin_3gvial_ml,Benzylpenicillin vial 3g&nbsp;<div>ml / kg</div>
+concept,survey,ceftriaxone_50mg_vol,ceftriaxone_50mg_vol,Ceftriaxone 50mg volume
+concept,survey,ceftriaxone_100mg_vol,ceftriaxone_100mg_vol,Ceftriaxone 100mg volume
+concept,survey,ceftriaxone_50mg,ceftriaxone_50mg,Ceftriaxone 50mg
+concept,survey,ceftriaxone_100mg,ceftriaxone_100mg,Ceftriaxone 100mg
+concept,survey,benzylpenicillin_3gvial,benzylpenicillin_3gvial,Benzylpenicillin vial 3g mg / kg
+concept,survey,gentamicin_40mg_5mg_vol,gentamicin_40mg_5mg_vol,Gentamicin IV/IO/IM 40mg/ml volume
+concept,survey,malaria.tt.m.001,malaria_tt_m_001,"<div style=""text-align: left;""><span style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Treat severe malaria w"
+concept,survey,label_Q0MgUylKOBf_yeqWBM6k-4,label_Q0MgUylKOBf_yeqWBM6k_4,"<font style=""font-size: 12px"">Refere to supervisor, child is too small for treatment with artesunate IV/IO/IM</font>"
+concept,survey,malaria.tt.m.002,malaria_tt_m_002,"<div style=""text-align: left;"">Treat severe malaria with Artesunate:&nbsp;</div><div><div><b style=""text-align: left; ba"
+concept,survey,artesunate_3mg,artesunate_3mg,"Artesunate 3mg&nbsp;<span style=""text-align: left; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,artesunate_2_4mg_im_vol,artesunate_2_4mg_im_vol,"Artesunate 2.4mg&nbsp;<span style=""text-align: left; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb("
+concept,survey,artesunate_3mg_im_vol,artesunate_3mg_im_vol,"Artesunate 3mg&nbsp;<span style=""text-align: left; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,artesunate_2_4mg_ivio_vol,artesunate_2_4mg_ivio_vol,"Artesunate 2.4mg&nbsp;<span style=""text-align: left; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb("
+concept,survey,artesunate_2_4mg,artesunate_2_4mg,"Artesunate 2.4mg&nbsp;<span style=""text-align: left; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb("
+concept,survey,artesunate_3mg_ivio_vol,artesunate_3mg_ivio_vol,"Artesunate 3mg&nbsp;<span style=""text-align: left; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(25"
+concept,survey,fm.m.001,fm_m_001,"<font style=""font-size: 12px"">Once you finished complete assessment, <b>reassess ABCCCD- before you transfer or refer th"
+concept,survey,fm.m.002,fm_m_002,"<font style=""font-size: 12px"">Whenever the child needs higher level care, refer urgently, do not hesitate to call for he"
+concept,survey,fm.m.003,fm_m_003,"<font style=""font-size: 12px""><b>Until and during referral, make sure:</b></font><div><ul><li><font style=""font-size: 12"
+concept,survey,drops_wset_whole_blood,drops_wset_whole_blood,Whole blood drops per second with blood giving set
+concept,survey,drops_noset_packed_rc,drops_noset_packed_rc,Packed red cells drops per second without blood giving set
+concept,survey,packed_rc_10ml,packed_rc_10ml,Packed red cells 10ml
+concept,survey,whole_blood_10ml,whole_blood_10ml,Whole blood 10ml
+concept,survey,drops_wset_whole_blood_no_sam,drops_wset_whole_blood_no_sam,Whole blood drops per second with blood giving set no SAM
+concept,survey,drops_noset_whole_blood_no_sam,drops_noset_whole_blood_no_sam,Whole blood drops per second without blood giving set no SAM
+concept,survey,drops_noset_whole_blood_sam,drops_noset_whole_blood_sam,Whole blood drops per second without blood giving set SAM
+concept,survey,drops_wset_packed_rc,drops_wset_packed_rc,Packed red cells drops per second with blood giving set
+concept,survey,whole_blood_20ml,whole_blood_20ml,Whole blood 20ml
+concept,survey,common_denominator,common_denominator,Common denominator Constant
+concept,survey,ringers_lactate_ml,ringers_lactate_ml,ringers lactate
+concept,survey,drops.m.001,drops_m_001,"<div style=""text-align: left;""><div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255,"
+concept,survey,xurqKUV2h13s5Re6Omen-9,xurqKUV2h13s5Re6Omen_9,Check package of giving set for 💧drops/ml (gtt/ml)
+concept,survey,drops.001,drops_001,What giving set will you use?   
+concept,choices,drops.001.1,drops_001_1,60 drops/ml
+concept,choices,drops.001.2,drops_001_2,20 drops/ml
+concept,choices,drops.001.3,drops_001_3,15 drops/ml
+concept,survey,drops.gcd_fl,drops_gcd_fl,GCD for fluids&nbsp;
+concept,survey,drops.hvol,drops_hvol,hour volume
+concept,survey,drops.type_cat,drops_type_cat,choice cat
+concept,survey,drops.period_h_fl,drops_period_h_fl,hours for drops fluids&nbsp;
+concept,survey,drops.vol,drops_vol,volume
+concept,survey,drops.rounded_fl,drops_rounded_fl,Drops per minute rounded fluids&nbsp;
+concept,survey,drops.period_var,drops_period_var,period var
+concept,survey,drops.drops_fl,drops_drops_fl,Drops per second fluids&nbsp;
+concept,survey,drops.period_fl,drops_period_fl,seconds for drops fluids&nbsp;
+concept,survey,drops.scaled_fl,drops_scaled_fl,Drops per second fluids&nbsp;
+concept,survey,drops.type_val,drops_type_val,choice value
+concept,survey,drops.raw_fl,drops_raw_fl,Drops raw fluids&nbsp;
+concept,attached,xurqKUV2h13s5Re6Omen-12,xurqKUV2h13s5Re6Omen_12,<b>[Attention to fluid overload:]</b><br><div><div>If the child deteriorates during the IV rehydration (breathing increa
+concept,survey,b.t.nsam.m.006,b_t_nsam_m_006,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,b.t.nsam.m.003,b_t_nsam_m_003,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,b.t.nsam.m.005,b_t_nsam_m_005,"<div style=""text-align: left;""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255,"
+concept,survey,b.t.nsam.m.004,b_t_nsam_m_004,"<div style=""text-align: left;""><div><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255,"
+concept,survey,f37TIbk-ow3eKSC56hXw-19,f37TIbk_ow3eKSC56hXw_19,Check package of giving set for 💧drops/ml (gtt/ml)
+concept,survey,blood.drops.drops_fl,blood_drops_drops_fl,Drops per second fluids&nbsp;
+concept,survey,blood.drops.period_fl,blood_drops_period_fl,seconds for drops fluids&nbsp;
+concept,survey,blood.drops.vol,blood_drops_vol,volume
+concept,survey,blood.drops.scaled_fl,blood_drops_scaled_fl,Drops per second fluids&nbsp;
+concept,survey,blood.drops.type_val,blood_drops_type_val,choice value
+concept,survey,blood.drops.period_h_fl,blood_drops_period_h_fl,hours for drops fluids&nbsp;
+concept,survey,blood.drops.raw_fl,blood_drops_raw_fl,Drops raw fluids&nbsp;
+concept,survey,blood.drops.period_var,blood_drops_period_var,period var
+concept,survey,blood.drops.rounded_fl,blood_drops_rounded_fl,Drops per minute rounded fluids&nbsp;
+concept,survey,blood.drops.gcd_fl,blood_drops_gcd_fl,GCD for fluids&nbsp;
+concept,survey,b.t.nsam.002,b_t_nsam_002,Will you use a blood giving set (15 drops/ml)?&nbsp;&nbsp;
+concept,survey,latest_estimated_weight,latest_estimated_weight,Latest usable weight
+concept,survey,latest_weight,latest_weight,Latest weight
+concept,survey,wait_check_done_2,wait_check_done_2,Wait for either one of the weights to be asked
+concept,survey,c.035,c_035,For this child the weight is ${latest_weight} kg. Is this correct?
+concept,survey,c.042,c_042,The estimated weight of this child is ${latest_estimated_weight} kg. Does this make sense?
+concept,survey,wait_check_done,wait_check_done,Wait for either one of the weights to be asked
+concept,survey,triage.m.s001,triage_m_s001,"<font style=""font-size: 12px"">If you don't triage the child completely, hand over to medical staff immediately to contin"
+concept,survey,triage.s001,triage_s001,"<font style=""font-size: 12px"">Start&nbsp; triage and sort patients according to their medical needs into:&nbsp;</font><d"
+concept,survey,triage.s009,triage_s009,"<b style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));"">Priority Case: </b><span "
+concept,survey,triage.m.s002,triage_m_s002,"<b>Emergency case</b>: <b>Child needs</b> <b>immediate emergency treatment!</b><div><div><ul><li>T<font style=""color: rg"
+concept,survey,triage.s005,triage_s005,Coma: Check level of consciousness
+concept,choices,triage.s005.1,triage_s005_1,A: Is the child alert?
+concept,choices,triage.s005.2,triage_s005_2,V: Is the child responding to voice? 
+concept,choices,triage.s005.3,triage_s005_3,P: Is the child only responding to pain? 
+concept,choices,triage.s005.4,triage_s005_4,"U: Is the child unconsious? 
+(unresponsive to pain)"
+concept,survey,triage.s008,triage_s008,Signs of severe dehydration? 
+concept,choices,triage.s008.1,triage_s008_1,Sunken eyes? 
+concept,choices,triage.s008.2,triage_s008_2,Skin pinch > 2 sec?
+concept,choices,triage.s008.3,triage_s008_3,Lethargy? (AVPU: V)  
+concept,choices,triage.s008.4,triage_s008_4,Unable to drink or breastfeed?
+concept,survey,triage.s002,triage_s002,Airway: Any signs positive? 
+concept,choices,triage.s002.1,triage_s002_1,Is the airway obstructed?
+concept,choices,triage.s002.2,triage_s002_2,Absent or insufficient breathing?
+concept,choices,triage.s002.3,triage_s002_3,Is the child blue? (central cyanosis)?
+concept,survey,triage.s004,triage_s004,Circulation: Signs of shock?
+concept,choices,triage.s004.1,triage_s004_1,Cold hands?
+concept,choices,triage.s004.2,triage_s004_2,Capillary refill time > 3 sec?
+concept,choices,triage.s004.3,triage_s004_3,Weak and fast pulse? 
+concept,survey,triage.s003,triage_s003,Breathing: Signs of severe respiratory distress? 
+concept,choices,triage.s003.1,triage_s003_1,Very fast breathing
+concept,choices,triage.s003.2,triage_s003_2,Severe lower chest wall in drawing
+concept,choices,triage.s003.3,triage_s003_3,"Difficulty to talk, eat, breastfeed because of respiratory problem"
+concept,choices,triage.s003.4,triage_s003_4,Use of auxiliary muscles
+concept,survey,triage.s006,triage_s006,<b>Convulsion: Is the child convulsing now?</b>
+concept,survey,triage.s007,triage_s007,<b>Dehydration: Is there diarrhea or vomiting?</b>
+concept,survey,triage.s010,triage_s010,Will you continue triaging the child
+concept,survey,triage.m.ps001,triage_m_ps001,"<b style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;"">Priority Case: </b><span "
+concept,survey,triage.m.ps006,triage_m_ps006,"<b>Queue:</b> non-urgent cases, can wait their turn in the queue!"
+concept,survey,triage.m.ps007,triage_m_ps007,"Reassess child regularly while waiting, as their condition can deteriorate quickly!"
+concept,survey,triage.m.ps003,triage_m_ps003,"<b style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;"">Priority Case: </b><span "
+concept,survey,triage.m.ps004,triage_m_ps004,"<b style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;"">Priority Case: </b><span "
+concept,survey,triage.m.ps005,triage_m_ps005,"<b style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;"">Priority Case: </b><span "
+concept,survey,triage.m.ps002,triage_m_ps002,"<b style=""color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); background-color: transparent;"">Priority Case: </b><span "
+concept,survey,cptnVywcXJHxUFE1bca8-58,cptnVywcXJHxUFE1bca8_58,"<div style=""color: rgb(0, 0, 0);""><span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 2"
+concept,survey,MxxgC_wEWToghVvL1HOd-7,MxxgC_wEWToghVvL1HOd_7,"<div style=""color: rgb(0, 0, 0);""><div>Children with&nbsp;<b>any</b>&nbsp;sign of impaired circulation (cold extremities"
+concept,survey,triage.ps013,triage_ps013,"<b>I</b>mpaired circulation<span style=""background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255"
+concept,survey,triage.ps001,triage_ps001,"<span style=""white-space: nowrap;""><b>T</b>iny baby (sick child &lt; 2 month old)</span>"
+concept,survey,triage.ps006,triage_ps006,"<span style=""white-space: nowrap;"">Severe <b>P</b>ain</span>"
+concept,survey,triage.ps010,triage_ps010,"<span style=""white-space: nowrap;"">Severe <b>M</b>alnutrition: visible severe wasting&nbsp;&nbsp;</span>"
+concept,survey,triage.ps012,triage_ps012,"<span style=""text-wrap-mode: nowrap;"">Major <b>b</b>urns</span>"
+concept,survey,triage.ps007,triage_ps007,"<b>R</b>estless, lethargic (AVPU: reactive to voice) or irritable"
+concept,survey,triage.ps002,triage_ps002,"<b>T</b>emperature: fever, child is very hot"
+concept,survey,triage.ps009,triage_ps009,Urgent <b>R</b>eferral&nbsp;
+concept,survey,triage.ps003,triage_ps003,"<span style=""white-space: nowrap;"">Severe <b>T</b>rauma or other urgent surgical condition</span>"
+concept,survey,triage.ps008,triage_ps008,<b>R</b>espiratory distress (mild or moderate)
+concept,survey,triage.ps004,triage_ps004,"<span style=""white-space: nowrap;"">Severe <b>P</b>allor: very pale child</span>"
+concept,survey,triage.ps011,triage_ps011,<b>O</b>edema of both feet
+concept,survey,triage.ps005,triage_ps005,"<span style=""white-space: nowrap;""><b>P</b>oisoning</span>"
+concept,attached,iVbmhuGvny_3dfLH_-AR-60,iVbmhuGvny_3dfLH_AR_60,"<div><b>[How to tell it's a severe trauma cases:]</b></div><div>Usually this is an obvious case, but one needs to think "
+concept,attached,iVbmhuGvny_3dfLH_-AR-63,iVbmhuGvny_3dfLH_AR_63,<div><b>[What is an urgent referral:]</b></div><div>The child may have been sent from another clinic. Ask the <font styl
+concept,attached,iVbmhuGvny_3dfLH_-AR-76,iVbmhuGvny_3dfLH_AR_76,
+concept,attached,iVbmhuGvny_3dfLH_-AR-77,iVbmhuGvny_3dfLH_AR_77,
+concept,attached,Y2mGmbUsr5aQdlsEftb--0,Y2mGmbUsr5aQdlsEftb_0,"<div><b>[How to identify severe pallor:]</b></div><div>Compare the child's palms with your own.&nbsp;<span style=""backgr"
+concept,attached,MxxgC_wEWToghVvL1HOd-1,MxxgC_wEWToghVvL1HOd_1,<b>[Severe wasting:]</b> Look rapidly at the arms and legs as well as the child's chest.
+concept,attached,MxxgC_wEWToghVvL1HOd-6,MxxgC_wEWToghVvL1HOd_6,<b>[Oedema of both feet:]</b> Important sign of Kwashiokor (= severe malnutrition).&nbsp;<div>Apply pressure to the back
+concept,attached,iVbmhuGvny_3dfLH_-AR-41,iVbmhuGvny_3dfLH_AR_41,
+concept,attached,iVbmhuGvny_3dfLH_-AR-53,iVbmhuGvny_3dfLH_AR_53,<div><b>[How to tell if the child might be poisoned:]</b></div><div>Ask the mother for possible intoxication.&nbsp;<span
+concept,attached,iVbmhuGvny_3dfLH_-AR-51,iVbmhuGvny_3dfLH_AR_51,<div><b>[Severity of pain:]</b>&nbsp;</div><div>A child that has severe pain and is in agony should be prioritized to re
+concept,attached,iVbmhuGvny_3dfLH_-AR-55,iVbmhuGvny_3dfLH_AR_55,"<div><b>[Severity of respiratory distress:]</b></div><div><span style=""background-color: transparent; color: light-dark("
+concept,survey,fever.tt.001,fever_tt_001,For fever give:&nbsp;<div><br></div><div><b>Paracetamol oral:</b></div><div><div><ul><li>Syrup: 125mg/ml</li><li><b>Dosa
+concept,survey,triage.sam,triage_sam,Check MUAC now
+concept,choices,triage.sam.1,triage_sam_1,Severe wasting if <115
+concept,choices,triage.sam.2,triage_sam_2,Oedema of both feet?
+concept,survey,r.006.pws,r_006_pws,proxy SAM weight
+concept,survey,r.006.pw,r_006_pw,proxy weight
+concept,survey,paracetamol_oral,paracetamol_oral,Paracetamol oral
+concept,survey,paracetamol_oral_vol,paracetamol_oral_vol,Paracetamol oral volume

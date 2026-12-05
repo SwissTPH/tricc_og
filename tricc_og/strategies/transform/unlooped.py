@@ -1,104 +1,98 @@
-from tricc_og.strategies.transform.base_transform_strategy import BaseTransformStrategy
-from tricc_og.visitors.tricc_project import (
-    get_element,
-    add_flow,
-    save_graphml,
-    hierarchical_pos,
-    unloop_from_node,
-    import_mc_flow_from_activities,
-    make_main_implementation,
-    get_concept_from_project,
-    process_reference,
-    resolve_and_replace_references,
-)
-from tricc_og.models.base import TriccRefMixin
-from tricc_og.models.trigger import TriccTriggers
+"""Transform: build the implementation graph from the authored containers.
+
+Two steps, in order:
+
+1. **Resolve activity links.** A ``goto`` is a reference to an activity. When the
+   author gave it a ``repeat`` it is a fresh collection, so the target is
+   instantiated for that repeat and becomes its own container; otherwise the goto
+   resolves to the shared activity, because that is one collection reached from
+   several places. No bridge/wait nodes: an og activity is a subgraph container,
+   so entering and leaving it is the container boundary (migration/05).
+2. **Unloop**, when NetworkX still finds a cycle.
+"""
 
 import logging
+
+import networkx as nx
+from networkx.exception import NetworkXNoCycle
+
+from tricc_og.models.base import TriccSequence
+from tricc_og.models.tricc import TriccNodeType
+from tricc_og.strategies.transform.base_transform_strategy import BaseTransformStrategy
+from tricc_og.visitors.tricc_project import (
+    instantiate_activity,
+    iter_export_containers,
+    unloop_from_node,
+)
+
 logger = logging.getLogger("default")
 
 
 class UnlooopStrategy(BaseTransformStrategy):
-    code_system = None
-    
-    @classmethod
-    def __init__(cls, project, **kwargs):
-        super(cls, UnlooopStrategy).__init__(project, **kwargs)
-        
-        #cls.code_system = project.code_systems['default']
-    
-    def _create_flat_order(self):
-        
-        if self.project.order:
-            return self.project.order
-        
-        flat_order = []
-        root_concept = get_concept_from_project(self.project, '__root__')
-        if root_concept:
-            root_order = next((p['valueString'] for p in root_concept['property'] if p['code'] == "order"), "")
-            root_members = root_order.split(',')      
-            for member in root_members:
-                sub_order = self._visit_concept(member)
-                if sub_order:
-                    flat_order.extend(sub_order)
-                else:
-                    flat_order.append(member)
-        return  flat_order
-            
-
-    def _visit_concept(self, concept_code):
-        concept = get_concept_from_project(self.project, concept_code)
-        if not concept:
-            return []
-        
-        result = [concept_code]
-        order_property = next((p for p in concept['property'] if p['code'] == "order"), None)
-
-        if order_property:
-            children = order_property['valueString'].split(',')
-            for child in children:
-                result.extend(self._visit_concept(child))
-        
-        return result
-
-        
-            
     def execute(self, **kwargs):
-        ### TRANSFORM
         project = self.project
-        project.order = self._create_flat_order()
-        main = make_main_implementation(project)
-        logger.info(f"implementing graph have {main.graph.number_of_edges()} edges")
-        # Process references and add reference edges
-        processed_nodes = set()
-        for node_scv, node_data in main.graph.nodes(data=True):
-            node = node_data['data']
-            if not process_reference(main.graph, node, processed_nodes, warn=True):
-                logger.warning(f"Failed to process references for node {node_scv}")
-            processed_nodes.add(node_scv)
-        logger.info(f"Graph after processing references has {main.graph.number_of_edges()} edges")
+        if project.implementations:
+            return project
+        containers = list(iter_export_containers(project))
+        containers = self.resolve_activity_links(project, containers)
+        for container in containers:
+            start = list(container.starts)[0] if container.starts else container
+            try:
+                nx.find_cycle(container.graph, start.scv())
+                logger.info(f"unlooping {container.scv()}")
+                unloop_from_node(container.graph, start, getattr(project, "order", None))
+            except NetworkXNoCycle:
+                pass
+            except Exception as exc:
+                logger.warning(f"unloop skipped for {container.scv()}: {exc}")
+            project.implementations.add(container)
+        return project
 
-        for start_impl in main.starts:
-            # save_graphml(project.graph, start.scv(), "graph")
-            # image
-            #self.save_simple_graph(main.graph, start_impl, "loaded.png")
-            unloop_from_node(main.graph, start_impl, project.order)
-            logger.info(f"Unlooped graph has {main.graph.number_of_edges()} edges")
-            # image
-            #self.save_simple_graph(main.graph, start_impl, "unlooped.png")
-            import_mc_flow_from_activities(
-                    main.graph, start_impl, project.order
+    def resolve_activity_links(self, project, containers):
+        """Replace every goto with the activity, or with a repeat of it."""
+        by_scv = {c.scv(): c for c in containers}
+        instances = {}
+        pending = list(containers)
+        resolved = []
+        # A repeated activity may itself contain gotos, so new containers join the
+        # queue; the instance cache is what stops a self-reaching activity looping.
+        while pending:
+            container = pending.pop(0)
+            resolved.append(container)
+            for link_node in self._goto_nodes(container):
+                target_scv = (link_node.attributes or {}).get("activity")
+                target = by_scv.get(target_scv) or project.activities.get(target_scv)
+                if target is None:
+                    logger.warning(
+                        f"{container.scv()}: goto {link_node.scv()} points at "
+                        f"{target_scv}, which is not an activity"
+                    )
+                    continue
+                repeat = link_node.repeat
+                # repeat 1 is the base collection, not another one
+                if repeat not in (None, 0, 1):
+                    key = (target.scv(), repeat)
+                    if key not in instances:
+                        instance = instantiate_activity(target, repeat)
+                        instances[key] = instance
+                        by_scv[instance.scv()] = instance
+                        project.activities[instance.scv()] = instance
+                        pending.append(instance)
+                        logger.info(
+                            f"activity {target.scv()} instantiated for repeat {repeat}"
+                        )
+                    target = instances[key]
+                nx.relabel_nodes(
+                    container.graph, {link_node.scv(): target.scv()}, copy=False
                 )
-            # image
-            # self.save_simple_graph(main.graph, start_impl, "qs_loaded.png")
-            # self.save_simple_tree(main.graph, start_impl.scv(), "tree.png")
-            # save_graphml(main.graph, start_impl.scv(), "decisiontree.graphml")
-            logger.info(f"Final graph has {main.graph.number_of_edges()} edges")
+                container.graph.nodes[target.scv()]["data"] = target
+        return resolved
 
-        # Resolve and replace references after unlooping
-        resolve_and_replace_references(main.graph)
-        logger.info(f"Graph after resolving references has {main.graph.number_of_edges()} edges")
-
-        project.implementations = [main]
-
-
+    @staticmethod
+    def _goto_nodes(container):
+        return [
+            data["data"]
+            for _scv, data in list(container.graph.nodes(data=True))
+            if isinstance(data.get("data"), TriccSequence)
+            and data["data"].type == TriccNodeType.goto
+        ]

@@ -1,12 +1,18 @@
 import logging
 import re
 
+import pandas as pd
+
 from tricc_og.builders.utils import clean_name, remove_html
 from tricc_og.models.lang import SingletonLangClass
 from tricc_og.visitors.tricc_project import (
     is_ready_to_process,
+    get_concept_from_project,
     get_system_from_scv,
     get_code_from_scv,
+    get_instance_from_scv,
+    get_repeat_from_scv,
+    reference_to_scv,
     get_archetype
 )
 
@@ -15,9 +21,18 @@ from tricc_og.models.base import (
     TriccStatic,
     TriccReference,
     TriccBaseModel,
-    TriccRefMixin
+    TriccRefMixin,
+    TriccSequence,
+    TriccSegment,
+    TriccIntervention,
 )
-from tricc_og.models.operation import TriccOperation, TriccOperator
+from tricc_og.models.operation import TriccOperation, TriccOperator, and_join as op_and_join
+from tricc_og.visitors.node_expression import (
+    get_applicability_expression,
+    get_node_expression,
+    is_select_yesno,
+)
+from tricc_og.models.tricc import TriccNodeType
 
 
 from tricc_og.models.paterns import TriccPaterns
@@ -38,26 +53,63 @@ TRICC_SELECTED_NEGATE_EXPRESSION = (
     'count-selected(${{{0}}})>0 and not(selected(${{{0}}}, "{1}"))'
 )
 TRICC_REF_EXPRESSION = "${{{0}}}"
+# XLSForm rejects a calculate with an empty calculation. A node that only marks
+# "the flow reached me" stores 1 and carries its path in ``relevance`` instead.
+TRICC_REACHED_CALCULATION = "1"
 TRICC_NEGATE = "not({})"
 TRICC_NUMBER = "number({})"
 TRICC_AND_EXPRESSION = "{0} and {1}"
 VERSION_SEPARATOR = "_Vv_"
+#: same collection asked once, value inherited
 INSTANCE_SEPARATOR = "_Ii_"
+#: deliberate re-ask, no inheritance from the previous repeat
+REPEAT_SEPARATOR = "_Rr_"
 NODE_ID = '7636'
+
+GROUP_SUFFIX = "_grp"
+
+
+def group_export_name(cur_group, groups):
+    """Name of the ``begin group`` row for a container.
+
+    The container also gets a calculate under its plain name (its applicability),
+    so the group is suffixed: two survey rows may not share a name.
+    """
+    name = get_export_name(cur_group) + GROUP_SUFFIX
+    key = cur_group.scv() if hasattr(cur_group, "scv") else get_export_name(cur_group)
+    if groups.get(key):
+        name = name + INSTANCE_SEPARATOR + str(groups[key])
+    return name
+
+
+def get_group_relevance(strategy, cur_group):
+    """Relevance of a container group: its own expression, else its applicability.
+
+    Falling back on ``${container}>=1`` keeps the group hidden whenever the
+    activity was not reached, instead of showing an empty page.
+    """
+    expression = getattr(cur_group, "expression", None)
+    if expression:
+        serialized = strategy.get_tricc_operation_expression(expression)
+        if serialized:
+            return serialized
+    if not hasattr(cur_group, "scv"):
+        return None
+    return strategy.get_tricc_operation_expression(
+        TriccOperation(TriccOperator.ISTRUE, [cur_group])
+    )
+
 
 def start_group(
     strategy, cur_group, groups, df_survey, df_calculate, relevance=False, **kargs
 ):
-    name = cur_group.scv()
-    if name in groups:
-        groups[name] += 1
-        name = name + INSTANCE_SEPARATOR + str(groups[name])
-
+    key = cur_group.scv() if hasattr(cur_group, "scv") else get_export_name(cur_group)
+    if key in groups:
+        groups[key] += 1
     else:
-        groups[name] = 0
-    relevance = None
-    if hasattr(cur_group, "expression") and cur_group.expression:
-        relevance = strategy.get_tricc_operation_expression(cur_group.expression)
+        groups[key] = 0
+    name = group_export_name(cur_group, groups)
+    relevance = get_group_relevance(strategy, cur_group)
 
     ## group
     values = []
@@ -84,11 +136,7 @@ def end_group(cur_group, groups, df_survey, **kargs):
         elif column == "relevance":
             values.append("")
         elif column in ("name"):
-            value = get_attr_if_exists(cur_group, column, SURVEY_MAP)
-
-            if get_export_name(cur_group) in groups:
-                value = value + "_" + str(groups[get_export_name(cur_group)])
-            values.append(value)
+            values.append(group_export_name(cur_group, groups))
         else:
             values.append(get_xfrom_trad(cur_group, column, SURVEY_MAP))
     df_survey.loc[len(df_survey)] = values
@@ -137,7 +185,7 @@ ODK_TRICC_TYPE_MAP = {
     'text': "text",
     'date': "date",
     'select_option': "",
-    'not_available': "",
+    'not_available': "select_one",
     'quantity': "",
     'rhombus': "",
     'goto': "",
@@ -149,6 +197,7 @@ ODK_TRICC_TYPE_MAP = {
     'bridge': "calculate",
     'context': "",
     'help-message': "note",
+    'hint-message': "note",
 }
 
 GROUP_TRICC_TYPE = [TriccRefMixin(system='tricc_type', code='process_start]').scv()]
@@ -177,7 +226,48 @@ OPERATOR_MAP = {
     "EQUAL" : '='
 }
 
-CHOICE_MAP = {"list_name": "list_name", "value": "name", **langs.get_trads_map("label")}
+CHOICE_MAP = {
+    "list_name": "list_name",
+    "value": "name",
+    **langs.get_trads_map("label"),
+    "media::image": "image",
+}
+
+
+def empty_survey_df():
+    """Empty survey sheet; object dtype keeps mixed XLSForm cell values on pandas 3."""
+    return pd.DataFrame({col: pd.Series(dtype=object) for col in SURVEY_MAP})
+
+
+def survey_row(**fields):
+    """Build a survey row aligned to SURVEY_MAP columns."""
+    row = {col: "" for col in SURVEY_MAP}
+    for key, value in fields.items():
+        if key in row:
+            row[key] = "" if value is None else value
+        elif key == "label" and "label" not in row:
+            for col in row:
+                if col == "label" or col.startswith("label::"):
+                    row[col] = "" if value is None else value
+    return [row[col] for col in SURVEY_MAP]
+
+
+def empty_choice_df():
+    """Empty choices sheet; object dtype keeps mixed XLSForm cell values on pandas 3."""
+    return pd.DataFrame({col: pd.Series(dtype=object) for col in CHOICE_MAP})
+
+
+def choice_row(**fields):
+    """Build a choices row aligned to CHOICE_MAP columns."""
+    row = {col: "" for col in CHOICE_MAP}
+    for key, value in fields.items():
+        if key in row:
+            row[key] = "" if value is None else value
+        elif key == "label":
+            for col in row:
+                if col == "label" or col.startswith("label::"):
+                    row[col] = "" if value is None else value
+    return [row[col] for col in CHOICE_MAP]
 
 
 TRAD_MAP = ["label", "constraint_message", "required_message", "hint", "help"]
@@ -283,6 +373,7 @@ def get_diagnostic_add_line(diags, df_choice):
             "tricc_diag_add",
             get_export_name(diag),
             *list(langs.get_trads(diag.display, True).values()),
+            "",
         ]
     label = langs.get_trads("Add a missing diagnostic", force_dict=True)
     empty = langs.get_trads("", force_dict=True)
@@ -603,12 +694,91 @@ def add_bracket_to_list_elm(list_terms):
     return cleaned
 
 
+def _odk_safe_name(name):
+    """XLSForm names: only [0-9A-Za-z_]."""
+    return clean_name(str(name))
+
+
+BOOLEAN_EXPORT = {
+    True: 1,
+    False: 0,
+    "true": 1,
+    "false": 0,
+}
+
+
+def _export_static_value(value):
+    """Literals: $this → '.', bools as 1/0, other strings quoted."""
+    if value == "$this":
+        return "."
+    if isinstance(value, bool) or value in BOOLEAN_EXPORT:
+        return BOOLEAN_EXPORT.get(value, 1 if value else 0)
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str):
+        return f"'{value}'"
+    return value
+
+
 def get_export_name(node):
+    """ODK survey name / operand literal. Concept code; $this becomes '.'."""
+    if node is None:
+        return ""
+    if node == "$this":
+        return "."
+    if isinstance(node, bool):
+        return 1 if node else 0
+    if isinstance(node, (int, float)):
+        return node
+    if isinstance(node, TriccStatic):
+        return _export_static_value(node.value)
+    if isinstance(node, TriccReference):
+        if node.value == "$this":
+            return "."
+        return get_reference_export_name(node.value)
     if isinstance(node, str):
-        return clean_name(node)
-    elif isinstance(node, TriccStatic):
-        return str(node.value)
-    return clean_name(node.scv())
+        code = get_code_from_scv(node)
+        return _suffix_export_name(
+            _odk_safe_name(code if code else node),
+            get_instance_from_scv(node),
+            get_repeat_from_scv(node),
+        )
+    code = getattr(node, "code", None)
+    if not code and hasattr(node, "scv"):
+        scv = node.scv()
+        code = get_code_from_scv(scv) or scv
+    return _suffix_export_name(
+        _odk_safe_name(str(code or node)),
+        getattr(node, "instance", None),
+        getattr(node, "repeat", None),
+    )
+
+
+def get_reference_export_name(value):
+    """Export name of an authored reference.
+
+    A reference keeps the dotted form it was written in (``etat.r.011``) while the
+    field was named from the code alone, because ``get_elm_details`` takes the
+    first dotted segment as the system. Only references get that split: a bare
+    concept code such as ``r.006`` keeps all of its dots.
+    """
+    return get_export_name(reference_to_scv(value))
+
+
+def _suffix_export_name(name, instance, repeat):
+    """Distinguish instances and repeats, which are different survey fields.
+
+    An instance is the same collection asked once (value inherited); a repeat is
+    a deliberate re-ask with no inheritance. Both must therefore serialise to
+    distinct names.
+    """
+    if instance not in (None, 0, 1, "0", "1"):
+        name = f"{name}{INSTANCE_SEPARATOR}{instance}"
+    # repeat 1 is the base collection (an omitted repeat means 1), so like
+    # instance 1 it carries no suffix.
+    if repeat not in (None, 0, 1, "0", "1"):
+        name = f"{name}{REPEAT_SEPARATOR}{repeat}"
+    return name
 
 
 def get_list_names(list):
@@ -621,15 +791,19 @@ def get_list_names(list):
     return names
 
 def convert_basic(node):
-    name = clean_name(node.scv())
+    name = get_export_name(node)
     label = node.display
-    archetype = get_archetype(node).scv()
     display_type = getattr(node, 'display_type', None)
-    odk_type = ODK_TRICC_TYPE_MAP.get(
-        display_type.code if display_type else 'calculate'
-    )
-
-        
+    code = display_type.code if display_type else 'calculate'
+    odk_type = ODK_TRICC_TYPE_MAP.get(code)
+    if not odk_type:
+        # "Question with no type" is a hard XLSForm error, so an unmapped display
+        # type still has to land on something printable.
+        odk_type = "note" if label else "calculate"
+        logger.warning(
+            f"{node.scv()}: display type '{code}' has no XLSForm mapping, "
+            f"exported as {odk_type}"
+        )
     return (name, label, odk_type)
 
 
@@ -638,33 +812,112 @@ def convert_note(G, node, processed_nodes, strategy, df_survey, df_choices, **kw
         G, node, processed_nodes, strategy, df_survey,
         df_choices, **kwargs
     )
+    if survey_row:
+        df_survey.loc[len(df_survey)] = survey_row
             
 # Create helper to generate relevance from path in graph 
 # for Activity end the relevance will be the expression if there is no expression 
 
+def calculate_sheet(strategy, df_survey, **kwargs):
+    """Frame that lands at the **root** of the survey.
+
+    A calculate nested in a group is only evaluated while that group is relevant,
+    so every calculate is collected apart and appended after the last ``end group``
+    (see ``XLSFormStrategy._with_calculates_on_survey``).
+    """
+    dest = kwargs.get("df_calculate")
+    if dest is None:
+        dest = getattr(strategy, "df_calculate", None)
+    return df_survey if dest is None else dest
+
+
+def add_reached_marker(
+    G, node, processed_nodes, strategy, df_survey, odk_type="calculate",
+    optional=False, **kwargs
+):
+    """Emit a calculate holding 1 while the flow reaches ``node``.
+
+    Bridges, rhombus and activity applicability all share this shape: the path
+    condition goes in ``relevance`` and the value is the constant 1, so anything
+    downstream can test ``${name}>=1``. XLSForm forbids an empty calculation, so
+    the constant is what keeps the row valid when the node has no expression.
+
+    The row goes to the root of the form, never inside the container group: an
+    activity's applicability is read from outside that group.
+    """
+    name, label, _ = convert_basic(node)
+    relevance = get_relevance(G, node, processed_nodes, strategy, **kwargs) or ""
+    if optional and strategy is not None:
+        # Kept only if something ends up pointing at it; see
+        # XLSFormStrategy._prune_unreferenced_markers.
+        strategy.optional_marker_names.add(name)
+    dest = calculate_sheet(strategy, df_survey, **kwargs)
+    dest.loc[len(dest)] = survey_row(
+        type=odk_type,
+        name=name,
+        label=label or "",
+        relevance=relevance,
+        calculation=TRICC_REACHED_CALCULATION,
+    )
+    return True
+
+
 def convert_calculate(G, node, processed_nodes, out_strategy, df_survey, **kwargs):
     name, label, x = convert_basic(node)
-    data_condition = convert_expression(node.expression, node.context, G, node, processed_nodes, out_strategy, **kwargs )
+    data_condition = convert_expression(
+        node.expression, node.context, G, node, processed_nodes, out_strategy, **kwargs
+    ) or ''
+    relevance = get_relevance(G, node, processed_nodes, out_strategy, **kwargs) or ''
+    if not str(data_condition).strip():
+        # No own expression: the node is a "reached here" marker, same shape as a
+        # bridge. Dropping it left every ${name} that referenced it dangling.
+        data_condition = TRICC_REACHED_CALCULATION
+    dest = calculate_sheet(out_strategy, df_survey, **kwargs)
+    dest.loc[len(dest)] = survey_row(
+        type="calculate",
+        name=name,
+        label=label or "",
+        relevance=relevance,
+        calculation=data_condition,
+    )
 
-    df_survey.loc[len(df_survey)] = [
-        'calculate',
-        name,
-        label,
-        '',  # hint
-        '',  # help
-        '',  # default
-        '',  # 'appearance', clean_name
-        '',  # 'constraint', 
-        '',  # 'constraint_message'
-        '',  # 'relevance'
-        '',  # 'disabled'
-        '',  # 'required'
-        '',  # 'required message'
-        '',  # 'read only'
-        data_condition,  # 'expression'
-        '',  # 'repeat_count'
-        ''  # 'image'  
-    ]
+def _builder_key(ref):
+    if ref is None:
+        return None
+    if hasattr(ref, "scv"):
+        return ref.scv()
+    return str(ref)
+
+
+ARCHETYPE_ALIASES = {
+    "logic": "calculate",
+    "display": "note",
+    "segment": "start",
+    "intervention": "start",
+}
+
+
+def builder_for(node):
+    display_type = getattr(node, "display_type", None)
+    keys = []
+    if display_type is not None:
+        keys.append(_builder_key(display_type))
+        code = getattr(display_type, "code", None)
+        if code:
+            keys.append(TriccRefMixin(system="tricc_type", code=code).scv())
+    arch = get_archetype(node)
+    if arch:
+        keys.append(arch.scv())
+        code = getattr(arch, "code", None)
+        if code in ARCHETYPE_ALIASES:
+            keys.append(TriccRefMixin(system="tricc_type", code=ARCHETYPE_ALIASES[code]).scv())
+        if code:
+            keys.append(TriccRefMixin(system="tricc_type", code=code).scv())
+    for key in keys:
+        if key and key in TRICC_BUILDERS:
+            return TRICC_BUILDERS[key]
+    return None
+
 
 def convert(
     G,
@@ -674,110 +927,80 @@ def convert(
     df_choices,
     stashed_nodes,
     out_strategy,
+    force=False,
     **kwargs
 ):
-    if is_ready_to_process(G, node, processed_nodes, stashed_nodes):
-        archetype = get_archetype(node).scv()
-        display_type = getattr(node,'display_type', None)
-        if display_type and display_type in  TRICC_BUILDERS:
-            TRICC_BUILDERS[display_type](G, node, processed_nodes, out_strategy, df_survey=df_survey, df_choices=df_choices)
+    """Convert `node`; `force` emits it even if the walk never reached it."""
+    if force or is_ready_to_process(G, node, processed_nodes, stashed_nodes):
+        builder = builder_for(node)
+        if builder:
+            before = len(df_survey)
+            builder(
+                G, node, processed_nodes, out_strategy,
+                df_survey=df_survey, df_choices=df_choices, **kwargs
+            )
+            # A question's help box is expanded into an opt-in select and the
+            # note it reveals, placed right after the question - only for nodes
+            # that actually printed a row (calculates go to df_calculate).
+            if len(df_survey) > before:
+                inject_node_help(
+                    G, node, processed_nodes, out_strategy,
+                    df_survey, df_choices, **kwargs
+                )
             return True
-        elif archetype and archetype in  TRICC_BUILDERS:
-            TRICC_BUILDERS[archetype](G, node, processed_nodes, out_strategy, df_survey=df_survey, df_choices=df_choices)
-            return True
-        elif not archetype:
-            logger.error(f"{node.scv()}: missing type")
-            exit()
-        else:
-            logger.error(f"{node.scv()}: no converter for archetype : {archetype} and displaytype {display_type}")
-            exit()
-
-def get_value(processed_nodes, ref, strategy, prev=None):
-
-    if isinstance(ref, (TriccReference)):
-        svc = processed_nodes.get_latest_matching_str(
-            ref.value.split('::')[0]
+        logger.warning(
+            f"{node.scv()}: no converter for {get_archetype(node)} "
+            f"display_type={getattr(node, 'display_type', None)}; skipping"
         )
-        return strategy.get_tricc_operation_operand(TriccReference(svc))
-    elif ref == '$this':
-        if prev:
-            return strategy.get_tricc_operation_operand(TriccReference(prev))
-        else:
-            return strategy.get_tricc_operation_operand(ref)
-    else:
-        if isinstance(ref, str) and ref in processed_nodes:
-            return strategy.get_tricc_operation_operand(TriccReference(ref))
-        else:
-            return strategy.get_tricc_operation_operand(ref)
-#Move to base export strategy?
+        return True
+
 def convert_expression(expression, activity, G, node, processed_nodes, out_strategy, prev=None, **kwargs ):
-    if isinstance(activity, TriccActivity):
-        activity_operation = TriccOperation(TriccOperator.ISTRUE, [TriccReference(activity.scv())])
-        activity_expression = out_strategy.get_tricc_operation_expression(activity_operation)
-    else:
-        activity_expression = None
-    if expression:
-        references = [
-            convert_expression(
-                exp,
-                None,
-                G,
-                node,
-                processed_nodes,
-                out_strategy,
-                **kwargs
-            ) if isinstance(
-                    exp,
-                    TriccOperation
-            ) else get_value(processed_nodes, exp, out_strategy, prev) for exp in expression.reference
-        ]
-        expression = out_strategy.get_tricc_operation_expression(expression)
-    if activity_expression and expression:
-        and_operation = TriccOperation(TriccOperator.AND, [activity_expression, expression])
-        return out_strategy.get_tricc_operation_expression(and_operation)
-    elif expression:
+    export_root = kwargs.get("export_root")
+    wrap_activity = (
+        isinstance(activity, TriccActivity)
+        and export_root is not None
+        and activity is not export_root
+        and getattr(activity, "scv", lambda: None)() != getattr(export_root, "scv", lambda: None)()
+    )
+    parts = []
+    if wrap_activity:
+        parts.append(TriccOperation(TriccOperator.ISTRUE, [activity]))
+    if expression not in (None, "", TriccStatic(True), True):
+        parts.append(expression)
+    if not parts:
+        return None
+    combined = op_and_join(parts) if len(parts) > 1 else parts[0]
+    return _serialize_operation(out_strategy, combined)
+
+
+def _serialize_operation(strategy, expression):
+    if expression is None or expression == TriccStatic(True) or expression is True:
+        return None
+    if isinstance(expression, str):
         return expression
-    elif activity_expression:
-        return activity_expression
-    #  or f'{OPERATOR_MAP[operator]}' if not isinstance(exp, TriccStatic) else exp.value
-    
-#def get_latest_instance(expression, G, node, processed_nodes, **kwargs):
-#    if isinstance(expression, TriccReference):
-#        return get_latest_matching_str(f"{expression.value}::")
-#    else:
-#        return str(exp)
+    if isinstance(expression, TriccOperation):
+        out = strategy.get_tricc_operation_expression(expression)
+    else:
+        out = strategy.get_tricc_operation_operand(expression)
+    if out in (None, "", "1", 1, "true()", "True"):
+        return None
+    return out
+
 
 def get_relevance(G, node, processed_nodes, strategy, **kwargs):
-    # TODO need 2 step approach of to provide the list of activity involved
-    edges = G.in_edges(node.scv(), keys=True, data=True)
-    expressions = list(filter(lambda x: x is not None, [
-        convert_expression(
-            data.get('condition', None),
-            data['activity'],
-            G,
-            node,
-            processed_nodes,
-            strategy,
-            prev=u,
-            **kwargs) for u, v, k, data in edges
-    ]))
-
-    applicability_condition = convert_expression(
-                node.applicability,
-                None,
-                G,
-                node,
-                processed_nodes,
-                strategy,
-                **kwargs
-        ) if node.applicability else None
-    in_condition = or_join(expressions, elm_and=applicability_condition)
-    if applicability_condition and in_condition:
-        return and_join([applicability_condition, in_condition])
-    elif in_condition:
-        return in_condition
-    elif applicability_condition:
-        return applicability_condition
+    """Serialize oo ``get_node_expression`` (in_edges + edge condition)."""
+    if G is None or node is None or not hasattr(node, "scv"):
+        return None
+    cache = kwargs.setdefault("_relevance_cache", {})
+    scv = node.scv()
+    if scv in cache:
+        return cache[scv]
+    cache[scv] = None
+    expr = get_node_expression(G, node, processed_nodes, **kwargs)
+    expr = get_applicability_expression(node, processed_nodes, None, expr)
+    result = _serialize_operation(strategy, expr)
+    cache[scv] = result
+    return result
 
  
 def convert_generic(
@@ -787,26 +1010,23 @@ def convert_generic(
     name, label, odk_type = convert_basic(node)
     data_condition = get_relevance(
         G, node, processed_nodes, strategy, **kwargs
+    ) or ''
+    attrs = getattr(node, "attributes", {}) or {}
+    required = attrs.get("required") or ""
+    if required in (True, "true", "1"):
+        required = "1"
+    elif required in (False, "false", "0"):
+        required = "0"
+    return survey_row(
+        type=odk_type,
+        name=name,
+        label=label or "",
+        hint=_attached_concept_text(strategy, node, "hint") or attrs.get("hint") or "",
+        help=_attached_concept_text(strategy, node, "help") or "",
+        relevance=data_condition,
+        required=required,
+        **({"media::image": attrs.get("image") or attrs.get("data:image") or ""} if "media::image" in SURVEY_MAP else {}),
     )
-    return [
-        odk_type,
-        name,
-        label,
-        '',  # hint
-        '',  # help
-        '',  # default
-        '',  # 'appearance', clean_name
-        '',  # 'constraint', 
-        '',  # 'constraint_message'
-        data_condition,  # 'relevance'
-        '',  # 'disabled'
-        '',  # 'required'
-        '',  # 'required message'
-        '',  # 'read only'
-        '',  # 'expression'
-        '',  # 'repeat_count'
-        ''  # 'image'  
-    ]
     
 
 
@@ -818,12 +1038,16 @@ def add_options(node, df_choices):
     attributes = getattr(node, 'attributes', {}) or {}
     if 'value_set' in attributes and isinstance(attributes['value_set'], dict):  # DrawIO approach prioritized
         vs = attributes['value_set']
-        list_name = vs.get('name') or clean_name("l_" + node.scv(with_instance=False))
+        list_name = vs.get('name') or "l_" + node.scv(with_instance=False)
     else:
         list_name = attributes.get(
             'option_list_name',
-            clean_name("l_"+node.scv(with_instance=False))
+            "l_" + node.scv(with_instance=False)
         )
+    # A value_set name is an scv ("etat|c.004"), and an authored option_list_name is
+    # free text; both reach the survey `type` and the choices sheet, so they go
+    # through the same charset as every other name.
+    list_name = _odk_safe_name(list_name)
 
     list_name_exists = len(df_choices[df_choices['list_name'] == list_name]) > 0
     if list_name_exists:
@@ -841,10 +1065,16 @@ def add_options(node, df_choices):
                         code = concept.get('code', '')
                         display = concept.get('display', code)
                         if code:
+                            image = (
+                                concept.get("image")
+                                or concept.get("data:image")
+                                or ""
+                            )
                             df_choices.loc[len(df_choices)] = [
                                 list_name,
                                 code,  # "name"
                                 display,  # "label"
+                                image,
                             ]
     else:
         # legacy for MC options_*
@@ -856,6 +1086,7 @@ def add_options(node, df_choices):
                 list_name,  # "list_name"
                 getattr(o, 'code', ''),  # "name"
                 getattr(o, 'display', ''),  # "label"
+                getattr(o, 'image', '') or (getattr(o, 'attributes', {}) or {}).get('image', ''),
             ]
 
     return list_name
@@ -868,6 +1099,7 @@ def add_yes_no_options(df_choices):
                 list_name,  # "list_name"
                 o[0],  # "name"
                 o[1],  # "label"
+                "",
             ]
     return list_name
 
@@ -884,27 +1116,39 @@ def convert_input(G, node, processed_nodes, strategy, df_survey, df_choices, **k
     # Align with DrawIO input approach: populate from value_set if present (fixes dh_choices/df_choices not receiving options)
     # This ensures select_one/select_multiple get correct "type list_name" and choices sheet is filled from ValueSet concepts
     attributes = getattr(node, 'attributes', {}) or {}
+    list_name = None
     if 'value_set' in attributes or any(k.startswith('options_') for k in attributes):
         list_name = add_options(node, df_choices)
-        odk_type = row[0]
-        if isinstance(odk_type, str) and odk_type.startswith(('select_one', 'select_multiple')) and list_name:
+    elif is_select_yesno(node):
+        # A yes/no select carries no value_set of its own; without the shared list
+        # it exported as a bare "select_one", which is not a valid XLSForm type.
+        list_name = add_yes_no_options(df_choices)
+    odk_type = row[0]
+    if isinstance(odk_type, str) and odk_type.startswith(('select_one', 'select_multiple')):
+        if list_name:
             row[0] = f"{odk_type} {list_name}"
+        else:
+            logger.warning(f"{node.scv()}: select with no choice list, exported as text")
+            row[0] = "text"
     df_survey.loc[len(df_survey)] = row
-    # Add yes_no choices if needed
-    if 'yes_no' in str(row[0]) or 'yesno' in str(row[0]).lower():
-        add_yes_no_options(df_choices)
 
 
 def convert_rhombus(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    logger.warning("convert_rhombus not implemented")
+    # A rhombus is normally inlined into the relevance of its successors rather
+    # than printed. Some paths still reference it by name though, which left
+    # ${stored_*} undefined, so the row is written and dropped again later if
+    # nothing points at it.
+    return add_reached_marker(
+        G, node, processed_nodes, strategy, df_survey, optional=True, **kwargs
+    )
 
 
 def convert_goto(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    logger.warning("convert_goto not implemented")
+    return True
 
 
 def convert_start(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    logger.warning("convert_start not implemented")
+    return True
 
 
 def convert_activity_start(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -935,100 +1179,130 @@ def convert_activity(
     G, node, processed_nodes, strategy, df_survey,
     df_choices, **kwargs
 ):
-    name, label, odk_type = convert_basic(node)
-    data_condition = get_relevance(
-        G, node, processed_nodes, strategy, **kwargs
+    # The activity calculate is what children test through ISTRUE(activity), i.e.
+    # ${activity}>=1, so it must follow the same reached-marker shape.
+    return add_reached_marker(
+        G, node, processed_nodes, strategy, df_survey, **kwargs
     )
-    df_survey.loc[len(df_survey)] = [
-        odk_type,
-        name,
-        label,
-        '',  # hint
-        '',  # help
-        '',  # default
-        '',  # 'appearance', clean_name
-        '',  # 'constraint', 
-        '',  # 'constraint_message'
-        '',  # 'relevance'
-        '',  # 'disabled'
-        '',  # 'required'
-        '',  # 'required message'
-        '',  # 'read only'
-        data_condition,  # 'expression'
-        '',  # 'repeat_count'
-        ''  # 'image'
-    ]
+
+
+def _attached_concept_text(strategy, node, key):
+    """Resolve a `hint`/`help` attribute to the text it points at.
+
+    A draw.io hint/help box is parsed as a concept of its own and the question
+    only keeps a reference to it (see `set_attach_attr`), so the raw attribute
+    is an id. Printing that id in the column is never right; fall back to the
+    attribute itself only when it is inline text rather than a known concept.
+    """
+    ref = (getattr(node, "attributes", None) or {}).get(key)
+    if not ref or not isinstance(ref, str):
+        return ""
+    project = getattr(strategy, "project", None)
+    if project is None:
+        return ""
+    concept = get_concept_from_project(project, get_code_from_scv(ref) or ref)
+    if concept is None:
+        return ""
+    return concept.get("display") or ""
+
+
+def extract_help_title(message):
+    """Split a leading ``[title]`` / ``**[title]**`` off a help message.
+
+    Authors write the help box as "[title]<br><br>body": the title labels the
+    opt-in choice and the body becomes the note that opting in reveals.
+    Returns (title or None, body).
+    """
+    if not isinstance(message, str) or not message:
+        return None, ""
+    plain = remove_html(message)
+    for opener, closer in (("**[", "]**"), ("[", "]")):
+        if plain.startswith(opener):
+            end = plain.find(closer, len(opener))
+            if end != -1:
+                return plain[len(opener):end].strip(), plain[end + len(closer):].strip()
+    return None, plain.strip()
+
+
+def _more_info_counter(df_choices):
+    """How many more_info lists exist already - each help gets its own."""
+    if len(df_choices) == 0 or "list_name" not in df_choices:
+        return 0
+    return int(df_choices["list_name"].astype(str).str.startswith("more_info").sum())
+
+
+def get_more_info_select(strategy, base_name, relevance, list_name):
+    return survey_row(
+        type=f"select_one {list_name}",
+        name=f"{base_name}_optin",
+        label=strategy.get_empty_label(),
+        relevance=relevance,
+    )
+
+
+def get_more_info_message(strategy, base_name, message):
+    return survey_row(
+        type="note",
+        name=base_name,
+        label=message,
+        relevance=f"${{{base_name}_optin}} = 1",
+    )
+
+
+def get_more_info_choice(strategy, list_name, title=None):
+    return choice_row(
+        list_name=list_name,
+        value="1",
+        label=title or "More information",
+    )
+
+
+def inject_more_info(strategy, base_name, relevance, message, df_survey, df_choices):
+    """Emit a help message as an opt-in select plus the note it reveals.
+
+    Each help gets its own single-option list (`more_info_<n>`) so the option
+    can be labelled with that help's own title.
+    """
+    title, stripped_message = extract_help_title(message)
+    if not stripped_message:
+        return False
+    list_name = f"more_info_{_more_info_counter(df_choices)}"
+    df_survey.loc[len(df_survey)] = get_more_info_select(
+        strategy, base_name, relevance, list_name
+    )
+    df_survey.loc[len(df_survey)] = get_more_info_message(
+        strategy, base_name, stripped_message
+    )
+    df_choices.loc[len(df_choices)] = get_more_info_choice(strategy, list_name, title)
+    return True
+
+
+def inject_node_help(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
+    """Expand the help attached to `node`, right after the node's own row."""
+    message = _attached_concept_text(strategy, node, "help")
+    if not message:
+        return False
+    return inject_more_info(
+        strategy,
+        f"{get_export_name(node)}_more_info",
+        get_relevance(G, node, processed_nodes, strategy, **kwargs) or "",
+        message,
+        df_survey,
+        df_choices,
+    )
 
 
 def convert_help_message(G, node, processed_nodes, out_strategy, df_survey, df_choices, **kwargs):
-    base_name = get_export_name(node)
-    relevance = get_relevance(G, node, processed_nodes, out_strategy) or ''
-    message = node.display or ''
-    title, stripped_message = extract_help_title(message)
-    df_survey.loc[len(df_survey)] = get_more_info_select(out_strategy, base_name, relevance)
-    df_survey.loc[len(df_survey)] = get_more_info_message(out_strategy, base_name, stripped_message)
-    if len(df_choices[df_choices["list_name"] == "more_info"]) == 0:
-        df_choices.loc[len(df_choices)] = get_more_info_choice(out_strategy, title)
+    """A standalone help box that reached the walk as a node of its own."""
+    inject_more_info(
+        out_strategy,
+        get_export_name(node),
+        get_relevance(G, node, processed_nodes, out_strategy, **kwargs) or "",
+        node.display or "",
+        df_survey,
+        df_choices,
+    )
     return True
-
-def extract_help_title(message):
-    if not message:
-        return "More information", ""
-    lines = message.split('\n')
-    title = lines[0].strip() if lines else "More information"
-    stripped_message = '\n'.join(lines[1:]).strip() if len(lines) > 1 else message.strip()
-    return title, stripped_message
-
-def get_more_info_select(strategy, base_name, relevance):
-    values = []
-    for column in SURVEY_MAP:
-        if column == "type":
-            values.append("select_one more_info")
-        elif column == "label":
-            values.append(strategy.get_empty_label())
-        elif column == "name":
-            values.append(base_name + "_optin")
-        elif column == "relevance":
-            values.append(relevance)
-        else:
-            values.append(get_xfrom_trad(strategy, column, SURVEY_MAP))
-    return values
-
-def get_more_info_message(strategy, base_name, message):
-    values = []
-    for column in SURVEY_MAP:
-        if column == "type":
-            values.append("note")
-        elif column == "name":
-            values.append(base_name)
-        elif column == "relevance":
-            values.append(f"${{{base_name}_optin}} = 1")
-        elif column.startswith("label"):
-            arr = column.split("::")
-            column = arr[0]
-            trad = arr[1] if len(arr) == 2 else None
-            values.append(langs.get_trads(message, trad=trad))
-        else:
-            values.append(get_xfrom_trad(strategy, column, SURVEY_MAP, clean_html=True))
-    return values
-
-def get_more_info_choice(strategy, title=None):
-    if title is None:
-        title = "More information"
-    values = []
-    for column in CHOICE_MAP:
-        if column == "list_name":
-            values.append("more_info")
-        elif column == "value":
-            values.append("1")
-        elif column.startswith("label"):
-            arr = column.split("::")
-            column = arr[0]
-            trad = arr[1] if len(arr) == 2 else None
-            values.append(langs.get_trads(title, trad=trad))
-        else:
-            values.append(get_xfrom_trad(strategy, None, column, CHOICE_MAP, True))
-    return values
 
 
 def convert_hint_message(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -1036,11 +1310,11 @@ def convert_hint_message(G, node, processed_nodes, strategy, df_survey, df_choic
 
 
 def convert_not(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    logger.warning("convert_not not implemented")
+    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices=df_choices, **kwargs)
 
 
 def convert_end(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    return convert_calculate(G, node, processed_nodes, strategy, df_survey, df_choices=df_choices, **kwargs)
+    return True
 
 
 def convert_activity_end(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -1055,8 +1329,36 @@ def convert_page(G, node, processed_nodes, strategy, df_survey, df_choices, **kw
     logger.warning("convert_page not implemented")
 
 
+def add_not_available_option(node, df_choices):
+    """Single-option select_one, value ``1`` (oo SelectNotAvailable)."""
+    attributes = getattr(node, "attributes", {}) or {}
+    list_name = _odk_safe_name(
+        attributes.get("option_list_name")
+        or attributes.get("list_name")
+        or "l_" + get_export_name(node)
+    )
+    if len(df_choices[df_choices["list_name"] == list_name]) == 0:
+        df_choices.loc[len(df_choices)] = [
+            list_name,
+            "1",
+            node.display or "Not available",
+            "",
+        ]
+    return list_name
+
+
 def convert_not_available(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    logger.warning("convert_not_available not implemented")
+    row = convert_generic(
+        G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs
+    )
+    list_name = add_not_available_option(node, df_choices)
+    odk_type = row[0] if row else "select_one"
+    if isinstance(odk_type, str) and odk_type.startswith("select"):
+        row[0] = f"select_one {list_name}"
+    else:
+        row[0] = f"select_one {list_name}"
+    df_survey.loc[len(df_survey)] = row
+    return True
 
 
 def convert_quantity(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
@@ -1064,30 +1366,9 @@ def convert_quantity(G, node, processed_nodes, strategy, df_survey, df_choices, 
 
 
 def convert_bridge(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):
-    name, label, odk_type = convert_basic(node)
-    data_condition = get_relevance(
-        G, node, processed_nodes, strategy, **kwargs
+    return add_reached_marker(
+        G, node, processed_nodes, strategy, df_survey, **kwargs
     )
-    df_survey.loc[len(df_survey)] = [
-        'calculate',
-        name,
-        label,
-        '',  # hint
-        '',  # help
-        '',  # default
-        '',  # 'appearance', clean_name
-        '',  # 'constraint',
-        '',  # 'constraint_message'
-        data_condition,  # 'relevance' - bridge's own relevance as expression
-        '',  # 'disabled'
-        '',  # 'required'
-        '',  # 'required message'
-        '',  # 'read only'
-        '1',  # 'expression' - always true when relevant
-        '',  # 'repeat_count'
-        ''  # 'image'
-    ]
-    return True
 
 
 def convert_wait(G, node, processed_nodes, strategy, df_survey, df_choices, **kwargs):

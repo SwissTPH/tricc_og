@@ -13,7 +13,7 @@ TYPE_MAP = {
     },
     TriccNodeType.activity_start: {
         "objects": ["UserObject", "object"],
-        "attributes": ['parent', 'parent', 'instance', 'applicability'],
+        "attributes": ['parent', 'applicability'],
         "mandatory_attributes": ["label", "name"],
         'archetype': 'sequence'
     
@@ -260,7 +260,7 @@ TYPE_MAP = {
     },
     TriccNodeType.goto: {
         "objects": ["UserObject", "object"],
-        "attributes": ["instance", "priority"],
+        "attributes": ["priority"],
         "mandatory_attributes": ["link", "label", "name"],
         'archetype': 'sequence'
     },

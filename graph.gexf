@@ -1,0 +1,106 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.gexf.net/1.2draft http://www.gexf.net/1.2draft/gexf.xsd" version="1.2">
+  <meta lastmodifieddate="2025-09-06">
+    <creator>NetworkX 3.5</creator>
+  </meta>
+  <graph defaultedgetype="directed" mode="static" name="">
+    <attributes mode="static" class="edge">
+      <attribute id="2" title="flow_type" type="string" />
+      <attribute id="3" title="activity" type="string" />
+      <attribute id="4" title="networkx_key" type="long" />
+    </attributes>
+    <attributes mode="static" class="node">
+      <attribute id="0" title="x" type="double" />
+      <attribute id="1" title="y" type="double" />
+    </attributes>
+    <nodes>
+      <node id="cpg-common-processes|registration" label="Start">
+        <attvalues>
+          <attvalue for="0" value="0.5" />
+          <attvalue for="1" value="0.0" />
+        </attvalues>
+      </node>
+      <node id="default|label_cwH_YQBPK_zhQBdjSrPG_16" label="Okay I will not ask you further">
+        <attvalues>
+          <attvalue for="0" value="0.8333333333333333" />
+          <attvalue for="1" value="-0.4" />
+        </attvalues>
+      </node>
+      <node id="default|label_cwH_YQBPK_zhQBdjSrPG_13" label="Super! I hope you continue to be happy!">
+        <attvalues>
+          <attvalue for="0" value="1.4999999999999998" />
+          <attvalue for="1" value="-0.4" />
+        </attvalues>
+      </node>
+      <node id="default|select_mood" label="How are you today?">
+        <attvalues>
+          <attvalue for="0" value="1.0" />
+          <attvalue for="1" value="-0.2" />
+        </attvalues>
+      </node>
+      <node id="default|lko_ds_c" label="cat">
+        <attvalues>
+          <attvalue for="0" value="1.1666666666666665" />
+          <attvalue for="1" value="-0.4" />
+        </attvalues>
+      </node>
+      <node id="default|next_Gzp0Gp85LDhMjWFTzvWT_3" label="End of Workflow">
+        <attvalues>
+          <attvalue for="0" value="1.6666666666666663" />
+          <attvalue for="1" value="-0.6000000000000001" />
+        </attvalues>
+      </node>
+    </nodes>
+    <edges>
+      <edge source="cpg-common-processes|registration" target="default|select_mood" id="0">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Mood" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="default|label_cwH_YQBPK_zhQBdjSrPG_16" target="default|next_Gzp0Gp85LDhMjWFTzvWT_3" id="1">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Mood" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="default|label_cwH_YQBPK_zhQBdjSrPG_13" target="default|next_Gzp0Gp85LDhMjWFTzvWT_3" id="2">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Mood" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="default|select_mood" target="default|label_cwH_YQBPK_zhQBdjSrPG_16" id="3">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Mood" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="default|select_mood" target="default|lko_ds_c" id="4">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Mood" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="default|select_mood" target="default|label_cwH_YQBPK_zhQBdjSrPG_13" id="5">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Mood" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="default|lko_ds_c" target="default|next_Gzp0Gp85LDhMjWFTzvWT_3" id="6">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Mood" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+    </edges>
+  </graph>
+</gexf>
