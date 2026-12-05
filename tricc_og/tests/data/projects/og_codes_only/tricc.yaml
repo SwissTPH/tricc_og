@@ -1,0 +1,27 @@
+# tricc_og (migration/17): codes-only activities take their texts from the terminology;
+# two interventions share an activity file; a legacy form_id is ignored.
+title: Codes only
+id: codes-only
+input_strategy: YamlStrategy
+output_strategies:
+  - XLSFormStrategy
+parameters:
+  languages: {default: en, available: [en]}
+terminology:
+  - terminology/*.codesystem.json
+default_code_system: http://example.org/fhir/CodeSystem/demo
+decision_tables:
+  - tables/*.yaml
+interventions:
+  - id: child
+    name: codes_child
+    title: Child
+    activity:
+      - activities/common.activity.yaml
+      - activities/child.activity.yaml
+    start: {on: demand, condition: '"age_in_months" >= 2'}
+  - id: followup
+    title: Follow-up
+    activity:
+      - activities/common.activity.yaml
+    start: {on: follow_up, intervention: child, due: 3 d, window: {before: 0 d, after: 4 d}}

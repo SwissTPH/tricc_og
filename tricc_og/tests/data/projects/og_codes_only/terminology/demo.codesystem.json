@@ -1,0 +1,12 @@
+{
+  "resourceType": "CodeSystem", "id": "demo", "name": "demo",
+  "url": "http://example.org/fhir/CodeSystem/demo", "status": "draft", "content": "complete",
+  "concept": [
+    {"code": "DEMO.FEVER", "display": "Does the child have fever?",
+     "designation": [{"use": {"system": "https://tricc.org/CodeSystem/designation-use", "code": "hint"}, "value": "Ask the caregiver"}]},
+    {"code": "age_in_months", "display": "Age (months)"},
+    {"code": "DEMO.DANGER", "display": "Danger signs",
+     "concept": [{"code": "DEMO.DANGER.lethargic", "display": "Lethargic"},
+                 {"code": "DEMO.DANGER.convulsions", "display": "Convulsions"}]}
+  ]
+}

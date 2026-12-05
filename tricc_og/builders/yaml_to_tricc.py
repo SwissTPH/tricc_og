@@ -11,6 +11,7 @@ import re
 from typing import Any, Dict, Optional, Tuple
 
 from tricc_og.builders.datadictionnary import add_concept
+from tricc_og.builders.terminology import concept_text
 from tricc_og.builders.drawio_to_tricc import (
     TRICC_LIST_NAME,
     process_edge,
@@ -308,7 +309,16 @@ def _create_node(project, container, ynode, instance_cache):
         system, code = concept_ref
     else:
         system, code = split_system_code(None, ynode.id)
-    display = yaml_text(ynode.label) or ynode.name or (concept_ref[1] if concept_ref else ynode.id)
+    # codes-only YAML: texts come from the project terminology (oo 20261008)
+    term_code = ynode.name or (
+        ynode.concept.get("code") if isinstance(ynode.concept, dict) else ynode.concept
+    )
+    display = (
+        yaml_text(ynode.label)
+        or concept_text(project, term_code)
+        or ynode.name
+        or (concept_ref[1] if concept_ref else ynode.id)
+    )
 
     repeat = ynode.repeat
     cache_key = (system, code, repeat)
@@ -374,6 +384,8 @@ def _create_node(project, container, ynode, instance_cache):
             node.attributes["required"] = ynode.required
         for extra in ("save", "min", "max", "hint", "help", "context", "period", "source"):
             val = yaml_text(getattr(ynode, extra, None))
+            if val is None and extra in ("hint", "help"):
+                val = concept_text(project, term_code, use=extra)
             if val is not None:
                 concept_attrs[extra] = val
                 node.attributes[extra] = val
@@ -424,7 +436,10 @@ def _attach_options(project, node, ynode) -> None:
             opt_system, opt_code = concept_ref
         else:
             opt_system, opt_code = split_system_code(None, opt.id)
-        label = yaml_text(opt.label) or opt_code
+        opt_term = opt.name or (
+            opt.concept.get("code") if isinstance(opt.concept, dict) else opt.concept
+        )
+        label = yaml_text(opt.label) or concept_text(project, opt_term) or opt_code
         opt_attrs = {"id": opt.id, "parent": node.scv(), "concept_type": "value/code"}
         if opt.relevance:
             opt_attrs["relevance"] = opt.relevance

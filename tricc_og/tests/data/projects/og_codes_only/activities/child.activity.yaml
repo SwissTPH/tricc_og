@@ -1,0 +1,9 @@
+id: child_only
+title: Child only
+nodes:
+  - {id: s, type: activity_start}
+  - {id: n, type: note, name: child_note, label: "Child note"}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: n}
+  - {source: n, target: e}

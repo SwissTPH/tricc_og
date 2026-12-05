@@ -153,7 +153,7 @@ class YamlActivity(BaseModel):
 class YamlStrategy(BaseInputStrategy):
     processes = ["main"]
 
-    def execute(self, files, media_path) -> Optional[TriccProject]:
+    def new_project(self, media_path) -> TriccProject:
         code = self.code or "yaml"
         display = self.display or "YAML project"
         project = TriccProject(
@@ -164,6 +164,13 @@ class YamlStrategy(BaseInputStrategy):
         project.code_systems[code] = init_codesystem(code, display)
         project.code_systems["default"] = project.code_systems[code]
         project.value_sets["yesno"] = add_yeno_concepts(project.code_systems[code])
+        return project
+
+    def execute(self, files, media_path, project: Optional[TriccProject] = None) -> Optional[TriccProject]:
+        """Load YAML activities. ``project`` lets the runner load terminology first."""
+        if project is None:
+            project = self.new_project(media_path)
+        seen_ids = {c.attributes.get("id") for c in project.iter_graph_containers()}
 
         for raw in self._load_contents(files):
             if not raw or not str(raw).strip():
@@ -189,6 +196,11 @@ class YamlStrategy(BaseInputStrategy):
                         logger.error(f"Invalid YAML activity definition: {exc}")
                         raise
 
+                    if yaml_activity.id in seen_ids:
+                        # the same file listed twice (e.g. a shared glob) is read once
+                        logger.warning(f"activity {yaml_activity.id} already loaded; skipped")
+                        continue
+                    seen_ids.add(yaml_activity.id)
                     container = create_container_from_yaml(project, yaml_activity)
                     if container is None:
                         continue

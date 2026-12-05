@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional, Union, Set, Iterator, Annotated
+from typing import Any, Dict, List, Optional, Union, Set, Iterator, Annotated
 from pydantic import BaseModel, Field
 from tricc_og.models.base import (
     TriccBaseAbstractModel,
@@ -33,6 +33,20 @@ class TriccProject(TriccBaseAbstractModel, TriccContext):
     # dict of valueset_id: valueset
     value_sets: Dict[str, dict] = {}
     media_path: str = None
+    #: concept code -> CodeSystem concept (with ``_system``), from ``tricc.yaml`` terminology
+    terminology: Dict[str, Any] = Field(default_factory=dict)
+    #: ``tricc.yaml`` (TriccProjectConfig) and the intervention being built, when any
+    config: Any = None
+    intervention: Any = None
+    #: decision table id -> DecisionTable (task 18)
+    decision_tables: Dict[str, Any] = Field(default_factory=dict)
+    parameters: Dict[str, Any] = Field(default_factory=dict)
+
+    def form_name(self) -> Optional[str]:
+        """Name of the form in every output: the intervention ``name`` when declared."""
+        if self.intervention is not None:
+            return self.intervention.intervention_name()
+        return None
 
     def iter_graph_containers(self) -> Iterator[TriccActivity]:
         """Activities and segments (unique by scv). Interventions are separate."""

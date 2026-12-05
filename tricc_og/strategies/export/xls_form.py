@@ -502,6 +502,19 @@ class XLSFormStrategy(BaseExportStrategy):
         return self._set_column(df_survey, "relevance", updates)
 
     def _form_identity(self, containers):
+        form_name = self.project.form_name() if hasattr(self.project, "form_name") else None
+        if form_name:
+            # with interventions the intervention `name` names the form; a drawing's
+            # form_id is legacy and ignored (oo 20261008-intervention-name-replaces-form-id)
+            ignored = sorted({
+                str(c.attributes["form_id"]) for c in containers
+                if (getattr(c, "attributes", None) or {}).get("form_id")
+            } - {form_name})
+            if ignored:
+                logger.warning(
+                    f"form_id {', '.join(ignored)} ignored: the intervention name {form_name} names the form"
+                )
+            return str(form_name), str(self.project.title or form_name)
         form_id = getattr(self.project, "code", None) or "form"
         title = (
             getattr(self.project, "title", None)

@@ -417,6 +417,22 @@ if __name__ == "__main__":
     #     setup_logger("default", "debug.log", logging.INFO)
         
     setup_logger("default", "debug.log", logging.DEBUG)
+    # A project folder (tricc.yaml): one build per intervention and output strategy,
+    # written to {out}/{Strategy}/{intervention_id}/ (migration/17). -O overrides the
+    # project's output_strategies.
+    from tricc_og.runner import find_config, run_project
+
+    if os.path.isdir(in_filepath) and find_config(in_filepath):
+        explicit_output = any(opt == "-O" for opt, _ in opts)
+        results = run_project(
+            in_filepath,
+            out_path or os.path.join(in_filepath, "output"),
+            output_strategies=[output_strategy] if explicit_output else None,
+            transform=transform_strategy,
+        )
+        for (strategy_name, intervention_id), status in results.items():
+            print(f"{strategy_name:22} {intervention_id:24} {status}")
+        sys.exit(0 if all(v == "ok" for v in results.values()) else 1)
 
     first_input = in_filepath.split(",")[0].strip()
     pre, ext = os.path.splitext(first_input)
