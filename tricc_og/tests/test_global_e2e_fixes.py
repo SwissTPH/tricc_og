@@ -252,3 +252,37 @@ def test_page_never_shares_its_scv_with_a_node(tmp_path):
 def test_page_code_unchanged_without_clash(tmp_path):
     project = _load(SAVES, tmp_path)
     assert get_container(project, "page").code == "page"
+
+
+SAVE_CALCULATES = """
+id: page
+title: Page
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: q, type: select_yesno, name: IN.cornea, label: "Cornea treated?"}
+  - {id: c, type: calculate, name: CHE.cornea, label: Saved, calculate: '"IN.cornea" is true'}
+  - {id: d, type: calculate, name: CHE.other, label: Other, calculate: '"CHE.cornea" is true'}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: q}
+  - {source: q, target: c, value: continue}
+  - {source: c, target: d}
+  - {source: d, target: e}
+"""
+
+
+def test_one_code_in_two_systems_gets_two_export_names(tmp_path):
+    """Global 7e60c2d save calculates: IN.X (question) and CHE.X (saved) were one field."""
+    from tricc_og.builders.tricc_to_xls_form import PREFIXED_SYSTEMS
+
+    project = _load(SAVE_CALCULATES, tmp_path)
+    UnlooopStrategy(project).execute()
+    assert PREFIXED_SYSTEMS == {"cornea": {"IN"}}
+    strategy = XLSFormStrategy(project, str(tmp_path), None)
+    strategy.execute()  # ODK Validate: no self-reading field
+    rows = {r["name"]: r for r in strategy.df_survey.to_dict("records")}
+    assert rows["IN_cornea"]["type"].startswith("select_one")
+    assert "${IN_cornea}" in rows["cornea"]["calculation"]
+    assert "${cornea}" in rows["other"]["calculation"]
+

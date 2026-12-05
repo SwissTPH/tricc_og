@@ -75,6 +75,10 @@ class UnlooopStrategy(BaseTransformStrategy):
             except Exception as exc:
                 logger.warning(f"unloop skipped for {container.scv()}: {exc}")
             project.implementations.add(container)
+        # a code held in several systems: one export name per concept (W_EXPORT_NAME)
+        from tricc_og.builders.tricc_to_xls_form import set_export_systems
+
+        set_export_systems(iter_export_containers(project))
         return project
 
     def resolve_activity_links(self, project, containers):

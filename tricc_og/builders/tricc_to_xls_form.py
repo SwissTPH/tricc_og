@@ -1,5 +1,6 @@
 import logging
 import re
+from typing import Dict, Set
 
 import pandas as pd
 
@@ -743,6 +744,46 @@ def xpath_literal(text: str) -> str:
     return "concat(" + ", \"'\", ".join(f"'{p}'" for p in parts) + ")"
 
 
+#: code -> systems whose fields get a ``<system>_`` prefix (set by ``set_export_systems``)
+PREFIXED_SYSTEMS: Dict[str, Set[str]] = {}
+
+
+def set_export_systems(containers) -> Dict[str, Set[str]]:
+    """Give each concept of the form its own export name.
+
+    The export name is the code without its system, so two concepts with one code in
+    two systems (Global 7e60c2d: the question ``IN.B14S2.DE05`` and its save calculate
+    ``CHE.B14S2.DE05``) became one field that read itself. For a code held in several
+    systems, the system with the most nodes keeps the bare name (``B14S2_DE05``); the
+    others are prefixed (``IN_B14S2_DE05``). Set once per transform.
+    """
+    systems: Dict[str, Dict[str, int]] = {}
+    for container in containers:
+        for _, data in container.graph.nodes(data=True):
+            node = data.get("data")
+            system, code = getattr(node, "system", None), getattr(node, "code", None)
+            if not code or not system or system == "default" or node is container:
+                continue
+            counts = systems.setdefault(str(code), {})
+            counts[str(system)] = counts.get(str(system), 0) + 1
+    PREFIXED_SYSTEMS.clear()
+    for code, counts in systems.items():
+        if len(counts) > 1:
+            keep = sorted(counts, key=lambda s: (-counts[s], s))[0]
+            PREFIXED_SYSTEMS[code] = set(counts) - {keep}
+            logger.warning(
+                f"W_EXPORT_NAME: code {code!r} in systems {sorted(counts)}; "
+                f"{', '.join(f'{s}_{code}' for s in sorted(PREFIXED_SYSTEMS[code]))} prefixed"
+            )
+    return PREFIXED_SYSTEMS
+
+
+def _system_name(system, code):
+    if system and str(system) in PREFIXED_SYSTEMS.get(str(code), ()):
+        return f"{system}_{code}"
+    return code
+
+
 def get_export_name(node):
     """ODK survey name / operand literal. Concept code; $this becomes '.'."""
     if node is None:
@@ -762,6 +803,8 @@ def get_export_name(node):
     if isinstance(node, str):
         # a default-system scv has no "|": its code is the text before ::instance / #repeat
         code = get_code_from_scv(node) or _strip_scv_suffix(node)
+        if "|" in node:
+            code = _system_name(node.split("|")[0], code)
         return _suffix_export_name(
             _odk_safe_name(code),
             get_instance_from_scv(node),
@@ -771,6 +814,8 @@ def get_export_name(node):
     if not code and hasattr(node, "scv"):
         scv = node.scv()
         code = get_code_from_scv(scv) or scv
+    elif code:
+        code = _system_name(getattr(node, "system", None), code)
     return _suffix_export_name(
         _odk_safe_name(str(code or node)),
         getattr(node, "instance", None),
