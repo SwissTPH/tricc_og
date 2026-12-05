@@ -152,9 +152,10 @@ def build_project(folder: str, config: TriccProjectConfig, intervention: TriccIn
         block_files = [os.path.join(folder, b.path) for b in config.blocks]
         project = strategy.execute(block_files + files, media_path, project=project)
         if project is not None and intervention.requires:
-            from tricc_og.strategies.transform.requires import required_concepts
+            from tricc_og.strategies.transform.requires import required_concepts, required_options
 
             project.attributes["required_concepts"] = required_concepts(folder, config, intervention)
+            project.attributes["required_options"] = required_options(folder, config, intervention)
     else:
         project = strategy.execute(files, media_path)
         if project is not None:

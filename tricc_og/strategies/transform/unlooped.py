@@ -18,6 +18,7 @@ from networkx.exception import NetworkXNoCycle
 
 from tricc_og.models.base import TriccSequence
 from tricc_og.strategies.transform.calls import apply_calls
+from tricc_og.strategies.transform.option_codes import apply_option_codes
 from tricc_og.strategies.transform.requires import apply_requires
 from tricc_og.strategies.transform.segments import apply_segment_instances
 from tricc_og.strategies.transform.saves import apply_save_calculates
@@ -46,6 +47,8 @@ class UnlooopStrategy(BaseTransformStrategy):
             return project
         containers = list(iter_export_containers(project))
         containers = self.resolve_activity_links(project, containers)
+        # "Q" = "OPT": an option code written as an identifier is the code (oo step 3)
+        apply_option_codes(project, containers)
         # calls (functions, decision tables, retrievals): after gotos/blocks are resolved
         # so rendered copies are covered; bound in walk order (migration/20)
         expanded = apply_calls(project, containers)

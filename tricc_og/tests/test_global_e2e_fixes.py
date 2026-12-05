@@ -189,3 +189,43 @@ def test_authored_determine_diagnosis_segment_is_used(tmp_path):
     assert [s.code for s in segments] == ["classify"]
     assert not any("final.pneumonia" in scv for s in project.activities.values() for scv in s.graph)
 
+
+OPTION_IDENTIFIERS = """
+id: page
+title: Page
+process: main
+nodes:
+  - {id: s, type: start}
+  - id: q
+    type: select_multiple
+    name: CHE.symptoms
+    label: Symptoms
+    options:
+      - {id: o1, name: CHE.fever}
+      - {id: o2, name: CHE.cough}
+  - {id: k, type: select_one, name: CHE.kind, label: Kind, options: [{id: k1, name: CHE.dry}, {id: k2, name: wet}]}
+  - {id: a, type: calculate, name: dry_cough, label: A, calculate: '"CHE.kind" = "CHE.dry" and "CHE.cough" in "CHE.symptoms"'}
+  - {id: b, type: calculate, name: has_fever, label: B, calculate: '"CHE.fever" is true'}
+  - {id: c, type: calculate, name: not_wet, label: C, calculate: '"CHE.kind" != "wet"'}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: q}
+  - {source: q, target: k}
+  - {source: k, target: a}
+  - {source: a, target: b}
+  - {source: b, target: c}
+  - {source: c, target: e}
+"""
+
+
+def test_option_codes_written_as_identifiers(tmp_path):
+    """Global 7e60c2d writes "Q" = "OPT" and "OPT" is true (oo process_reference step 3)."""
+    project = _load(OPTION_IDENTIFIERS, tmp_path)
+    UnlooopStrategy(project).execute()
+    strategy = XLSFormStrategy(project, str(tmp_path), None)
+    strategy.execute()  # raises when pyxform rejects ${dry} / ${fever}
+    rows = dict(zip(strategy.df_survey["name"], strategy.df_survey["calculation"]))
+    assert "'dry'" in rows["dry_cough"] and "selected(${symptoms}, 'cough')" in rows["dry_cough"]
+    assert rows["has_fever"].startswith("selected(${symptoms}, 'fever')")
+    assert "'wet'" in rows["not_wet"]
+

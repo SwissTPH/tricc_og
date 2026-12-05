@@ -196,6 +196,20 @@ def test_requires_reads_the_encounter_first(tmp_path):
     assert node(project, "enc_weight").attributes["context"] == "encounter"
 
 
+def test_required_intervention_provides_final_diagnoses_and_options(tmp_path):
+    from tricc_og.strategies.transform.requires import concepts_of_files, options_of_files
+
+    path = tmp_path / "a.activity.yaml"
+    path.write_text(
+        "id: a\nprocess: main\nnodes:\n"
+        "  - {id: q, type: select_one, name: CHE.fever_for, options: [{id: o1, name: CHE.more_7d}, {id: o2, name: less_7d}]}\n"
+        "  - {id: d, type: proposed_diagnosis, name: CHE.B23.DE94}\n"
+    )
+    concepts = concepts_of_files([str(path)])
+    assert {"CHE|fever_for", "CHE|B23.DE94", "CHE|final.B23.DE94"} <= concepts
+    assert options_of_files([str(path)]) == {"CHE|fever_for": {"more_7d", "less_7d"}}
+
+
 def test_requires_unknown_intervention_is_reported(caplog):
     from tricc_og.models.project_config import TriccInterventionConfig
     from tricc_og.runner import load_project_config

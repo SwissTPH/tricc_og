@@ -59,9 +59,7 @@ def _key(text) -> str:
     return reference_to_scv(str(text).strip('"')).split("::")[0].split("#")[0]
 
 
-def concepts_of_files(paths: List[str]) -> Set[str]:
-    """Concepts recorded by the inputs and calculates of YAML activity files."""
-    found = set()
+def _yaml_nodes(paths: List[str]):
     for path in paths:
         if not path.endswith((".yaml", ".yml")) or not os.path.isfile(path):
             continue
@@ -69,15 +67,43 @@ def concepts_of_files(paths: List[str]) -> Set[str]:
             for doc in yaml.safe_load_all(handle):
                 for activity in doc if isinstance(doc, list) else [doc]:
                     for node in (activity or {}).get("nodes") or []:
-                        if node.get("type") not in FLOW_TYPES and node.get("name"):
-                            found.add(_key(node["name"]))
+                        if isinstance(node, dict):
+                            yield node
+
+
+def concepts_of_files(paths: List[str]) -> Set[str]:
+    """Concepts recorded by the inputs and calculates of YAML activity files.
+
+    A proposed diagnosis also provides its accepted classification ``final.X``: the
+    generated determine-diagnosis segment of that intervention persists it (Global
+    ``*_after_test`` reads ``final.X`` of the first form).
+    """
+    found = set()
+    for node in _yaml_nodes(paths):
+        if node.get("type") not in FLOW_TYPES and node.get("name"):
+            found.add(_key(node["name"]))
+            if node.get("type") == "proposed_diagnosis":
+                found.add(_key(f"final.{node['name']}"))
     return found
 
 
-def required_concepts(folder, config, intervention) -> Set[str]:
+def options_of_files(paths: List[str]) -> Dict[str, Set[str]]:
+    """Option codes of the selects of YAML activity files: {select concept: {codes}}."""
+    found: Dict[str, Set[str]] = {}
+    for node in _yaml_nodes(paths):
+        if node.get("name") and node.get("options"):
+            codes = found.setdefault(_key(node["name"]), set())
+            for option in node["options"] or []:
+                name = option.get("name") if isinstance(option, dict) else option
+                if name:
+                    key = _key(name)
+                    codes.add(key.partition("|")[2] or key)
+    return found
+
+
+def _required_files(folder, config, intervention):
     from tricc_og.runner import intervention_inputs
 
-    found = set()
     known = {i.id: i for i in config.interventions}
     for rid in intervention.requires or []:
         required = known.get(str(rid))
@@ -85,7 +111,22 @@ def required_concepts(folder, config, intervention) -> Set[str]:
             logger.error(f"{E_REQUIRES_UNKNOWN}: intervention {intervention.id} requires unknown {rid!r}")
             continue
         for files in intervention_inputs(folder, config, required).values():
-            found |= concepts_of_files(files)
+            yield files
+
+
+def required_concepts(folder, config, intervention) -> Set[str]:
+    found = set()
+    for files in _required_files(folder, config, intervention):
+        found |= concepts_of_files(files)
+    return found
+
+
+def required_options(folder, config, intervention) -> Dict[str, Set[str]]:
+    """Option codes of the required interventions' selects (read from the encounter)."""
+    found: Dict[str, Set[str]] = {}
+    for files in _required_files(folder, config, intervention):
+        for select, codes in options_of_files(files).items():
+            found.setdefault(select, set()).update(codes)
     return found
 
 
