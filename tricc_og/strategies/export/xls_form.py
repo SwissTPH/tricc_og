@@ -10,6 +10,7 @@ from tricc_og.builders.tricc_to_xls_form import (
     negate_term,
     get_export_name,
     get_reference_export_name,
+    xpath_literal,
     INSTANCE_SEPARATOR,
     REPEAT_SEPARATOR,
 )
@@ -1192,7 +1193,11 @@ class XLSFormStrategy(BaseExportStrategy):
             expr = ref_expressions[i] if ref_expressions and i < len(ref_expressions) else None
 
             code = None
-            # Use only original references for code lookup
+            # Use only original references for code lookup; a reference rewritten by
+            # requires (COALESCE(final.X, enc_final.X)) names the diagnosis first
+            if isinstance(orig_ref, TriccOperation):
+                refs = [r for r in orig_ref.get_references() if isinstance(r, TriccReference)]
+                orig_ref = refs[0] if refs else orig_ref
             if isinstance(orig_ref, TriccReference):
                 code = orig_ref.value
             elif hasattr(orig_ref, 'name'):
@@ -1201,10 +1206,10 @@ class XLSFormStrategy(BaseExportStrategy):
                 code = str(orig_ref)
 
             # For now, use code as display
-            display = code
+            display = str(code)
 
             # Always include comma after diagnosis name
-            parts.append(f"if({expr} = 1, '{display},', '')")
+            parts.append(f"if({expr} = 1, {xpath_literal(display + ',')}, '')")
 
         if parts:
             return f"concat({','.join(parts)})"

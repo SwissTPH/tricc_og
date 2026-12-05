@@ -286,3 +286,9 @@ def test_one_code_in_two_systems_gets_two_export_names(tmp_path):
     assert "${IN_cornea}" in rows["cornea"]["calculation"]
     assert "${cornea}" in rows["other"]["calculation"]
 
+
+def test_diagnosis_list_reads_through_a_coalesce():
+    strategy = XLSFormStrategy.__new__(XLSFormStrategy)
+    ref = TriccOperation(TriccOperator.COALESCE, [TriccReference("final.CHE.d1"), TriccReference("CHE|enc_final.d1")])
+    out = strategy.tricc_operation_diagnosis_list(["coalesce(${final_d1}, ${enc_final_d1})"], [ref])
+    assert out == "concat(if(coalesce(${final_d1}, ${enc_final_d1}) = 1, 'final.CHE.d1,', ''))"
