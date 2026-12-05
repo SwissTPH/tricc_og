@@ -342,7 +342,7 @@ def bind_call(name, args, tables, aliases, binder=None):
     if not (isinstance(table_arg, TriccStatic) and isinstance(table_arg.value, str)):
         raise DecisionTableError("E_DMN_TABLE_NOT_STATIC", f"{name}: the table must be a text literal")
     table_id, _, output = table_arg.value.partition(".")
-    table = tables.get(table_id)
+    table = resolve_table(table_id, tables)
     if table is None:
         known = ", ".join(sorted(tables)) or "none"
         raise DecisionTableError("E_DMN_TABLE_UNKNOWN", f"{name}: no table {table_id!r} (known: {known})")
@@ -384,6 +384,16 @@ def bind_call(name, args, tables, aliases, binder=None):
     elif function == "DMNList":
         policy = "rule_order"
     return table, out_at, policy, [values[c.name] for c in table.inputs]
+
+
+def resolve_table(table_id, tables):
+    """The project's table ``table_id``, else the built-in WHO table of that id (or None)."""
+    table = (tables or {}).get(table_id)
+    if table is None:
+        from tricc_og.builders.anthro import builtin_table
+
+        table = builtin_table(table_id)
+    return table
 
 
 def _and(items):

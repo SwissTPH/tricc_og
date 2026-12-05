@@ -118,6 +118,7 @@ class XLSFormStrategy(BaseExportStrategy):
         df_survey = self._drop_empty_groups(df_survey)
         df_survey = self._prune_unresolved_group_relevance(df_survey)
         self.df_survey = df_survey
+        df_choice = self.add_lms_tables(df_choice)
         with pd.ExcelWriter(newpath, engine="xlsxwriter") as writer:
             df_survey.to_excel(writer, sheet_name="survey", index=False)
             df_choice.to_excel(writer, sheet_name="choices", index=False)
@@ -1020,9 +1021,9 @@ class XLSFormStrategy(BaseExportStrategy):
             return f"int({ref_expressions[0]})"
 
     def tricc_operation_zscore(self, ref_expressions, original_references=None):
-        y, ll, m, s = self.get_zscore_params(ref_expressions)
-        #  return ((Math.pow((y / m), l) - 1) / (s * l));
-        return f"(pow({y} div ({m}), {ll}) -1) div (({s}) div ({ll}))"
+        """WHO LMS z-score: ``((y / m)^l - 1) / (s * l)`` (oo ``_expand_zscore``)."""
+        y, ll, m, s = self.get_zscore_params(ref_expressions, original_references)
+        return f"((pow({y} div {m}, {ll}) - 1) div ({s} * {ll}))"
 
     def tricc_operation_datetime_to_decimal(self, ref_expressions, original_references=None):
         return f"decimal-date-time({ref_expressions[0]})"
@@ -1031,19 +1032,63 @@ class XLSFormStrategy(BaseExportStrategy):
         return f"round({ref_expressions[0]})"
 
     def tricc_operation_izscore(self, ref_expressions, original_references=None):
-        z, ll, m, s = self.get_zscore_params(ref_expressions)
-        #  return  (m * (z*s*l-1)^(1/l));
-        return f"pow({m} * ({z} * {s} * {ll} -1), 1 div {ll})"
+        """Value for a z-score: ``m * (z * s * l + 1)^(1 / l)``."""
+        z, ll, m, s = self.get_zscore_params(ref_expressions, original_references)
+        return f"({m} * pow({z} * {s} * {ll} + 1, 1 div {ll}))"
 
-    def get_zscore_params(self, ref_expressions):
-        table = ref_expressions[0]
-        sex = clean_name(ref_expressions[1])
-        x = clean_name(ref_expressions[2])
-        yz = clean_name(ref_expressions[3])
-        ll = f"number(instance({table})/root/item[sex={sex} and x_max>" + x + " and x_min<=" + x + "]/l)"
-        m = f"number(instance({table})/root/item[sex={sex} and x_max>" + x + " and x_min<=" + x + "]/m)"
-        s = f"number(instance({table})/root/item[sex={sex} and x_max>" + x + " and x_min<=" + x + "]/s)"
-        return yz, ll, m, s
+    def get_zscore_params(self, ref_expressions, original_references=None):
+        """``(value, l, m, s)``: l, m, s read from the table as a secondary instance.
+
+        The table (the project's, else the built-in WHO one, oo
+        fix/20261203-dmn-builtin-zscore) is written to the choices sheet under its id
+        (``add_lms_tables``); pyxform makes a choice list read with ``instance()`` a
+        secondary instance. Inlining it does not fit an XLSForm cell (wfa: 72 k
+        characters for l, m and s; the limit is 32 767). The operands are the fields
+        themselves (``${sex}``), absolute paths inside the predicate; they used to be
+        bare names, read relative to the instance item.
+        """
+        original = (original_references or [None])[0]
+        table = getattr(original, "value", None) or str(ref_expressions[0])
+        table = str(table).strip().strip("'\"")
+        if not hasattr(self, "lms_tables"):
+            self.lms_tables = set()
+        self.lms_tables.add(table)
+        sex, x, value = (self.clean_coalesce(e) for e in ref_expressions[1:4])
+        where = f"sex={sex} and x_min<={x} and x_max>{x}"
+        ll, m, s = (f"number(instance('{table}')/root/item[{where}]/{out})" for out in ("l", "m", "s"))
+        return value, ll, m, s
+
+    def add_lms_tables(self, df_choice):
+        """The z-score tables used by the form, as choice lists (sex, x_min, x_max, l, m, s)."""
+        from tricc_og.builders.decision_table import parse_cell, resolve_table
+
+        tables = getattr(self.project, "decision_tables", None) or {}
+        rows = []
+        for table_id in sorted(getattr(self, "lms_tables", None) or ()):
+            table = resolve_table(table_id, tables)
+            inputs = [c.name for c in table.inputs] if table else []
+            outputs = [c.name for c in table.outputs] if table else []
+            if table is None or inputs != ["sex", "x"] or outputs[:3] != ["l", "m", "s"]:
+                logger.error(f"Zscore: no LMS table {table_id!r} (inputs sex, x; outputs l, m, s)")
+                continue
+            for i, rule in enumerate(table.rules):
+                sex = parse_cell(rule[0], "string")
+                band = parse_cell(rule[1], "decimal")
+                if sex.kind != "compare" or band.kind != "range":
+                    logger.warning(f"Zscore table {table_id!r}: row {i + 1} is not sex + [x_min..x_max); skipped")
+                    continue
+                rows.append({
+                    "list_name": table_id, "name": f"{table_id}_{i}", "label": f"{table_id}_{i}",
+                    "sex": sex.value, "x_min": band.low, "x_max": band.high,
+                    "l": rule[2], "m": rule[3], "s": rule[4],
+                })
+        if not rows:
+            return df_choice
+        extra = pd.DataFrame(rows)
+        for column in df_choice.columns:
+            if column not in extra.columns:
+                extra[column] = ""
+        return pd.concat([df_choice, extra], ignore_index=True)
 
     def clean_coalesce(self, expr):
         """Unwrap a lone coalesce(${name},'') so selected()/count-selected() see ${name}."""

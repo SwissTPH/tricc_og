@@ -122,3 +122,48 @@ def test_fhir_serializers_handle_expansions():
         op = _expand(cql)
         assert "if" in CqlSerializer().serialize(op)
         assert "iif(" in FhirpathSerializer().serialize(op)
+
+
+def test_builtin_who_tables():
+    """oo fix/20261203-dmn-builtin-zscore: the WHO LMS tables ship with og."""
+    from tricc_og.builders.anthro import builtin_table
+    from tricc_og.builders.decision_table import resolve_table
+
+    wfa = builtin_table("wfa")
+    assert [c.name for c in wfa.outputs] == ["l", "m", "s"] and wfa.rules[0][:2] == ['"male"', "[0..1)"]
+    assert builtin_table("hfa").id == "lhfa" and builtin_table("nope") is None
+    project_table = object()
+    assert resolve_table("wfa", {"wfa": project_table}) is project_table
+    assert resolve_table("wfl", {}).id == "wfl"
+
+
+def test_zscore_exports_valid_xlsform(tmp_path):
+    from tricc_og.strategies.export.xls_form import XLSFormStrategy
+    from tricc_og.strategies.input.yaml import YamlStrategy
+    from tricc_og.strategies.transform.unlooped import UnlooopStrategy
+
+    text = """
+id: page
+title: Page
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: sex, type: select_one, name: sex, label: Sex, options: [{id: m, name: male}, {id: f, name: female}]}
+  - {id: age, type: integer, name: age_days, label: Age (days)}
+  - {id: w, type: decimal, name: weight, label: Weight}
+  - {id: z, type: calculate, name: wfa, label: WFA, calculate: 'Zscore(''wfa'', "sex", "age_days", "weight")'}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: sex}
+  - {source: sex, target: age}
+  - {source: age, target: w}
+  - {source: w, target: z}
+  - {source: z, target: e}
+"""
+    project = YamlStrategy(None, code="z", display="z").execute([text], str(tmp_path))
+    UnlooopStrategy(project).execute()
+    strategy = XLSFormStrategy(project, str(tmp_path), None)
+    strategy.execute()  # pyxform + ODK Validate
+    calc = dict(zip(strategy.df_survey["name"], strategy.df_survey["calculation"]))["wfa"]
+    assert calc.count("pow(") == 1 and "instance('wfa')/root/item[sex=${sex}" in calc
+    assert "(${weight} div number(" in calc or "(coalesce(${weight}" in calc

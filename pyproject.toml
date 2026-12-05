@@ -44,3 +44,6 @@ Issues = "https://github.com/SwissTPH/tricc/issues"
 
 [tool.setuptools.packages.find]
 exclude = ["locales"]
+
+[tool.setuptools.package-data]
+"tricc_og.data.anthro" = ["*.json", "*.md"]
