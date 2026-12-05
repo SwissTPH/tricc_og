@@ -302,8 +302,11 @@ def instantiate_activity(activity, repeat):
     return copy
 
 
-def bind_block_arguments(block, args):
-    """Effective parameter values of one block call: call arg > default.
+def bind_block_arguments(block, args, inherited=None):
+    """Effective parameter values of one block call: call arg > intervention arg > default.
+
+    ``inherited`` holds the intervention ``args`` (``tricc.yaml``), which oo binds into
+    every block of the intervention.
 
     Unknown arguments and missing required parameters are reported, as oo does
     (``E_CALL_ARG_UNKNOWN`` / ``E_PARAM_REQUIRED``), and the call is still built.
@@ -317,7 +320,9 @@ def bind_block_arguments(block, args):
     for name, param in params.items():
         if name in values:
             continue
-        if param.get("default") is not None:
+        if inherited and name in inherited:
+            values[name] = inherited[name]
+        elif param.get("default") is not None:
             values[name] = param["default"]
         elif param.get("required"):
             logger.error(f"E_PARAM_REQUIRED: block {block.scv()} called without {name}")

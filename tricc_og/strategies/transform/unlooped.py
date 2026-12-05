@@ -16,6 +16,7 @@ import logging
 import networkx as nx
 from networkx.exception import NetworkXNoCycle
 
+from tricc_og.builders.decision_table import expand_project_tables
 from tricc_og.models.base import TriccSequence
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.strategies.transform.base_transform_strategy import BaseTransformStrategy
@@ -39,6 +40,10 @@ class UnlooopStrategy(BaseTransformStrategy):
             return project
         containers = list(iter_export_containers(project))
         containers = self.resolve_activity_links(project, containers)
+        # decision tables: after gotos/blocks are resolved so rendered copies are covered
+        expanded = expand_project_tables(project, containers)
+        if expanded:
+            logger.info(f"{expanded} expression(s) with decision table calls expanded")
         for container in containers:
             start = list(container.starts)[0] if container.starts else container
             try:
@@ -76,7 +81,12 @@ class UnlooopStrategy(BaseTransformStrategy):
                     )
                     continue
                 if (target.attributes or {}).get("block") or (link_node.attributes or {}).get("block"):
-                    values = bind_block_arguments(target, (link_node.attributes or {}).get("args"))
+                    intervention = getattr(project, "intervention", None)
+                    values = bind_block_arguments(
+                        target,
+                        (link_node.attributes or {}).get("args"),
+                        getattr(intervention, "args", None),
+                    )
                     key = (target.scv(), block_args_key(values))
                     if key not in blocks:
                         copy = instantiate_block(target, values, len(blocks) + 1)

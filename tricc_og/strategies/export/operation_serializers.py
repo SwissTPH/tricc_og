@@ -166,6 +166,24 @@ class CqlSerializer(_BaseSerializer):
     def op_if(self, refs, originals=None):
         return f"if {refs[0]} then {refs[1]} else {refs[2]}"
 
+    def op_ifs(self, refs, originals=None):
+        """Decision table first / unique hit: nested if (oo 20261123-decision-tables)."""
+        branches = [r for r in refs if isinstance(r, list)]
+        default = next((r for r in refs if not isinstance(r, list)), "null")
+        expr = default
+        for cond, value in reversed(branches):
+            expr = f"if {cond} then {value} else {expr}"
+        return expr
+
+    def op_list_if(self, refs, originals=None):
+        items = [
+            f"if {r[0]} then {r[1]} else null" if isinstance(r, list) else str(r) for r in refs
+        ]
+        return "{" + ", ".join(items) + "}"
+
+    def op_floor(self, refs, originals=None):
+        return f"Floor({refs[0]})"
+
     def op_count(self, refs, originals=None):
         return f"Count({{{', '.join(refs)}}})"
 
@@ -339,6 +357,21 @@ class FhirpathSerializer(_BaseSerializer):
 
     def op_if(self, refs, originals=None):
         return f"iif({refs[0]}, {refs[1]}, {refs[2]})"
+
+    def op_ifs(self, refs, originals=None):
+        branches = [r for r in refs if isinstance(r, list)]
+        default = next((r for r in refs if not isinstance(r, list)), "{}")
+        expr = default
+        for cond, value in reversed(branches):
+            expr = f"iif({cond}, {value}, {expr})"
+        return expr
+
+    def op_list_if(self, refs, originals=None):
+        items = [f"iif({r[0]}, {r[1]}, {{}})" if isinstance(r, list) else str(r) for r in refs]
+        return "(" + " | ".join(items) + ")" if items else "{}"
+
+    def op_floor(self, refs, originals=None):
+        return f"({refs[0]}).select($this.floor())"
 
     def op_count(self, refs, originals=None):
         if len(refs) > 1:

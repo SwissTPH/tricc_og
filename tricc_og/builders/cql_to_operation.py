@@ -115,6 +115,19 @@ class cqlToXlsFormVisitor(cqlVisitor):
     def visitThisInvocation(self, ctx):
         return '$this'
 
+    def visitNullLiteral(self, ctx):
+        return TriccOperation(TriccOperator.NULL, [])
+
+    def visitTupleSelector(self, ctx):
+        """``Tuple{ name: value, … }`` → TUPLE [name, value, …] (named call arguments,
+        oo feature/20261123-dmn-named-overrides)."""
+        reference = []
+        for element in ctx.tupleElementSelector():
+            name = element.referentialIdentifier().getText().strip('"')
+            value = self.visit(element.expression())
+            reference += [TriccStatic(name), value]
+        return TriccOperation(TriccOperator.TUPLE, reference)
+
     def visitBooleanLiteral(self, ctx):
         literal = ctx.getChild(0).getText()
         if literal == "true":
@@ -441,7 +454,7 @@ def transform_cql_to_operation(cql_input, context=None):
 
 
 #: operators whose reference legitimately holds lists (one list per branch)
-LIST_OPERAND_OPERATORS = {TriccOperator.CASE, TriccOperator.IFS}
+LIST_OPERAND_OPERATORS = {TriccOperator.CASE, TriccOperator.IFS, TriccOperator.LIST_IF}
 
 
 def find_unvisited_operand(operation, depth=0):

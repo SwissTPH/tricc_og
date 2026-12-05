@@ -36,6 +36,13 @@ class TriccOperator(StrEnum):
 
     CASE = "case"  # ref (equal value, res), (equal value,res)
     IFS = "ifs"  # (cond, res), (cond,res)
+    #: decision table rule_order: every value whose condition holds, space separated
+    LIST_IF = "list_if"  # (cond, res), (cond, res), res
+    FLOOR = "floor"
+    #: ``Tuple{name: value}`` named arguments: [name, value, name, value…]
+    TUPLE = "tuple"
+    #: the CQL ``null`` literal
+    NULL = "null"
     IF = "if"  # cond val_true, val_false
 
     # CDSS Specific
@@ -189,7 +196,7 @@ class TriccOperation(BaseModel):
             return self.get_reference_datatype(self.reference)
         elif self.operator == TriccOperator.IF:
             return self.get_reference_datatype(self.reference[1:])
-        elif self.operator in (TriccOperator.IFS, TriccOperator.CASE):
+        elif self.operator in (TriccOperator.IFS, TriccOperator.CASE, TriccOperator.LIST_IF):
             rtype = set()
             for rl in self.reference:
                 rtype.add(self.get_reference_datatype(self.reference[-2:]))

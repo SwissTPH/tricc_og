@@ -918,6 +918,26 @@ class XLSFormStrategy(BaseExportStrategy):
             exp += ")"
         return exp
 
+    def tricc_operation_list_if(self, ref_expressions, original_references=None):
+        """Decision table ``rule_order``: the values whose condition holds, space separated,
+        read by ``selected()`` / ``count-selected()`` (oo feature/20261123-decision-tables)."""
+        parts = []
+        for item in ref_expressions:
+            if isinstance(item, list):
+                parts.append(f"if({item[0]},{item[1]},'')")
+            else:
+                parts.append(str(item))
+        if not parts:
+            return "''"
+        if len(parts) == 1:
+            return f"normalize-space({parts[0]})"
+        return "normalize-space(concat(" + ", ' ', ".join(parts) + "))"
+
+    def tricc_operation_floor(self, ref_expressions, original_references=None):
+        # ODK XPath has no floor(); int() truncates, the same for the non-negative values
+        # (ages, counts) a decision table rounds down.
+        return f"int({ref_expressions[0]})"
+
     def get_empty_label(self):
         return "."
 
