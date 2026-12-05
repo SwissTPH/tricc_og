@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | done (open question Q1 in 15) |
+| **Status** | done; Q1 answered 2026-12-05: loop copies stay repeats ≥ 200 (kept as is) |
 | **Depends on** | 05, 13, 16 |
 | **oo specs** | fix/20260914-skip-display-not-path, docs/pipeline §6 (`get_version_inheritance`, `merge_expressions`), fix/20260902-expression-recursion-hang-guard (as a growth guard) |
 | **Verified** | `test_segment_instances.py` (7); full suite 277 passed, 10 skipped; Global ALMANACH yi and child build in about 5 s each (before: >10 min, stopped) |
@@ -50,4 +50,4 @@
 - Nodes that wait on a reference to another page are still exported "out of order"
   after the walk cap (about 20 per Global build, unchanged from before the sync); the
   readiness check does not see nodes processed in other containers.
-- Open question Q1 (15): unloop copies as repeats (≥ 200) rather than instances.
+- ~~Open question Q1 (15)~~ answered: unloop copies stay **repeats** (≥ 200), confirmed by the user.

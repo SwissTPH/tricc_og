@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | done (Global child XLSForm blocked by a Global authoring error, open question Q2 in 15) |
+| **Status** | done; re-run 2026-12-05 on Global `7e60c2d`: all 5 interventions build for XLSForm/CHT and OpenSRP (Q2 fixed in Global; og fixes 4c5394b) |
 | **Depends on** | 16–21 |
-| **Inputs** | the 53 oo YAML fixtures + 2 og fixtures (`tricc_og/tests/data/yaml`), the 4 project folders (`tests/data/projects`), Global ALMANACH (`.tricc-agents/global-almanach-tricc-project/global.tricc`, read only; the path given in the task, `/mnt/data/Development/global-almanach/global.tricc`, does not exist) |
+| **Inputs** | (re-run) Global ALMANACH `.desk-suites/global-almanach/global.tricc` (`feature/global-tricc` 7e60c2d, read only), 5 interventions; (first run) the 53 oo YAML fixtures + 2 og fixtures (`tricc_og/tests/data/yaml`), the 4 project folders (`tests/data/projects`), Global ALMANACH (`.tricc-agents/global-almanach-tricc-project/global.tricc`, read only; the path given in the task, `/mnt/data/Development/global-almanach/global.tricc`, does not exist) |
 | **Outputs** | XLSFormCHTStrategy (pyxform + ODK Validate) and OpenSRPStrategy |
 
 ## Fixes found on Global ALMANACH
@@ -20,6 +20,12 @@
 | `missing path for Rhombus` | a rhombus with several entries | task 19 (OR of the entries) |
 
 ### Diagnoses (oo `create_determine_diagnosis_activity`)
+
+**Q4 answered (2026-12-05, 96cf074):** the generated segment is a **default**, as in oo
+`execute_linked_process`: it is added only when the intervention proposes a
+classification **and** no authored segment has the `determine-diagnosis` process; an
+authored one is used as is (`test_authored_determine_diagnosis_segment_is_used`). Global
+has no authored one, so its forms are unchanged.
 
 - oo: each `proposed_diagnosis X` gets an accept/reject question `pre_final.X`, a
   calculate `final.X` = accepted OR added by hand (`tricc.manual.diag`), on a
@@ -45,9 +51,53 @@ for yes/no and coded questions, `COALESCE(…)` for values — placed as an isol
 calculate (`strategies/transform/saves.py`). A concept already authored as a node is
 not shadowed.
 
+## Re-run on Global 7e60c2d (2026-12-05, after the answers to Q1–Q5)
+
+Global changed since the first run: a fifth intervention `facility`, Q2 fixed in
+`skin.activity.yaml`, and expressions now quote answer codes as **identifiers**.
+
+| Symptom (first try on 7e60c2d, at e09b49f) | Cause | Fix |
+|---|---|---|
+| XLSForm validation failed on `child`, `yi`, `child_after_test`, `yi_after_test` (`${B7_B8_B9_DE03}`, `${obvious_no}`… do not exist; up to 130 unknown names per form) | `"CHE.B7.B8.B9.DE01" = "CHE.B7.B8.B9.DE03"` and `"OPT" in "Q"`: the option code is a CQL identifier, so og made it a reference; options are not graph nodes in og, so the export wrote `${…}` | `transform/option_codes.py` (4c5394b): as oo `process_reference` step 3, a name no node holds that is an option of a select in the same expression is the literal code (as the choice list holds it, `'B7.B8.B9.DE03'`) |
+| `${B12S1_DE02}`, `${B7_DE06}`… (88 reads in 14 activity files) | `"CHE.B12S1.DE02" is true` (was `'CHE.B12S1.DE02' in "CHE.B10S1.DE05"`): an option concept read alone, no select in the expression | same step: read as its selection, `selected(${B10S1_DE05}, 'B12S1.DE02')` (`is false` → `not(…)`; an option offered by several selects → OR). oo has no rule for this form; see 15, Q6 |
+| `*_after_test`: `${final_B23_DE94}`, `${B12S1_DE05}` unknown | the forms read the first form's accepted classifications (`final.X`) and compare encounter reads with option codes, but `requires` provided neither | `requires` (4c5394b): a required intervention provides `final.X` of its proposed diagnoses and its selects' option lists |
+
+| plain XLSForm (ODK Validate), `child` / `yi` / `child_after_test`: `XPathMissingInstanceException` on `WFA` | og's `Zscore` read `instance('wfa')`, which no form provided, with bare operand names (relative to the instance item) and wrong LMS formulas (`/(s/l)`; `Izscore`). Present before this session too: the first run validated with pyxform only (CHT skips ODK Validate) | c8767fa: the WHO LMS tables of oo fix/20261203-dmn-builtin-zscore (`tricc_og/data/anthro`, a project table with the same id wins), written to the choices sheet and read as a secondary instance; `${…}` operands; correct formulas. oo inlines the table, which does not fit an XLSForm cell (wfa 72 k characters, limit 32 767) |
+| ODK Validate, `child`: cycle `B14S2_DE05` ↔ `next_…_13` | Global replaced `save:` with explicit save calculates: the question `IN.B14S2.DE05` and the calculate `CHE.B14S2.DE05` both exported as `B14S2_DE05` (the export name drops the system) and merged into one row reading itself | 5287084: per code held in several systems, the system with the most nodes keeps the bare name, the others are prefixed (`IN_B14S2_DE05`, `W_EXPORT_NAME`) |
+| ODK Validate, `child_after_test`: bad literal in `coamoxiclav_prereferral_diag` | `DiagnosisList` took `str()` of `COALESCE(final.X, enc_final.X)` (requires) as display text | ebd8bab: first reference's code, `xpath_literal` |
+
+Q3 (0a00c30) also applies here: questions of the first form asked again in an
+after-test form are pre-filled from the encounter (40 in `child_after_test`, 15 in
+`yi_after_test`). Q5 (fbc33c4): no Global page shares its code with a node.
+
+tricc_oo develop (`.desk-suites/oo-develop`, run read only from a scratch venv) does not
+build Global 7e60c2d either: it stops with `Stashed node list was unchanged: loop likely`
+on `che.referral` (versions 1–10 depending on each other). So it could not be used as the
+reference for the `"OPT" is true` reading (15, Q7).
+
 ## Results
 
 ### Global ALMANACH
+
+**Re-run, Global 7e60c2d, og ebd8bab:**
+
+| Intervention | XLSForm (pyxform + ODK Validate) | XLSForm/CHT (pyxform) | OpenSRP |
+|---|---|---|---|
+| child | **ok** | **ok** | **ok** |
+| yi | **ok** | **ok** | **ok** |
+| child_after_test | **ok** | **ok** | **ok** |
+| yi_after_test | **ok** | **ok** | **ok** |
+| facility (new) | **ok** | **ok** | **ok** |
+
+The 15 jobs run in one process in about a minute (each intervention is loaded once per
+output). Before the fixes, on
+7e60c2d at e09b49f: OpenSRP 5/5 ok, XLSForm/CHT only `facility` ok. (Plain XLSForm, checked
+afterwards at fbc33c4: child, yi, child_after_test failed ODK Validate; fixed by the last
+three rows of the table above.) Errors left in the log: the walk-cap "still waiting" lines (readiness of nodes that wait on other pages,
+unchanged, see 19 *Left*). Global warnings left (input data): 9 decision tables called by
+no expression.
+
+**First run, older Global copy (`.tricc-agents/…`), og 390ec4f:**
 
 | Intervention | XLSForm/CHT | OpenSRP | Time |
 |---|---|---|---|
@@ -69,6 +119,8 @@ Each fixture is loaded alone, transformed and exported with both strategies
 | 743229e (19 + Global fixes) | 108 / 124 |
 | 8806393 (20) | 113 / 126 (+ project `calculate_functions`) |
 | 390ec4f (21) | **121 / 126** |
+| fbc33c4 (answers Q3–Q5, option codes) | **121 / 126** (the same 5) |
+| ebd8bab (z-score, export names, diagnosis list) | **121 / 126** (the same 5) |
 
 The 5 left:
 

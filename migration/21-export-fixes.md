@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | done for the items below; the rest is listed under *Not ported* |
+| **Status** | done for the items below; the rest is listed under *Not ported*; page/node clash (15 Q5) done 2026-12-05 (fbc33c4) |
 | **Depends on** | 16–20 |
 | **Verified** | `test_export_sync.py` (8); full suite 301 passed, 10 skipped; fixture sweep 121 / 126 (task 22) |
 
@@ -37,6 +37,15 @@
   no equivalent default branch (defaults are written by the XLSForm row builder).
 - P3 items of the inventory (dynamic display text, CQL initialExpression, populate
   wiring, boolean z-score typing, text format, output capabilities).
-- A calculate whose name equals its page id (`content_version` fixture) collapses onto
-  the page node at load (one scv). This was already the case before; fixing it means
-  addressing pages by id rather than by scv.
+- ~~A calculate whose name equals its page id collapses onto the page node~~ — done
+  (15 Q5, fbc33c4): the YAML loader reads every page's node scvs first; a page whose
+  id is the scv of a node gets `_page` appended to its **code** (`W_PAGE_CODE`). Why a
+  suffix rather than addressing pages by id: in og the scv is the one identity of
+  everything in a graph (graph keys, `project.activities`, segments, intervention
+  graphs, goto targets) and the code is also the export name. Addressing pages by id
+  would add a second key space next to scv in all of those places and would still
+  leave two survey rows with the same name (`content_version` for the page marker and
+  for the calculate). With the suffix, scv stays the single identity and the export
+  names differ; the authored id stays in `attributes["id"]`, which is what gotos
+  already resolve, so links do not change. Pages without a clash keep their code
+  (none of Global's pages clash).

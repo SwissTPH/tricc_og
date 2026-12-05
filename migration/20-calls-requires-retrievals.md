@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | done (dictionary/library functions, binding steps, retrievals as read nodes, requires); left: see below |
+| **Status** | done (dictionary/library functions, binding steps, retrievals as read nodes, requires); Q3 done 2026-12-05 (re-asked question inherits the encounter value, 0a00c30); left: see below |
 | **Depends on** | 17, 18, 19 |
 | **oo specs** | feature/20261125-calculate-functions (phases 1–2), feature/20261109-project-retrievals, feature/20261125-requires-and-implied-retrievals (§1–3), feature/20261201-logic-library-retrievals (dictionary part only) |
 | **Verified** | `test_calls.py` (16, ported from oo `test_calculate_functions.py` / `test_requires.py` with the oo fixtures and the oo `calculate_functions` project); full suite 293 passed, 10 skipped; projects `calculate_functions` and `requires` build for XLSForm/CHT and OpenSRP |
@@ -73,9 +73,24 @@ og already models "an earlier value" as inheritance, so
 - a reference to a concept the intervention never collects reads `enc_<code>`;
 - a reference to one it collects again reads `COALESCE(<code>, enc_<code>)`, which is
   the encounter value until the new one is given (oo's first/later version).
+- **the question asked again inherits the value** (15 Q3, 0a00c30): an input of the
+  intervention that collects a required concept again, and is not a repeat, is a
+  later version of the encounter read, as in oo (`get_version_inheritance`: an input
+  later version gets `GET_INHERITED_VALUE(prev versions)` as its expression). og sets
+  `attributes["inherit"] = [enc_<code>]` on it; exports write it as oo does:
+  XLSForm `calculation = coalesce(${enc_x})`, CHT `coalesce(., ${enc_x})` (the
+  answer given is kept), FHIR / OpenSRP an SDC `initialExpression`. A repeat (node or
+  page `repeat`) keeps the previous behaviour: no pre-fill, `COALESCE` in expressions.
+  On Global: 40 questions pre-filled in `child_after_test`, 15 in `yi_after_test`
+  (the outcome and test questions of the first form).
+- a required intervention also provides `final.X` for each of its proposed diagnoses
+  (its determine-diagnosis segment persists them) and the option lists of its selects
+  (`required_options`), so an `*_after_test` form resolves `"final.X" is true` and
+  `"Q" = "OPT"` on an encounter read (4c5394b).
 
 Sources: intervention `requires: [ids]` (the concepts of the inputs and calculates of
-the required interventions' YAML activities, computed by the runner; an unknown id is
+the required interventions' YAML activities, plus `final.X` of their proposed diagnoses,
+computed by the runner; an unknown id is
 `E_REQUIRES_UNKNOWN`) and activity `requires: [concept]` (must be a terminology
 concept, else `E_REQUIRES_UNKNOWN`).
 
