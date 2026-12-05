@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | in progress |
+| **Status** | done (Global child XLSForm blocked by a Global authoring error, open question Q2 in 15) |
 | **Depends on** | 16–21 |
 | **Inputs** | the 53 oo YAML fixtures + 2 og fixtures (`tricc_og/tests/data/yaml`), the 4 project folders (`tests/data/projects`), Global ALMANACH (`.tricc-agents/global-almanach-tricc-project/global.tricc`, read only; the path given in the task, `/mnt/data/Development/global-almanach/global.tricc`, does not exist) |
 | **Outputs** | XLSFormCHTStrategy (pyxform + ODK Validate) and OpenSRPStrategy |
@@ -51,24 +51,34 @@ not shadowed.
 
 | Intervention | XLSForm/CHT | OpenSRP | Time |
 |---|---|---|---|
-| yi | **ok** (pyxform + ODK Validate) | **ok** | ~5 s |
+| yi | **ok** (pyxform + ODK Validate) | **ok** | ~5 s (before 19: > 10 min, stopped) |
 | child | fails on Global's `skin.activity.yaml`: `${s_symptoms_2m_p}` names no node (an authoring error: raw XLSForm text referencing a field Global does not define). With that one reference removed from the output, pyxform accepts the form | **ok** | ~5 s |
 
 Global warnings left (input data, not og): `DrugDosage` tables `penicillin` and
 `paracetamol_120` do not exist in `tables/`.
 
-### Fixtures (XLSFormCHT + OpenSRP, 53 oo + 2 og fixtures + 4 project folders)
+### Fixtures (XLSFormCHT + OpenSRP, 53 oo + 2 og fixtures + 5 project folders)
+
+Each fixture is loaded alone, transformed and exported with both strategies
+(`XLSFormCHTStrategy` validates with pyxform and ODK Validate).
 
 | Commit | ok |
 |--------|----|
-| 13efcf7 (baseline, fixtures og had then) | 36 / 40 |
-| 015a19a (before task 19) | 106 / 122 |
-| task 19 + these fixes | 108 / 124 (no regression; +2 = the new og fixture) |
+| 13efcf7 (baseline, the fixtures og had then) | 36 / 40 |
+| 015a19a (after 16–18, before 19) | 106 / 122 |
+| 743229e (19 + Global fixes) | 108 / 124 |
+| 8806393 (20) | 113 / 126 (+ project `calculate_functions`) |
+| 390ec4f (21) | **121 / 126** |
 
-Still failing (all also failing before this task):
+The 5 left:
 
-- calculate functions (`call_binding_steps`, `call_carry_over`, `call_free_standing`):
-  task 20.
-- FHIRPath `get_repeated_value` (5 fixtures), `length`, XLSForm `null`.
-- XLSForm validation: `inheritance_relevance_merge`, `inheritance_versioning_basic`,
-  `repeat_value_reference`, `get_repeated_value_slot`, projects `block_params`, `requires`.
+- `call_binding_steps`, `call_carry_over`, `call_free_standing` → OpenSRP: their tables
+  are in the oo test project; loaded alone, `DMN('t_free')` names no table and stays a
+  call. With the project (`test_calls.py`) they bind and expand, and project
+  `calculate_functions` builds for both outputs.
+- `inheritance_relevance_merge`, `inheritance_versioning_basic` → XLSForm: the oo
+  fixtures read `age`, which no node defines (an unquoted `age >= 18`); pyxform rejects
+  `${age}`. A fixture defect, also failing at baseline.
+
+Project folders: `block_params`, `calculate_functions`, `decision_tables`,
+`og_codes_only`, `requires` all build for XLSForm/CHT and OpenSRP.
