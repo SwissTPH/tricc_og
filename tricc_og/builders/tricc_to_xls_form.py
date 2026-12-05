@@ -6,6 +6,7 @@ import pandas as pd
 from tricc_og.builders.utils import clean_name, remove_html
 from tricc_og.models.lang import SingletonLangClass
 from tricc_og.visitors.tricc_project import (
+    _strip_scv_suffix,
     is_ready_to_process,
     get_concept_from_project,
     get_system_from_scv,
@@ -745,9 +746,10 @@ def get_export_name(node):
             return "."
         return get_reference_export_name(node.value)
     if isinstance(node, str):
-        code = get_code_from_scv(node)
+        # a default-system scv has no "|": its code is the text before ::instance / #repeat
+        code = get_code_from_scv(node) or _strip_scv_suffix(node)
         return _suffix_export_name(
-            _odk_safe_name(code if code else node),
+            _odk_safe_name(code),
             get_instance_from_scv(node),
             get_repeat_from_scv(node),
         )
@@ -1007,6 +1009,13 @@ def get_relevance(G, node, processed_nodes, strategy, **kwargs):
     expr = get_node_expression(G, node, processed_nodes, **kwargs)
     expr = get_applicability_expression(node, processed_nodes, None, expr)
     result = _serialize_operation(strategy, expr)
+    skip = (getattr(node, "attributes", None) or {}).get("skip_if_captured")
+    if skip:
+        # Display skip, not path skip (migration/19, oo fix 20260914): an input already
+        # captured in an earlier segment is not asked again. Only this row gets the
+        # condition; the path expression the successors read is left alone.
+        not_captured = " and ".join(f"${{{get_export_name(s)}}} = ''" for s in skip)
+        result = f"({result}) and {not_captured}" if result else not_captured
     cache[scv] = result
     return result
 

@@ -336,8 +336,23 @@ def get_node_expression(
                 process=process,
                 **kwargs,
             )
-            if prev_exp is not None and isinstance(prev_exp, TriccOperation):
-                prev_exp = prev_exp.copy(keep_node=True)
+        else:
+            # a rhombus reached from several places is one reused node: its context
+            # is the OR of its entries (migration/19), not a single authored path
+            entries = [
+                get_node_expression(
+                    G, pred, processed_nodes=processed_nodes, get_overall_exp=get_overall_exp,
+                    is_prev=True, process=process, **kwargs,
+                )
+                for pred, _data in iter_predecessors(G, node)
+            ]
+            if len(entries) > 1 and all(e is not None for e in entries):
+                if any(isinstance(e, TriccStatic) and e.value is True for e in entries):
+                    prev_exp = None
+                else:
+                    prev_exp = or_join(entries)
+        if prev_exp is not None and isinstance(prev_exp, TriccOperation):
+            prev_exp = prev_exp.copy(keep_node=True)
         if prev_exp and expression:
             expression = and_join([prev_exp, expression])
             negate_expression = and_join([prev_exp, negate_expression])
@@ -454,8 +469,6 @@ def _rhombus_path(G, node):
     preds = [pred for pred, _data in iter_predecessors(G, node)]
     if len(preds) == 1:
         return preds[0]
-    if len(preds) > 1:
-        logger.critical(f"missing path for Rhombus {node.get_name()}")
     return None
 
 

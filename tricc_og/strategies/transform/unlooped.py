@@ -18,6 +18,8 @@ from networkx.exception import NetworkXNoCycle
 
 from tricc_og.builders.decision_table import expand_project_tables
 from tricc_og.models.base import TriccSequence
+from tricc_og.strategies.transform.segments import apply_segment_instances
+from tricc_og.strategies.transform.versions import apply_versions
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.strategies.transform.base_transform_strategy import BaseTransformStrategy
 from tricc_og.visitors.tricc_project import (
@@ -26,6 +28,7 @@ from tricc_og.visitors.tricc_project import (
     instantiate_activity,
     instantiate_block,
     resolve_as_group,
+    unroll_cycles,
     iter_export_containers,
     unloop_from_node,
 )
@@ -44,12 +47,18 @@ class UnlooopStrategy(BaseTransformStrategy):
         expanded = expand_project_tables(project, containers)
         if expanded:
             logger.info(f"{expanded} expression(s) with decision table calls expanded")
+        # one instance per segment, reuse inside a segment (migration/19)
+        containers = apply_segment_instances(project, containers)
+        # same concept in one segment: one node, its formulas merged as versions
+        apply_versions(project, containers)
         for container in containers:
             start = list(container.starts)[0] if container.starts else container
             try:
                 nx.find_cycle(container.graph, start.scv())
                 logger.info(f"unlooping {container.scv()}")
-                unloop_from_node(container.graph, start, getattr(project, "order", None))
+                for new in unroll_cycles(container.graph, start):
+                    project.activities[new.scv()] = new
+                    project.implementations.add(new)
             except NetworkXNoCycle:
                 pass
             except Exception as exc:

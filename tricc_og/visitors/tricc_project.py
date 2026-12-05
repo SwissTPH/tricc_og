@@ -620,7 +620,9 @@ def walktrhough_tricc_processed_stached(G, start, callback, processed_nodes, sta
     next_node = None
     prev_node = None
     loop_count = 0
-    max_loops = 1000  # Prevent infinite loops
+    # a node can be stashed several times before its predecessors are done; a fixed
+    # 1000 was too few for Global ALMANACH pages (hundreds of nodes)
+    max_loops = max(1000, 20 * G.number_of_nodes())
     while stashed_nodes and loop_count < max_loops:
         next_node = stashed_nodes.pop()
         if prev_node == next_node:
@@ -631,7 +633,11 @@ def walktrhough_tricc_processed_stached(G, start, callback, processed_nodes, sta
         prev_node = next_node
         loop_count += 1
     if loop_count >= max_loops:
-        logger.error("Maximum loop iterations reached in graph traversal")
+        stuck = list(stashed_nodes)[:5]
+        logger.error(
+            f"Maximum loop iterations reached in graph traversal from {start}; "
+            f"still waiting: {stuck}"
+        )
 
 #def export_tricc_operation(t_o, orderd_set_available_scv, export_strategy):
     # find the convertor from the strategy based on the operator
@@ -1070,6 +1076,78 @@ UNLOOP_SCORE_REVERSE_ORDER = 3
 UNLOOP_SCORE_NOT_IN_ORDER = 0
 
 
+#: unloop copies are re-asks inside one segment: a repeat, numbered from here so they
+#: cannot collide with authored repeats (small numbers) nor ``repeat=-1`` (from 100).
+#: The instance slot is not used: it means "segment" (migration/19).
+UNLOOP_REPEAT_START = 200
+_unloop_repeats = {}
+
+
+def unloop_copy(node):
+    """Copy of ``node`` that breaks a loop inside a segment (migration/19)."""
+    key = (node.system, node.code, node.version, node.instance)
+    _unloop_repeats[key] = _unloop_repeats.get(key, UNLOOP_REPEAT_START - 1) + 1
+    copy = node.model_copy()
+    copy.attributes = dict(getattr(node, "attributes", None) or {})
+    copy.attributes["unloop_of"] = node.scv()
+    copy.repeat = _unloop_repeats[key]
+    if isinstance(node, TriccActivity):
+        copy.graph = node.graph
+    return copy
+
+
+def unroll_cycles(graph, start, max_rounds=200):
+    """Break every cycle reachable from ``start`` by unrolling it once (migration/19).
+
+    For each cycle, ``find_cycle`` gives the back edge ``u -> v`` last. The loop body
+    (the cycle's nodes, ``v`` … ``u``) is copied as a **repeat** (a re-ask inside the
+    segment; ``unloop_copy``), ``u -> v`` is redirected to the copy of ``v``, the copies
+    keep their exits to the rest of the flow, and the copy of the back edge is dropped:
+    the body runs at most twice. A container on the loop is instantiated as a repeat
+    (``instantiate_activity``); the new containers are returned for the export.
+    """
+    new_containers = []
+    limit = max(200, 5 * graph.number_of_nodes())
+    for _ in range(max_rounds):
+        try:
+            cycle = nx.find_cycle(graph, start.scv())
+        except NetworkXNoCycle:
+            return new_containers
+        if graph.number_of_nodes() > limit:
+            # overlapping loops grow the graph exponentially when unrolled one by one
+            logger.error(
+                f"unroll stopped in {start.scv()}: the graph grew past {limit} nodes; "
+                f"the loop through {cycle[-1][1]} is left as authored"
+            )
+            return new_containers
+        back = cycle[-1]
+        body = [edge[0] for edge in cycle]
+        mapping = {}
+        for scv in body:
+            node = graph.nodes[scv]["data"]
+            if isinstance(node, TriccActivity) and node is not start:
+                copy = unloop_copy(node)
+                copy = instantiate_activity(node, copy.repeat)
+                new_containers.append(copy)
+            else:
+                copy = unloop_copy(node)
+            mapping[scv] = copy.scv()
+            graph.add_node(copy.scv(), data=copy)
+        for scv in body:
+            for _, target, key, data in list(graph.out_edges(scv, keys=True, data=True)):
+                if (scv, target) == tuple(back[:2]):
+                    continue  # the copy does not loop again
+                graph.add_edge(mapping[scv], mapping.get(target, target), **dict(data))
+        u, v = back[0], back[1]
+        for _, target, key, data in list(graph.out_edges(u, keys=True, data=True)):
+            if target == v:
+                graph.remove_edge(u, v, key)
+                graph.add_edge(u, mapping[v], **dict(data))
+        logger.info(f"loop through {v} unrolled once ({len(body)} node(s) copied)")
+    logger.error(f"unroll gave up after {max_rounds} loops from {start.scv()}")
+    return new_containers
+
+
 def unloop_from_node(graph, start, order):
     no_cycle_found = True
     new_activity_instances = {}
@@ -1086,13 +1164,18 @@ def unloop_from_node(graph, start, order):
                 out_edge = list(graph.out_edges(e[0], keys=True, data=True))
                 in_edge = list(graph.in_edges(e[1], keys=True, data=True))
                 # avoid moving instance > 1 of e[1] for e TODO
-                scores[e[0]] = UNLOOP_SCORE_INSTANCE_1P if graph.nodes[e[1]]["data"].instance > 1 else UNLOOP_SCORE_INSTANCE_0
+                scores[e[0]] = (
+                    UNLOOP_SCORE_INSTANCE_1P
+                    if (graph.nodes[e[1]]["data"].instance or 1) > 1
+                    else UNLOOP_SCORE_INSTANCE_0
+                )
                 # activity end cannot be duplicated
                 to_node = graph.nodes[e[1]]["data"]
                 edges_activities = set(d["activity"] for k, d in e_data.items())
                 if len(edges_activities) > 1:
                     scores[e[0]] += UNLOOP_SCORE_EDGE_MULTIPLE_ACTIVITY
-                if to_node.value_type.system == "tricc_type" and to_node.value_type.code == 'output':
+                display = getattr(to_node, "display_type", None)
+                if display is not None and display.system == "tricc_type" and display.code == 'output':
                     scores[e[0]] += UNLOOP_SCORE_CALCULATE
                 if isinstance(to_node, TriccActivity):
                     if to_node.attributes.get('expended', False):
@@ -1122,13 +1205,13 @@ def unloop_from_node(graph, start, order):
                         scores[e[0]] += UNLOOP_SCORE_FROM_SAME_ACTIVITY
                     # avoid dandling
                 # check if cutting the node will make it dandling
-                if nx.has_path(graph, start, e[0]):
+                if nx.has_path(graph, start.scv(), e[0]):
                     buffer = []
                     for ie in in_edge:
                         if ie[:2] == e[:2]:
                             buffer.append(ie)
                             graph.remove_edge(*ie[:3])
-                    if not nx.has_path(graph, start, e[1]):
+                    if not nx.has_path(graph, start.scv(), e[1]):
                         scores[e[0]] += UNLOOP_SCORE_ISOLATION
                     for be in buffer:
                         graph.add_edge(*be[:2], **be[3])
@@ -1143,14 +1226,15 @@ def unloop_from_node(graph, start, order):
                         scores[e[0]] += UNLOOP_SCORE_NOT_IN_ORDER
                     elif id1 in order and order.index(id2) < order.index(id1):
                         scores[e[0]] += UNLOOP_SCORE_REVERSE_ORDER
-                    if not old_edge or scores[old_edge[0]] >= scores[e[0]]:
-                        old_edge = e
+                # the lowest score is cut (it used to be chosen only when an order was given)
+                if not old_edge or scores[old_edge[0]] >= scores[e[0]]:
+                    old_edge = e
             if min(scores.values()) > 999:
                 logger.warning(f"unloop with high min score {min(scores.values())} for {old_edge}, {max(scores.values())}")
             # find the edge data, it includes activity
             # create another instance of the target node
             old_node = graph.nodes[old_edge[1]]["data"]
-            new_node = old_node.make_instance(sibling=True)
+            new_node = unloop_copy(old_node)
             if isinstance(old_node, TriccActivity):
                 if old_node.code not in new_activity_instances:
                     new_activity_instances[str(old_node.code)] = []

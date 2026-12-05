@@ -27,6 +27,7 @@ from tricc_og.models.base import (
     TriccSegment,
     TriccSequence,
     TriccTask,
+    to_scv_str,
 )
 from tricc_og.models.project import TriccProject
 from tricc_og.models.tricc import TriccNodeType
@@ -254,6 +255,12 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
         id_to_scv[ynode.id] = node.scv()
         if node.scv() not in container.graph:
             container.graph.add_node(node.scv(), data=node)
+        else:
+            existing = container.graph.nodes[node.scv()]["data"]
+            if existing is not node and getattr(node, "expression", None) is not None:
+                # same name on one page: one reused node, the formula is a version
+                # of it (merged in the transform, migration/19)
+                existing.attributes.setdefault("versions", []).append(node)
 
     if is_block:
         _keep_block_templates(container)
@@ -326,6 +333,14 @@ def _create_node(project, container, ynode, instance_cache):
         return instance_cache[cache_key]
 
     archetype = type_info.get("archetype", "input")
+    if archetype == "sequence" and (
+        code.endswith("_") or to_scv_str(system, code) in container.graph
+    ):
+        # Flow nodes carry a generic name (`r_`, `w_`, `lk_`, `next_`) that oo makes
+        # unique with a random suffix. og keys nodes by scv, so without this every
+        # rhombus called `r_` collapsed onto one node, merging unrelated paths into
+        # fake cycles. The authored id keeps it unique and stable.
+        code = f"{code}{re.sub(r'[^A-Za-z0-9_]', '_', ynode.id)}"
     if archetype == "sequence":
         node = TriccSequence(
             code=code,
@@ -552,6 +567,8 @@ def _parse_container_expressions(container: TriccActivity) -> None:
             continue
         for attr in CALCULATION_ATTR:
             parse_calc_attr(node, attr)
+        for version in (node.attributes or {}).get("versions") or []:
+            parse_calc_attr(version, "expression")
 
 
 def assemble_default_intervention(project: TriccProject) -> Optional[TriccIntervention]:
