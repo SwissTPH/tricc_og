@@ -8,6 +8,7 @@ process: main
 nodes:
   - id: start
     type: start
+    form_id: basic_flow
     label: "Start"
     name: start_basic
 
@@ -21,7 +22,7 @@ nodes:
     type: calculate
     name: is_adult
     label: "Is adult?"
-    calculate: "age >= 18"
+    calculate: "\"age\" >= 18"
 
   - id: end
     type: end
@@ -29,9 +30,12 @@ nodes:
     name: end_basic
 
 edges:
-  - source: start
+  - id: e1
+    source: start
     target: q_age
-  - source: q_age
+  - id: e2
+    source: q_age
     target: calc_adult
-  - source: calc_adult
+  - id: e3
+    source: calc_adult
     target: end

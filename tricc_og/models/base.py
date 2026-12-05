@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional, Union, Set, Annotated
+from typing import Any, Dict, List, Optional, Union, Set, Annotated
 from pydantic import BaseModel, Field, field_validator
 import logging
 from networkx import MultiDiGraph
@@ -134,7 +134,8 @@ class TriccReference(BaseModel):
         return cls(value=v)
 
 class AttributesMixin(BaseModel):
-    attributes: Dict[str, Union[str, "TriccBaseModel"]] = {}
+    # authored attributes: text, refs, but also flags, lists and dicts (groups, params, args)
+    attributes: Dict[str, Any] = {}
 
 
 class TriccContext(TriccRefMixin, AttributesMixin):

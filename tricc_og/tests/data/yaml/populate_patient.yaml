@@ -5,6 +5,7 @@ process: main
 nodes:
   - id: start
     type: start
+    form_id: populate_patient
     label: Start
     name: start_pop
 
@@ -20,7 +21,9 @@ nodes:
     name: end_pop
 
 edges:
-  - source: start
+  - id: e1
+    source: start
     target: pop_age
-  - source: pop_age
+  - id: e2
+    source: pop_age
     target: end

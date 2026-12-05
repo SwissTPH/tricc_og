@@ -302,6 +302,111 @@ def instantiate_activity(activity, repeat):
     return copy
 
 
+def bind_block_arguments(block, args):
+    """Effective parameter values of one block call: call arg > default.
+
+    Unknown arguments and missing required parameters are reported, as oo does
+    (``E_CALL_ARG_UNKNOWN`` / ``E_PARAM_REQUIRED``), and the call is still built.
+    """
+    params = {p["name"]: p for p in (block.attributes.get("params") or [])}
+    values = {}
+    for name, value in (args or {}).items():
+        if name not in params:
+            logger.error(f"E_CALL_ARG_UNKNOWN: block {block.scv()} has no parameter {name}")
+        values[name] = value
+    for name, param in params.items():
+        if name in values:
+            continue
+        if param.get("default") is not None:
+            values[name] = param["default"]
+        elif param.get("required"):
+            logger.error(f"E_PARAM_REQUIRED: block {block.scv()} called without {name}")
+        else:
+            values[name] = None
+    for name, param in params.items():
+        options = param.get("options")
+        if options and values.get(name) is not None and values[name] not in options:
+            logger.error(
+                f"E_PARAM_OPTION: block {block.scv()} {name}={values[name]!r} is not one of {options}"
+            )
+    return values
+
+
+def block_args_key(values):
+    return tuple(sorted((k, repr(v)) for k, v in (values or {}).items()))
+
+
+def instantiate_block(block, values, index):
+    """Copy of a block page for one set of bound arguments.
+
+    Mapping of oo blocks (20261111) onto og node reuse: oo clones the block for every
+    call; og makes **one copy per distinct set of arguments** — two calls with the same
+    arguments are the same content, so they reuse one container with two entries, the
+    same way a shared activity does. ``{{param}}`` placeholders are rendered and the
+    expressions parsed here. A field listed in the page ``outputs`` keeps its name;
+    when ``outputs`` is a list, every other name is private to the copy (suffixed),
+    so two copies cannot collide. ``outputs`` left out means every field is an output.
+    """
+    from tricc_og.builders.cql_to_operation import transform_cql_to_operation
+    from tricc_og.builders.yaml_to_tricc import render_placeholders, yaml_expr_to_cql
+
+    suffix = f"b{index}"
+    copy = block.model_copy()
+    copy.attributes = dict(block.attributes or {})
+    copy.attributes["block_template"] = block.scv()
+    copy.attributes["block_args"] = dict(values)
+    copy.attributes.pop("block", None)
+    copy.code = f"{block.code}_{suffix}"
+    copy.graph = nx.MultiDiGraph()
+    copy.starts = set()
+    outputs = block.attributes.get("outputs")
+    mapping = {}
+    for scv, data in block.graph.nodes(data=True):
+        node = (data or {}).get("data")
+        if node is None:
+            continue
+        if scv == block.scv():
+            mapping[scv] = copy.scv()
+            copy.graph.add_node(copy.scv(), data=copy)
+            continue
+        new_node = node.model_copy()
+        new_node.attributes = dict(getattr(node, "attributes", None) or {})
+        templates = new_node.attributes.pop("template", None) or {}
+        for field, raw in templates.items():
+            if field in ("display", "code"):
+                setattr(new_node, field, render_placeholders(raw, values, expression=False))
+            else:
+                rendered = yaml_expr_to_cql(render_placeholders(raw, values, expression=True))
+                parsed = transform_cql_to_operation(
+                    rendered, context=f"{new_node.scv()}_{field}"
+                )
+                setattr(new_node, field, parsed if parsed is not None else rendered)
+        if (
+            isinstance(outputs, list)
+            and new_node.code not in outputs
+            and not isinstance(new_node, TriccSequence)
+        ):
+            new_node.code = f"{new_node.code}_{suffix}"
+        mapping[scv] = new_node.scv()
+        copy.graph.add_node(new_node.scv(), data=new_node)
+    for source, target, data in block.graph.edges(data=True):
+        edge = dict(data)
+        if edge.get("activity") == block.scv():
+            edge["activity"] = copy.scv()
+        copy.graph.add_edge(mapping[source], mapping[target], **edge)
+    copy.starts.add(copy)
+    return copy
+
+
+def resolve_as_group(link_node, target):
+    """Is the activity entered by this goto its own group? goto value > start value > yes."""
+    for holder in (link_node, target):
+        value = (getattr(holder, "attributes", None) or {}).get("as_group")
+        if value is not None:
+            return bool(value)
+    return True
+
+
 def reference_to_scv(value):
     """scv form of an authored reference: ``etat.r.011`` -> ``etat|r.011``.
 

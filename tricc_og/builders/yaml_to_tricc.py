@@ -35,7 +35,48 @@ logger = logging.getLogger("default")
 
 YAML_TYPE_ALIASES = {
     "populate": "input",
+    # a call of a reusable block is a goto that carries arguments (oo 20261111)
+    "block": "goto",
+    "snippet": "goto",
+    # create_task is a pass-through for now (oo fix 20261203-yaml-flow-node-types)
+    "create_task": "bridge",
+    "continue_with": "bridge",
 }
+
+#: document roots; a block page is an activity flagged ``block`` (never exported alone)
+ROOT_TYPES = {
+    "start": "segment",
+    "activity_start": "activity",
+    "block_start": "block",
+    "snippet_start": "block",
+}
+
+LANG_DEFAULT = "en"
+
+
+def yaml_text(value):
+    """Plain text of a YAML text field, which may be ``{lang: text}``."""
+    if isinstance(value, dict):
+        if not value:
+            return None
+        return value.get(LANG_DEFAULT) or next(iter(value.values()))
+    return value
+
+
+def concept_system_code(concept) -> Optional[Tuple[str, str]]:
+    """``concept: code`` or ``concept: {code, system}`` as (system, code)."""
+    if not concept:
+        return None
+    if isinstance(concept, dict):
+        code = concept.get("code")
+        if not code:
+            return None
+        system = concept.get("system")
+        if system:
+            # a CodeSystem url names the system by its last path segment
+            return str(system).rstrip("/").rsplit("/", 1)[-1], str(code)
+        return split_system_code(str(code), str(code))
+    return split_system_code(str(concept), str(concept))
 
 DEFAULT_INTERVENTION_CODE = "default"
 
@@ -59,6 +100,18 @@ YAML_EXTRA_ATTRS = [
     "instance",
     "data_type",
     "concept_type",
+    "source",
+    "unit",
+    "unit_system",
+    "unit_code",
+    "severity",
+    "remote_reference",
+    "trigger",
+    "priority",
+    "static",
+    "page",
+    "as_group",
+    "group",
 ]
 
 
@@ -102,11 +155,15 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
     """Create a TriccSegment (main start) or TriccActivity (activity_start) from one YAML doc."""
     root_kind = None
     for ynode in yaml_act.nodes:
-        if ynode.type == "start":
+        kind = ROOT_TYPES.get(ynode.type)
+        if kind == "segment":
             root_kind = "segment"
             break
-        if ynode.type == "activity_start" and root_kind is None:
-            root_kind = "activity"
+        if kind and root_kind is None:
+            root_kind = kind
+    is_block = root_kind == "block"
+    if is_block:
+        root_kind = "activity"
 
     if yaml_act.kind == "segment":
         root_kind = "segment"
@@ -119,10 +176,32 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
         logger.error(f"YAML activity '{yaml_act.id}' has no start/activity_start node")
         return None
 
-    process = yaml_act.process or "main"
+    # A called activity has no process unless it declares one; only a start page
+    # defaults to main (oo fix 20261203-yaml-called-activity-not-main).
+    process = yaml_act.process or ("main" if root_kind in ("segment", "intervention") else None)
     system = project.system or "default"
-    display = yaml_act.title or yaml_act.id
-    attrs = {"id": yaml_act.id, "process": process}
+    # the start node is the activity: its title names it (oo 20261008)
+    display = yaml_act.title or yaml_act.name or yaml_act.id
+    attrs = {"id": yaml_act.id}
+    if process:
+        attrs["process"] = process
+    for key in ("name", "intent", "form_id"):
+        value = getattr(yaml_act, key, None)
+        if value:
+            attrs[key] = value
+    if is_block:
+        attrs["block"] = True
+    if yaml_act.params:
+        attrs["params"] = [p.model_dump() for p in yaml_act.params]
+    if yaml_act.outputs is not None:
+        attrs["outputs"] = list(yaml_act.outputs)
+    if yaml_act.requires:
+        attrs["requires"] = list(yaml_act.requires)
+    if yaml_act.groups:
+        attrs["groups"] = {
+            g.id: {k: v for k, v in g.model_dump().items() if v is not None}
+            for g in yaml_act.groups
+        }
 
     if root_kind == "intervention":
         container = TriccIntervention(
@@ -151,10 +230,14 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
     container.starts.add(container)
 
     for ynode in yaml_act.nodes:
-        if ynode.type in ("start", "activity_start"):
+        if ynode.type in ROOT_TYPES:
             id_to_scv[ynode.id] = container.scv()
             if ynode.form_id:
                 container.attributes["form_id"] = ynode.form_id
+            for key in ("page", "as_group"):
+                value = getattr(ynode, key, None)
+                if value is not None:
+                    container.attributes[key] = value
             if ynode.relevance:
                 container.applicability = ynode.relevance
             if ynode.repeat is not None:
@@ -171,6 +254,8 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
         if node.scv() not in container.graph:
             container.graph.add_node(node.scv(), data=node)
 
+    if is_block:
+        _keep_block_templates(container)
     # Parse CQL on nodes before edges so Yes/No can snapshot rhombus expressions.
     _parse_container_expressions(container)
 
@@ -195,6 +280,8 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
             container,
         )
 
+    _link_out_edges(container)
+    _check_groups(container)
     _ensure_end_node(container)
 
     logger.info(f"Loaded YAML container: {yaml_act.id} ({display}) as {container.__class__.__name__}")
@@ -204,12 +291,24 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
 def _create_node(project, container, ynode, instance_cache):
     tricc_type = resolve_yaml_type(ynode.type)
     if tricc_type is None:
-        logger.warning(f"Skipping unknown YAML node type: {ynode.type}")
+        logger.error(f"E_YAML_NODE_TYPE: node {ynode.id} has unknown type {ynode.type}; skipped")
         return None
+    if ynode.type == "continue_with":
+        logger.warning(f"W_CREATE_TASK: {ynode.id}: continue_with is deprecated, use create_task")
+    if ynode.type in ("create_task", "continue_with"):
+        logger.warning(
+            f"W_CREATE_TASK: {ynode.id}: create_task is read as a bridge; no task is created yet"
+        )
 
     type_info = TYPE_MAP.get(tricc_type, {})
-    system, code = split_system_code(ynode.name, ynode.id)
-    display = ynode.label or ynode.name or ynode.id
+    concept_ref = concept_system_code(ynode.concept)
+    if ynode.name:
+        system, code = split_system_code(ynode.name, ynode.id)
+    elif concept_ref:
+        system, code = concept_ref
+    else:
+        system, code = split_system_code(None, ynode.id)
+    display = yaml_text(ynode.label) or ynode.name or (concept_ref[1] if concept_ref else ynode.id)
 
     repeat = ynode.repeat
     cache_key = (system, code, repeat)
@@ -226,6 +325,16 @@ def _create_node(project, container, ynode, instance_cache):
         )
         if ynode.link:
             node.link = ynode.link
+        if tricc_type == TriccNodeType.link_out and ynode.reference:
+            # a link_out jumps to the link_in it names: an edge in og (see _link_out_edges)
+            node.link = ynode.reference
+        if ynode.type in ("block", "snippet"):
+            node.attributes["block"] = True
+            node.attributes["args"] = dict(ynode.args or {})
+        if ynode.type in ("create_task", "continue_with"):
+            for key in ("intervention", "condition"):
+                if getattr(ynode, key, None):
+                    node.attributes[key] = getattr(ynode, key)
     else:
         node = TriccTask(
             code=code,
@@ -235,6 +344,11 @@ def _create_node(project, container, ynode, instance_cache):
         node.display_type = TriccRefMixin(system="tricc_type", code=tricc_type)
 
     node.attributes["id"] = ynode.id
+    for key in ("group", "page", "as_group", "source", "severity", "remote_reference",
+                "trigger", "priority", "static", "unit", "unit_system", "unit_code"):
+        value = getattr(ynode, key, None)
+        if value is not None:
+            node.attributes[key] = value
     if ynode.instance is not None:
         node.instance = int(ynode.instance)
     if repeat is not None:
@@ -253,10 +367,13 @@ def _create_node(project, container, ynode, instance_cache):
             override = getattr(ynode, key, None) or type_info.get(key)
             if override:
                 concept_attrs[key] = override
-        if ynode.required is not None:
+        if isinstance(ynode.required, bool):
             concept_attrs["required"] = "1" if ynode.required else "0"
-        for extra in ("save", "min", "max", "hint", "help", "context", "period"):
-            val = getattr(ynode, extra, None)
+        elif ynode.required:
+            # an expression: required when it holds
+            node.attributes["required"] = ynode.required
+        for extra in ("save", "min", "max", "hint", "help", "context", "period", "source"):
+            val = yaml_text(getattr(ynode, extra, None))
             if val is not None:
                 concept_attrs[extra] = val
                 node.attributes[extra] = val
@@ -264,7 +381,10 @@ def _create_node(project, container, ynode, instance_cache):
         if concept:
             node.concept = concept
 
-        if type_info.get("has_options"):
+        # not_available may carry a title and several reasons (oo 20260902)
+        if type_info.get("has_options") or (
+            tricc_type == TriccNodeType.not_available and ynode.options
+        ):
             _attach_options(project, node, ynode)
 
     if repeat is not None:
@@ -273,6 +393,8 @@ def _create_node(project, container, ynode, instance_cache):
 
 
 def _apply_yaml_fields(node, ynode, type_info) -> None:
+    if isinstance(node, TriccSequence) and node.type == TriccNodeType.link_out:
+        return
     if ynode.calculate:
         node.expression = ynode.calculate
     if ynode.expression and not getattr(node, "expression", None):
@@ -295,16 +417,25 @@ def _attach_options(project, node, ynode) -> None:
             return
     include_concepts = []
     for opt in options:
-        opt_system, opt_code = split_system_code(opt.name, opt.id)
+        concept_ref = concept_system_code(opt.concept)
+        if opt.name:
+            opt_system, opt_code = split_system_code(opt.name, opt.id)
+        elif concept_ref:
+            opt_system, opt_code = concept_ref
+        else:
+            opt_system, opt_code = split_system_code(None, opt.id)
+        label = yaml_text(opt.label) or opt_code
         opt_attrs = {"id": opt.id, "parent": node.scv(), "concept_type": "value/code"}
         if opt.relevance:
             opt_attrs["relevance"] = opt.relevance
+        if opt.is_none:
+            opt_attrs["is_none"] = "1"
         concept = add_concept(
-            project.code_systems, opt_system, opt_code, opt.label, opt_attrs
+            project.code_systems, opt_system, opt_code, label, opt_attrs
         )
         if concept:
             include_concepts.append(
-                {"code": concept.get("code", opt_code), "display": opt.label}
+                {"code": concept.get("code", opt_code), "display": label}
             )
     if include_concepts:
         valueset_id = node.scv()
@@ -348,6 +479,54 @@ def _ensure_end_node(container: TriccActivity) -> None:
         add_flow(container.graph, container, container.scv(), fake_end.scv())
 
 
+PLACEHOLDER_RE = re.compile(r"\{\{\s*([A-Za-z_][\w]*)\s*(\|\s*raw\s*)?\}\}")
+TEMPLATE_FIELDS = ("display", "applicability", "expression", "default")
+
+
+def _keep_block_templates(container: TriccActivity) -> None:
+    """Keep the authored text of fields holding ``{{param}}`` placeholders.
+
+    A block is rendered once per distinct set of arguments, in the transform
+    (``instantiate_block``); the CQL parser does not know placeholders, so the raw
+    text is what gets rendered and parsed there.
+    """
+    for _, data in container.graph.nodes(data=True):
+        node = data.get("data")
+        if node is None or node is container:
+            continue
+        templates = {}
+        for field in TEMPLATE_FIELDS + ("code",):
+            value = getattr(node, field, None)
+            if isinstance(value, str) and PLACEHOLDER_RE.search(value):
+                templates[field] = value
+        if templates:
+            node.attributes["template"] = templates
+            for field in templates:
+                if field in CALCULATION_ATTR:
+                    # parsed after rendering; the parser would reject the placeholder
+                    setattr(node, field, None)
+
+
+def render_placeholders(text: str, values: Dict[str, Any], expression: bool) -> str:
+    """``{{p}}`` → value. In an expression a text value is quoted, unless ``|raw``."""
+
+    def replace(match):
+        name, raw = match.group(1), match.group(2)
+        if name not in values:
+            logger.error(f"E_PARAM_UNBOUND: placeholder {{{{{name}}}}} has no value")
+            return match.group(0)
+        value = values[name]
+        if value is None:
+            return "null" if expression and not raw else ""
+        if expression and not raw and isinstance(value, str):
+            return "'" + value.replace("'", "\\'") + "'"
+        if isinstance(value, bool):
+            return ("true" if value else "false") if expression else str(value).lower()
+        return str(value)
+
+    return PLACEHOLDER_RE.sub(replace, text)
+
+
 def _parse_container_expressions(container: TriccActivity) -> None:
     parse_calc_attr(container, "applicability")
     parse_calc_attr(container, "expression")
@@ -383,10 +562,61 @@ def assemble_default_intervention(project: TriccProject) -> Optional[TriccInterv
     return iv
 
 
-def link_goto_nodes(project: TriccProject) -> None:
-    """Replace goto sequence nodes with the target activity/segment (drawio process_activities)."""
-    import networkx as nx
+def _link_out_edges(container: TriccActivity) -> None:
+    """A link_out jumps to the link_in it names; in og that jump is an edge.
 
+    oo walked to the link_in by reference (``walkthrough_link_out_node``). On the og
+    graph the jump is a plain flow edge; if it closes a loop, the unloop handles it.
+    """
+    link_ins = {}
+    for scv, data in container.graph.nodes(data=True):
+        node = data.get("data")
+        if isinstance(node, TriccSequence) and node.type == TriccNodeType.link_in:
+            link_ins[node.code] = scv
+            if node.attributes.get("id"):
+                link_ins[node.attributes["id"]] = scv
+    for scv, data in list(container.graph.nodes(data=True)):
+        node = data.get("data")
+        if isinstance(node, TriccSequence) and node.type == TriccNodeType.link_out:
+            target = link_ins.get(str(node.link or "").strip('"'))
+            if target is None:
+                logger.error(f"{container.scv()}: link_out {node.scv()} names no link_in ({node.link})")
+                continue
+            if not container.graph.has_edge(scv, target):
+                add_flow(container.graph, container, scv, target)
+
+
+def _check_groups(container: TriccActivity) -> None:
+    """Warn on group ids that are unknown and on parent cycles (oo 20261009)."""
+    groups = container.attributes.get("groups") or {}
+    for gid, group in groups.items():
+        seen = {gid}
+        parent = group.get("parent")
+        while parent:
+            if parent not in groups:
+                logger.warning(f"{container.scv()}: group {gid} has unknown parent {parent}")
+                break
+            if parent in seen:
+                logger.warning(f"{container.scv()}: group parent cycle through {gid}")
+                group.pop("parent", None)
+                break
+            seen.add(parent)
+            parent = groups[parent].get("parent")
+    for _, data in container.graph.nodes(data=True):
+        node = data.get("data")
+        gid = (getattr(node, "attributes", None) or {}).get("group") if node is not container else None
+        if gid and gid not in groups:
+            logger.warning(f"{container.scv()}: node {node.scv()} is in unknown group {gid}")
+
+
+def link_goto_nodes(project: TriccProject) -> None:
+    """Record what each goto points at; do not resolve it here.
+
+    Same as drawio ``process_activities``: a goto is a reference, and resolving it is
+    implementation-graph work (``UnlooopStrategy.resolve_activity_links``). Replacing
+    it at load collapsed every reuse onto one node and lost ``instance`` / ``repeat``
+    / block ``args`` (migration/05, 13).
+    """
     containers = {c.scv(): c for c in project.iter_graph_containers()}
     by_authored = {}
     for c in containers.values():
@@ -405,6 +635,4 @@ def link_goto_nodes(project: TriccProject) -> None:
             if target is None:
                 logger.error(f"link to another activity {goto.link} not resolved")
                 continue
-            mapping = {goto.scv(): target.scv()}
-            nx.relabel_nodes(container.graph, mapping, copy=False)
-            container.graph.nodes[target.scv()]["data"] = target
+            goto.attributes["activity"] = target.scv()

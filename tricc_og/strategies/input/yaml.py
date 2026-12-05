@@ -16,7 +16,7 @@ import os
 from typing import Any, Dict, List, Optional, Union
 
 import yaml
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from tricc_og.builders.datadictionnary import add_yeno_concepts, init_codesystem
 from tricc_og.builders.yaml_to_tricc import (
@@ -31,20 +31,32 @@ from tricc_og.strategies.input.base_input_strategy import BaseInputStrategy
 logger = logging.getLogger("default")
 
 
+ConceptRef = Union[str, Dict[str, Any]]
+
+
 class YamlOption(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     id: str
-    name: str
-    label: str
+    name: Optional[str] = None
+    label: Optional[Union[str, Dict[str, str]]] = None
     relevance: Optional[str] = None
+    concept: Optional[ConceptRef] = None
+    is_none: Optional[bool] = None
 
 
 class YamlNode(BaseModel):
+    """One node. Unknown keys (``ui`` and other editor data) are ignored."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
     id: str
     type: str
     name: Optional[str] = None
-    label: Optional[str] = None
+    label: Optional[Union[str, Dict[str, str]]] = None
     process: Optional[str] = None
-    required: Optional[bool] = None
+    #: a boolean, or a CQL expression (required when true)
+    required: Optional[Union[bool, str]] = None
     relevance: Optional[str] = None
     calculate: Optional[str] = None
     expression: Optional[str] = None
@@ -55,31 +67,83 @@ class YamlNode(BaseModel):
     max: Optional[Union[int, float]] = None
     options: List[YamlOption] = Field(default_factory=list)
     link: Optional[str] = None
+    #: block call arguments ``{param: value}``
+    args: Optional[Dict[str, Any]] = None
     instance: Optional[int] = None
     repeat: Optional[int] = None
     context: Optional[str] = None
     period: Optional[str] = None
-    form_id: Optional[str] = None
-    hint: Optional[str] = None
-    help: Optional[str] = None
+    source: Optional[str] = None
+    form_id: Optional[str] = Field(default=None, alias="formId")
+    hint: Optional[Union[str, Dict[str, str]]] = None
+    help: Optional[Union[str, Dict[str, str]]] = None
     data_type: Optional[str] = None
     concept_type: Optional[str] = None
+    concept: Optional[ConceptRef] = None
+    static: Optional[bool] = None
+    page: Optional[bool] = None
+    as_group: Optional[bool] = Field(default=None, alias="asGroup")
+    group: Optional[str] = None
+    unit: Optional[str] = None
+    unit_system: Optional[str] = None
+    unit_code: Optional[str] = None
+    severity: Optional[str] = None
+    remote_reference: Optional[str] = None
+    trigger: Optional[str] = None
+    priority: Optional[Union[int, float, str]] = None
+    # create_task (pass-through for now)
+    intervention: Optional[str] = None
+    condition: Optional[str] = None
 
 
 class YamlEdge(BaseModel):
+    id: Optional[str] = None
     source: str
     target: str
     value: Optional[str] = None
 
 
+class YamlGroup(BaseModel):
+    """A frame on the canvas that becomes an export group (oo 20261009)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    name: Optional[str] = None
+    label: Optional[Union[str, Dict[str, str]]] = None
+    parent: Optional[str] = None
+    page: Optional[bool] = None
+    as_group: Optional[bool] = Field(default=None, alias="asGroup")
+
+
+class YamlParam(BaseModel):
+    name: str
+    type: str = "string"
+    options: Optional[List[Any]] = None
+    default: Optional[Any] = None
+    required: Optional[bool] = None
+
+
 class YamlActivity(BaseModel):
     """One YAML document. Equivalent to one draw.io page/tab."""
 
+    model_config = ConfigDict(populate_by_name=True)
+
     id: str
-    title: str
-    process: str = "main"
+    title: Optional[str] = None
+    #: only a declared process makes a start page (oo fix 20261203-yaml-called-activity-not-main)
+    process: Optional[str] = None
+    name: Optional[str] = None
+    intent: Optional[str] = None
     nodes: List[YamlNode]
     edges: List[YamlEdge] = Field(default_factory=list)
+    groups: List[YamlGroup] = Field(default_factory=list)
+    params: List[YamlParam] = Field(default_factory=list)
+    #: None: every field is an output; []: none
+    outputs: Optional[List[str]] = None
+    requires: Optional[List[ConceptRef]] = None
+    extension: Optional[Any] = None
+    form_id: Optional[str] = Field(default=None, alias="formId")
     applicability: Optional[str] = None
     # Optional override: segment | activity | intervention
     kind: Optional[str] = None

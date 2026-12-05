@@ -155,11 +155,23 @@ def test_activity_start_is_activity_not_segment():
     assert container.attributes.get("repeat") == 3
 
 
-def test_goto_link_resolved_to_target_container():
+def test_goto_link_recorded_at_load_resolved_by_transform():
+    """A goto is a reference: the import records its target, the transform resolves it
+    (migration/05, 13; drawio does the same in ``process_activities``)."""
+    from tricc_og.strategies.transform.unlooped import UnlooopStrategy
+
     project = load_yaml_project("goto_snippet_injection.yaml")
     parent = get_container(project, "parent_main")
     module = get_container(project, "module_activity")
     assert isinstance(parent, TriccSegment)
+    gotos = [
+        d["data"] for _, d in parent.graph.nodes(data=True)
+        if isinstance(d["data"], TriccSequence) and d["data"].type == TriccNodeType.goto
+    ]
+    assert gotos and all(g.attributes["activity"] == module.scv() for g in gotos)
+    assert module.scv() not in parent.graph
+
+    UnlooopStrategy(project).execute()
     assert module.scv() in parent.graph
     assert parent.graph.nodes[module.scv()]["data"] is module
 

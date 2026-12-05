@@ -110,6 +110,12 @@ def start_group(
         groups[key] = 0
     name = group_export_name(cur_group, groups)
     relevance = get_group_relevance(strategy, cur_group)
+    attrs = getattr(cur_group, "attributes", None) or {}
+    # asGroup: false — the activity is not a section of its own: the group stays, as
+    # the carrier of the activity relevance, but without a label or a page.
+    # page: false — a section, not a page of its own (oo 20261120-questionnaire-pages).
+    inline = attrs.get("as_group") is False
+    on_page = not inline and attrs.get("page") is not False
 
     ## group
     values = []
@@ -119,9 +125,11 @@ def start_group(
         elif column == "name":
             values.append(name)
         elif column == "appearance":
-            values.append("field-list")
+            values.append("field-list" if on_page else "")
         elif column == "relevance":
             values.append(relevance)
+        elif inline and column.startswith("label"):
+            values.append("")
         else:
             values.append(get_xfrom_trad(cur_group, column, SURVEY_MAP))
     df_survey.loc[len(df_survey)] = values

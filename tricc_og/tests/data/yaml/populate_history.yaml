@@ -5,6 +5,7 @@ process: main
 nodes:
   - id: start
     type: start
+    form_id: populate_history
     label: Start
     name: start_hist
 
@@ -21,7 +22,9 @@ nodes:
     name: end_hist
 
 edges:
-  - source: start
+  - id: e1
+    source: start
     target: pop_bp
-  - source: pop_bp
+  - id: e2
+    source: pop_bp
     target: end

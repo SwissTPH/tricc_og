@@ -20,7 +20,11 @@ from tricc_og.models.base import TriccSequence
 from tricc_og.models.tricc import TriccNodeType
 from tricc_og.strategies.transform.base_transform_strategy import BaseTransformStrategy
 from tricc_og.visitors.tricc_project import (
+    bind_block_arguments,
+    block_args_key,
     instantiate_activity,
+    instantiate_block,
+    resolve_as_group,
     iter_export_containers,
     unloop_from_node,
 )
@@ -52,7 +56,10 @@ class UnlooopStrategy(BaseTransformStrategy):
         """Replace every goto with the activity, or with a repeat of it."""
         by_scv = {c.scv(): c for c in containers}
         instances = {}
-        pending = list(containers)
+        blocks = {}
+        as_group = {}
+        # a block page is a template: only its rendered copies are exported
+        pending = [c for c in containers if not (c.attributes or {}).get("block")]
         resolved = []
         # A repeated activity may itself contain gotos, so new containers join the
         # queue; the instance cache is what stops a self-reaching activity looping.
@@ -68,6 +75,17 @@ class UnlooopStrategy(BaseTransformStrategy):
                         f"{target_scv}, which is not an activity"
                     )
                     continue
+                if (target.attributes or {}).get("block") or (link_node.attributes or {}).get("block"):
+                    values = bind_block_arguments(target, (link_node.attributes or {}).get("args"))
+                    key = (target.scv(), block_args_key(values))
+                    if key not in blocks:
+                        copy = instantiate_block(target, values, len(blocks) + 1)
+                        blocks[key] = copy
+                        by_scv[copy.scv()] = copy
+                        project.activities[copy.scv()] = copy
+                        pending.append(copy)
+                        logger.info(f"block {target.scv()} rendered as {copy.scv()} for {values}")
+                    target = blocks[key]
                 repeat = link_node.repeat
                 # repeat 1 is the base collection, not another one
                 if repeat not in (None, 0, 1):
@@ -82,10 +100,26 @@ class UnlooopStrategy(BaseTransformStrategy):
                             f"activity {target.scv()} instantiated for repeat {repeat}"
                         )
                     target = instances[key]
+                wanted = resolve_as_group(link_node, target)
+                if as_group.setdefault(target.scv(), wanted) != wanted:
+                    # one shared container cannot be both a group and inline (oo stops here)
+                    logger.error(
+                        f"E_AS_GROUP_CONFLICT: {target.scv()} is called with asGroup "
+                        f"true and false; kept as a group"
+                    )
+                    as_group[target.scv()] = True
+                target.attributes["as_group"] = as_group[target.scv()]
                 nx.relabel_nodes(
                     container.graph, {link_node.scv(): target.scv()}, copy=False
                 )
                 container.graph.nodes[target.scv()]["data"] = target
+                # Two consecutive gotos to the same (reused) container collapse onto one
+                # node; the edge between them becomes a self-loop. With node reuse that
+                # is one collection, not a loop to unroll.
+                loops = list(nx.selfloop_edges(container.graph, keys=True))
+                if loops:
+                    container.graph.remove_edges_from(loops)
+                    logger.info(f"{container.scv()}: dropped self-loop on reused {target.scv()}")
         return resolved
 
     @staticmethod

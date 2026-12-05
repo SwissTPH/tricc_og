@@ -14,6 +14,7 @@ process: main
 nodes:
   - id: start
     type: start
+    form_id: parent_main
     label: "Start"
     name: start_parent
 
@@ -47,7 +48,7 @@ nodes:
     type: note
     name: node_b
     label: "Node B (caller A)"
-    relevance: "trigger_a = true"
+    relevance: "\"trigger_a\" = true"
 
   - id: goto_c1
     type: goto
@@ -66,7 +67,7 @@ nodes:
     type: note
     name: node_e
     label: "Node E (caller D)"
-    relevance: "trigger_d = true"
+    relevance: "\"trigger_d\" = true"
 
   - id: goto_c2
     type: goto
@@ -87,25 +88,38 @@ nodes:
     name: end_parent
 
 edges:
-  - source: start
+  - id: e1
+    source: start
     target: trigger_a
-  - source: trigger_a
+  - id: e2
+    source: trigger_a
     target: trigger_d
-  - source: trigger_d
+    value: follow
+  - id: e3
+    source: trigger_d
     target: node_b
-  - source: node_b
+    value: follow
+  - id: e4
+    source: node_b
     target: goto_c1
-  - source: goto_c1
+  - id: e5
+    source: goto_c1
     target: node_c
-  - source: node_c
+  - id: e6
+    source: node_c
     target: end
-  - source: trigger_d
+  - id: e7
+    source: trigger_d
     target: node_e
-  - source: node_e
+    value: follow
+  - id: e8
+    source: node_e
     target: goto_c2
-  - source: goto_c2
+  - id: e9
+    source: goto_c2
     target: node_f
-  - source: node_f
+  - id: e10
+    source: node_f
     target: end
 
 ---
@@ -131,7 +145,9 @@ nodes:
     name: mc_end
 
 edges:
-  - source: mc_start
+  - id: e1
+    source: mc_start
     target: mc_val
-  - source: mc_val
+  - id: e2
+    source: mc_val
     target: mc_end
