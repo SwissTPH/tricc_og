@@ -166,3 +166,26 @@ def test_fhirpath_math_case_and_coalesce():
     case = TriccOperation(TriccOperator.CASE, [[TriccOperation(TriccOperator.ISTRUE, [w]), TriccStatic(1)], TriccStatic(0)])
     assert ser.serialize(case).startswith("iif(")
 
+
+
+AUTHORED_DIAGNOSIS = DIAGNOSES + """---
+id: classify
+title: Classify
+process: determine-diagnosis
+nodes:
+  - {id: s, type: start}
+  - {id: ok, type: select_yesno, name: classified, label: Classified by hand}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: ok}
+  - {source: ok, target: e}
+"""
+
+
+def test_authored_determine_diagnosis_segment_is_used(tmp_path):
+    """Q4 (migration/15): the generated segment is a default, as in oo execute_linked_process."""
+    project = _load(AUTHORED_DIAGNOSIS, tmp_path)
+    segments = project.segments["determine-diagnosis"]
+    assert [s.code for s in segments] == ["classify"]
+    assert not any("final.pneumonia" in scv for s in project.activities.values() for scv in s.graph)
+

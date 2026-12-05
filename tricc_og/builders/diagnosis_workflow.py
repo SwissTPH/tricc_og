@@ -261,6 +261,18 @@ def add_determine_diagnosis_segment(project):
     """
     from tricc_og.strategies.input.base_input_strategy import COMMON_PROCESS
 
+    # A default, as in oo execute_linked_process: an authored segment with the
+    # determine-diagnosis process is used as is, nothing is generated (15, Q4).
+    authored = [
+        s for s in (project.segments or {}).get("determine-diagnosis", [])
+        if (s.attributes or {}).get("id") != "determine-diagnosis" or s.system != "cpg-common-processes"
+    ]
+    if authored:
+        logger.info(
+            "determine-diagnosis: authored segment(s) "
+            f"{', '.join(s.scv() for s in authored)} used; none generated"
+        )
+        return None
     proposed = collect_proposed_diagnoses(project)
     if not proposed:
         return None
