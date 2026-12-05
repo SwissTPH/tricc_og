@@ -51,6 +51,20 @@ expression arguments as caller calculates, abstract concepts.
   relevance — but without label or `field-list`; `page: false` drops `field-list`.
 - FHIR flat sections (`_Ss_<n>`, SDC `itemControl=page`) are **not** ported.
 
+## Edge labels (oo fix 20261012)
+
+og YAML already routes an edge `value` through drawio `process_edge` (Yes/No/factor/
+condition). Two gaps, found on Global ALMANACH ("Select Yes No … have unsuported edge"):
+
+- **`follow` was not a label**: the list had only the misspelling `folow`. Both are
+  accepted now (Global uses `follow` 52 times).
+- **`Answer('code')`** → `selected(source, code)`; the authored code may be qualified
+  (`CHE.B3.DE08`) while the option stores the bare code, so the option is looked up in
+  the source's value set by both forms. On a yes/no question `Answer("yes")` / `("no")`
+  is the Yes / No path (`ISTRUE` / `ISFALSE`). Shared with drawio, which gets it too.
+  oo rewrites `Answer` into a condition rhombus; og does not need the extra node, the
+  condition lives on the edge.
+
 ## Fixtures
 
 - The 33 oo fixtures og did not have were copied; the 19 shared ones were **re-synced to
@@ -61,7 +75,5 @@ expression arguments as caller calculates, abstract concepts.
 ## Left
 
 - Export YAML `groups` as their own XLSForm groups (only recorded today).
-- Edge labels: og YAML already routes edge `value` through drawio `process_edge`
-  (Yes/No/condition); oo's `Answer("code")` → rhombus rewrite is not ported.
 - The activity applicability exported as `1` instead of the OR of its entries is
   pre-existing; it is task 19's job.

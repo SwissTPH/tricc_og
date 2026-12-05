@@ -41,7 +41,7 @@ from tricc_og.builders.datadictionnary import add_concept
 
 TRICC_YES_LABEL = ["yes", "oui"]
 TRICC_NO_LABEL = ["no", "non"]
-TRICC_FOLOW_LABEL = ["folow", "suivre", "continue"]
+TRICC_FOLOW_LABEL = ["follow", "folow", "suivre", "continue"]
 NO_LABEL = "NO_LABEL"
 TRICC_LIST_NAME = "l_{0}"
 
@@ -151,7 +151,10 @@ def process_edge(source, target, value, project, diagram, media_path, activity, 
     ):
         end_found = True
 
-    if _is_select_yesno(source_node) and value:
+    answer = answer_edge_condition(source_node, value) if value and condition is None else None
+    if answer is not None:
+        condition = answer
+    elif _is_select_yesno(source_node) and value:
         clean_value = mandatory_bool_edge_value(project, value)
         if clean_value:
             condition = get_yesno_edge_condition(source_node, clean_value)
@@ -191,6 +194,34 @@ def process_edge(source, target, value, project, diagram, media_path, activity, 
             )
     add_flow(activity.graph, activity, source, target, value, condition=condition)
     return end_found
+
+
+ANSWER_EDGE_RE = re.compile(r"""^\s*Answer\(\s*['"](.+?)['"]\s*\)\s*$""")
+
+
+def answer_edge_condition(source_node, value):
+    """``Answer('code')`` on an edge: the path taken when that option is selected.
+
+    oo fix 20261012-yaml-edge-labels. The authored code may be qualified
+    (``CHE.B3.DE08``) while the option concept stores the bare code (``B3.DE08``),
+    so the option is looked up in the source's value set by either form.
+    """
+    match = ANSWER_EDGE_RE.match(str(value or ""))
+    if not match:
+        return None
+    authored = match.group(1)
+    if _is_select_yesno(source_node) and authored.lower() in (*TRICC_YES_LABEL, *TRICC_NO_LABEL):
+        return source_path_condition(source_node, yes=authored.lower() in TRICC_YES_LABEL)
+    code = authored
+    value_set = (getattr(source_node, "attributes", None) or {}).get("value_set")
+    if isinstance(value_set, dict):
+        for include in value_set.get("compose", {}).get("include", []):
+            for concept in include.get("concept", []):
+                bare = concept.get("code")
+                if bare in (authored, authored.partition(".")[2]):
+                    code = bare
+                    break
+    return TriccOperation(TriccOperator.SELECTED, [source_node, TriccStatic(code)])
 
 
 def _is_boolean_source(node):

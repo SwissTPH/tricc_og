@@ -128,3 +128,46 @@ def test_block_copy_per_distinct_arguments_reused_inside_the_segment():
     # `outputs` keeps test_ordered's name; the private field is suffixed per copy
     assert which.code != "which_test"
     assert get_node_by_code(urine, "test_ordered") is not None
+
+
+def _edge_condition(container, source_code, target_code):
+    for s, t, d in container.graph.edges(data=True):
+        if s.endswith(source_code) and t.endswith(target_code):
+            return d.get("condition")
+    raise AssertionError(f"no edge {source_code} -> {target_code}")
+
+
+def test_answer_edge_labels():
+    """oo fix 20261012-yaml-edge-labels: Answer("code") routes on the selected option."""
+    from tricc_og.models.operation import TriccOperator
+
+    project = load_yaml_project("edge_labels.yaml")
+    page = get_container(project, "triage")
+    # yes/no question: Answer("yes") is the Yes path, not an option code
+    assert _edge_condition(page, "fever", "temperature").operator == TriccOperator.ISTRUE
+    assert _edge_condition(page, "fever", "age").operator == TriccOperator.ISFALSE
+    rash = _edge_condition(page, "signs", "rash_size")
+    assert rash.operator == TriccOperator.SELECTED
+    assert str(rash.reference[1]) == "rash"
+
+
+def test_follow_label_on_yes_no_question(caplog):
+    caplog.set_level(logging.ERROR)
+    text = """
+id: p
+title: P
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: q, type: select_yesno, name: q, label: Q}
+  - {id: n, type: note, name: n, label: N}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: q}
+  - {source: q, target: n, value: follow}
+  - {source: n, target: e}
+"""
+    from tricc_og.strategies.input.yaml import YamlStrategy
+
+    YamlStrategy(None, code="t", display="t").execute([text], "/tmp")
+    assert "unsuported edge" not in caplog.text
