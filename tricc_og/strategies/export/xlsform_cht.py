@@ -24,6 +24,10 @@ class XLSFormCHTStrategy(XLSFormStrategy):
     # judges them against JavaRosa, so it is not the right check here.
     odk_validate = False
 
+    def inherited_value_expression(self, ref_expressions):
+        """CHT keeps the current answer: ``coalesce(., …)`` (oo xlsform_cht GET_INHERITED_VALUE)."""
+        return self.tricc_operation_coalesce([".", *ref_expressions])
+
     def get_empty_label(self):
         return NO_LABEL
 

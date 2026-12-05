@@ -1154,6 +1154,13 @@ def convert_input(G, node, processed_nodes, strategy, df_survey, df_choices, **k
         # A yes/no select carries no value_set of its own; without the shared list
         # it exported as a bare "select_one", which is not a valid XLSForm type.
         list_name = add_yes_no_options(df_choices)
+    inherit = attributes.get("inherit")
+    if inherit and hasattr(strategy, "inherited_value_expression"):
+        # a later version of a required concept: pre-filled with the encounter value
+        # (oo GET_INHERITED_VALUE on an input; 15, Q3)
+        row[list(SURVEY_MAP).index("calculation")] = strategy.inherited_value_expression(
+            [f"${{{get_reference_export_name(scv)}}}" for scv in inherit]
+        )
     odk_type = row[0]
     if isinstance(odk_type, str) and odk_type.startswith(('select_one', 'select_multiple')):
         if list_name:

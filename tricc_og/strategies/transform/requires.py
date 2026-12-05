@@ -175,12 +175,22 @@ def apply_requires(project, containers: List[TriccActivity]) -> int:
     )
     if not required or not containers:
         return 0
+    from tricc_og.visitors.node_expression import _type_code, is_calculate, is_rhombus
+
     collected = set()
+    asked = {}  # concept -> the inputs that ask it again (not repeats)
     for container in containers:
+        container_repeat = (container.attributes or {}).get("repeat") is not None
         for scv, data in container.graph.nodes(data=True):
             node = data.get("data")
             if isinstance(node, TriccTask) and not isinstance(node, (TriccActivity, TriccSequence)):
-                collected.add(scv.split("::")[0].split("#")[0])
+                key = scv.split("::")[0].split("#")[0]
+                collected.add(key)
+                is_repeat = container_repeat or (node.attributes or {}).get("repeat") is not None
+                kind = _type_code(node)
+                if (not is_repeat and not is_calculate(node) and not is_rhombus(node)
+                        and kind not in ("populate", "hidden", "note")):
+                    asked.setdefault(key, []).append(node)
     first = containers[0]
     reads: Dict[str, TriccTask] = {}
 
@@ -215,6 +225,15 @@ def apply_requires(project, containers: List[TriccActivity]) -> int:
         for _, _, data in container.graph.edges(data=True):
             if isinstance(data.get("condition"), (TriccOperation, TriccReference)):
                 data["condition"] = rewrite(data["condition"])
+    # Q3 (15): the encounter read is the first version; a question asked again (not a
+    # repeat) is a later version that inherits it, pre-filled as oo GET_INHERITED_VALUE.
+    for key in required & set(asked):
+        if key not in reads:
+            reads[key] = _read_node(project, first, key)
+        for node in asked[key]:
+            inherit = node.attributes.setdefault("inherit", [])
+            if reads[key].scv() not in inherit:
+                inherit.append(reads[key].scv())
     if reads:
         logger.info(f"{len(reads)} required concept(s) read from the encounter")
     return len(reads)

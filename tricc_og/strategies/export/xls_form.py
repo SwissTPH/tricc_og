@@ -739,6 +739,10 @@ class XLSFormStrategy(BaseExportStrategy):
         # no value: an empty string is what an unanswered field holds in XPath
         return "''"
 
+    def inherited_value_expression(self, ref_expressions):
+        """Value a later version of a question inherits (oo GET_INHERITED_VALUE → coalesce)."""
+        return self.tricc_operation_coalesce(list(ref_expressions))
+
     def tricc_operation_coalesce(self, ref_expressions, original_references=None):
         if len(ref_expressions) <= 1:
             return ref_expressions[0] if ref_expressions else ""

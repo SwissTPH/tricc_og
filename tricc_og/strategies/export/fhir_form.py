@@ -30,7 +30,7 @@ from tricc_og.models.base import (
     TriccStatic,
     TriccTask,
 )
-from tricc_og.models.operation import TriccOperation
+from tricc_og.models.operation import TriccOperation, TriccOperator
 from tricc_og.models.ordered_set import OrderedSet
 from tricc_og.strategies.export.base_export_strategy import BaseExportStrategy
 from tricc_og.strategies.export.operation_serializers import yes_no_literal
@@ -47,6 +47,7 @@ DEFAULT_BASE_URL = "https://fhir.tricc.io"
 SDC_EXT_ENABLE_WHEN = "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-enableWhenExpression"
 SDC_EXT_CALCULATED = "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression"
 SDC_EXT_HIDDEN = "http://hl7.org/fhir/StructureDefinition/questionnaire-hidden"
+SDC_EXT_INITIAL = "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression"
 
 SKIP_CODES = {
     "start",
@@ -223,6 +224,16 @@ class FHIRStrategy(BaseExportStrategy):
                     "url": SDC_EXT_CALCULATED,
                     "valueExpression": {"language": "text/fhirpath", "expression": str(calc)},
                 }
+            )
+        inherit = (getattr(node, "attributes", {}) or {}).get("inherit")
+        if inherit and not hidden:
+            # a later version of a required concept starts with the encounter value (15, Q3)
+            refs = [TriccReference(scv) for scv in inherit]
+            initial = self.get_tricc_operation_operand(
+                refs[0] if len(refs) == 1 else TriccOperation(TriccOperator.COALESCE, refs)
+            )
+            extensions.append(
+                {"url": SDC_EXT_INITIAL, "valueExpression": {"language": "text/fhirpath", "expression": str(initial)}}
             )
         if extensions:
             item["extension"] = extensions

@@ -196,6 +196,48 @@ def test_requires_reads_the_encounter_first(tmp_path):
     assert node(project, "enc_weight").attributes["context"] == "encounter"
 
 
+def test_requires_question_asked_again_inherits_the_encounter_value(tmp_path):
+    """Q3 (migration/15): the re-asked question is a later version, pre-filled (oo inheritance)."""
+    from tricc_og.runner import build_project, load_project_config
+    from tricc_og.strategies.export.opensrp import OpenSRPStrategy
+    from tricc_og.strategies.export.xlsform_cht import XLSFormCHTStrategy
+
+    config = load_project_config(REQUIRES)
+    consult = next(i for i in config.interventions if i.id == "consult")
+    project = build_project(REQUIRES, config, consult, str(tmp_path))
+    UnlooopStrategy(project).execute()
+    weight = node(project, "weight")
+    assert weight.attributes["inherit"] == [node(project, "enc_weight").scv()]
+    strategy = XLSFormCHTStrategy(project, str(tmp_path), None)
+    strategy.execute()
+    rows = dict(zip(strategy.df_survey["name"], strategy.df_survey["calculation"]))
+    assert rows["weight"] == "coalesce(., ${enc_weight})"
+    fhir = OpenSRPStrategy(project, str(tmp_path / "fhir"), None)
+    os.makedirs(tmp_path / "fhir", exist_ok=True)
+    fhir.execute()
+    text = "".join(
+        open(os.path.join(root, f)).read()
+        for root, _, files in os.walk(tmp_path / "fhir") for f in files if f.endswith(".json")
+    )
+    assert "sdc-questionnaire-initialExpression" in text and "enc_weight" in text
+
+
+def test_requires_repeat_is_not_prefilled(tmp_path):
+    """A repeat keeps reading COALESCE in expressions; the widget is not pre-filled."""
+    from tricc_og.runner import build_project, load_project_config
+
+    config = load_project_config(REQUIRES)
+    consult = next(i for i in config.interventions if i.id == "consult")
+    project = build_project(REQUIRES, config, consult, str(tmp_path))
+    consult_page = next(a for a in project.activities.values() if "CHE|weight" in a.graph or any(
+        getattr(d["data"], "code", None) == "weight" for _, d in a.graph.nodes(data=True)))
+    weight = next(d["data"] for _, d in consult_page.graph.nodes(data=True) if getattr(d["data"], "code", None) == "weight")
+    weight.attributes["repeat"] = 1
+    UnlooopStrategy(project).execute()
+    assert not node(project, "weight").attributes.get("inherit")
+    assert refs(node(project, "low_weight_note").applicability) == ["weight", "enc_weight"]
+
+
 def test_required_intervention_provides_final_diagnoses_and_options(tmp_path):
     from tricc_og.strategies.transform.requires import concepts_of_files, options_of_files
 
