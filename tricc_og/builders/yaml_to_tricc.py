@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Set, Tuple
 
 from tricc_og.builders.datadictionnary import add_concept
 from tricc_og.builders.terminology import concept_text
@@ -155,8 +155,42 @@ def parse_calc_attr(node, attr_name: str) -> None:
         setattr(node, attr_name, parsed)
 
 
-def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[TriccActivity]:
-    """Create a TriccSegment (main start) or TriccActivity (activity_start) from one YAML doc."""
+def yaml_node_scvs(yaml_act) -> Set[str]:
+    """scv of every node a YAML page creates (its root excluded)."""
+    found = set()
+    for ynode in yaml_act.nodes:
+        if ynode.type in ROOT_TYPES:
+            continue
+        concept_ref = concept_system_code(ynode.concept)
+        if ynode.name or not concept_ref:
+            system, code = split_system_code(ynode.name, ynode.id)
+        else:
+            system, code = concept_ref
+        found.add(to_scv_str(system, code))
+    return found
+
+
+def page_code(system: str, page_id: str, taken: Set[str]) -> str:
+    """The page code: its id, with ``_page`` appended while a node holds that scv.
+
+    A page is keyed by scv like any node, so a calculate named like its page
+    (``content_version``) collapsed onto the page node, and both exported the same
+    name. The page keeps its authored id (``attributes["id"]``, what gotos resolve);
+    only its code changes (migration/15, Q5).
+    """
+    code = page_id
+    while to_scv_str(system, code) in taken:
+        code = f"{code}_page"
+    if code != page_id:
+        logger.warning(f"W_PAGE_CODE: page {page_id!r} shares its code with a node; the page is {code!r}")
+    return code
+
+
+def create_container_from_yaml(project: TriccProject, yaml_act, reserved: Optional[Set[str]] = None) -> Optional[TriccActivity]:
+    """Create a TriccSegment (main start) or TriccActivity (activity_start) from one YAML doc.
+
+    ``reserved``: node scvs of the other pages of the project; a page never takes one.
+    """
     root_kind = None
     for ynode in yaml_act.nodes:
         kind = ROOT_TYPES.get(ynode.type)
@@ -207,19 +241,20 @@ def create_container_from_yaml(project: TriccProject, yaml_act) -> Optional[Tric
             for g in yaml_act.groups
         }
 
+    code = page_code(system, yaml_act.id, yaml_node_scvs(yaml_act) | set(reserved or ()))
     if root_kind == "intervention":
         container = TriccIntervention(
-            code=yaml_act.id, system=system, display=display, attributes=attrs
+            code=code, system=system, display=display, attributes=attrs
         )
         container.trigger = process
     elif root_kind == "segment":
         container = TriccSegment(
-            code=yaml_act.id, system=system, display=display, attributes=attrs
+            code=code, system=system, display=display, attributes=attrs
         )
         container.trigger = process
     else:
         container = TriccActivity(
-            code=yaml_act.id, system=system, display=display, attributes=attrs
+            code=code, system=system, display=display, attributes=attrs
         )
         container.trigger = process
 

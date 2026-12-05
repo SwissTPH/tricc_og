@@ -229,3 +229,26 @@ def test_option_codes_written_as_identifiers(tmp_path):
     assert rows["has_fever"].startswith("selected(${symptoms}, 'fever')")
     assert "'wet'" in rows["not_wet"]
 
+
+def test_page_never_shares_its_scv_with_a_node(tmp_path):
+    """Q5 (migration/15): a calculate named like its page keeps its name; the page gets _page."""
+    import os
+
+    here = os.path.dirname(__file__)
+    project = YamlStrategy(None, code="cv", display="cv").execute(
+        [os.path.join(here, "data", "yaml", "content_version.yaml")], str(tmp_path)
+    )
+    page = next(iter(project.activities.values()))
+    assert page.code == "content_version_page" and page.attributes["id"] == "content_version"
+    calc = page.graph.nodes["content_version"]["data"]
+    assert calc is not page and calc.expression is not None
+    UnlooopStrategy(project).execute()
+    strategy = XLSFormStrategy(project, str(tmp_path), None)
+    strategy.execute()
+    rows = dict(zip(strategy.df_survey["name"], strategy.df_survey["type"]))
+    assert rows["content_version"] == "calculate"
+
+
+def test_page_code_unchanged_without_clash(tmp_path):
+    project = _load(SAVES, tmp_path)
+    assert get_container(project, "page").code == "page"

@@ -25,6 +25,7 @@ from tricc_og.builders.yaml_to_tricc import (
     assemble_default_intervention,
     create_container_from_yaml,
     link_goto_nodes,
+    yaml_node_scvs,
 )
 from tricc_og.models.base import TriccIntervention, TriccSegment
 from tricc_og.models.project import TriccProject
@@ -173,6 +174,7 @@ class YamlStrategy(BaseInputStrategy):
         if project is None:
             project = self.new_project(media_path)
         seen_ids = {c.attributes.get("id") for c in project.iter_graph_containers()}
+        pages = []
 
         for raw in self._load_contents(files):
             if not raw or not str(raw).strip():
@@ -203,16 +205,21 @@ class YamlStrategy(BaseInputStrategy):
                         logger.warning(f"activity {yaml_activity.id} already loaded; skipped")
                         continue
                     seen_ids.add(yaml_activity.id)
-                    container = create_container_from_yaml(project, yaml_activity)
-                    if container is None:
-                        continue
-                    project.activities[container.scv()] = container
-                    if isinstance(container, TriccSegment):
-                        project.register_segment(container)
-                    elif isinstance(container, TriccIntervention):
-                        project.interventions[container.scv()] = container
-                    elif yaml_activity.intervention:
-                        container.attributes["intervention"] = yaml_activity.intervention
+                    pages.append(yaml_activity)
+
+        # every page's node scvs first: a page never takes the scv of a node (15, Q5)
+        reserved = set().union(*(yaml_node_scvs(page) for page in pages))
+        for yaml_activity in pages:
+            container = create_container_from_yaml(project, yaml_activity, reserved)
+            if container is None:
+                continue
+            project.activities[container.scv()] = container
+            if isinstance(container, TriccSegment):
+                project.register_segment(container)
+            elif isinstance(container, TriccIntervention):
+                project.interventions[container.scv()] = container
+            elif yaml_activity.intervention:
+                container.attributes["intervention"] = yaml_activity.intervention
 
         link_goto_nodes(project)
         add_determine_diagnosis_segment(project)
