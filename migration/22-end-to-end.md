@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | done; re-run 2026-12-05 on Global `7e60c2d`: all 5 interventions build for XLSForm/CHT and OpenSRP (Q2 fixed in Global; og fixes 4c5394b) |
+| **Status** | done; re-run 2026-12-06 after task 04 (no regression); re-run 2026-12-05 on Global `7e60c2d`: all 5 interventions build for XLSForm/CHT and OpenSRP (Q2 fixed in Global; og fixes 4c5394b) |
 | **Depends on** | 16–21 |
 | **Inputs** | (re-run) Global ALMANACH `.desk-suites/global-almanach/global.tricc` (`feature/global-tricc` 7e60c2d, read only), 5 interventions; (first run) the 53 oo YAML fixtures + 2 og fixtures (`tricc_og/tests/data/yaml`), the 4 project folders (`tests/data/projects`), Global ALMANACH (`.tricc-agents/global-almanach-tricc-project/global.tricc`, read only; the path given in the task, `/mnt/data/Development/global-almanach/global.tricc`, does not exist) |
 | **Outputs** | XLSFormCHTStrategy (pyxform + ODK Validate) and OpenSRPStrategy |
@@ -79,6 +79,22 @@ reference for the `"OPT" is true` reading (15, Q7).
 
 ### Global ALMANACH
 
+**Re-run 2026-12-06, Global 7e60c2d, og a08d80e (task 04):** all 15 jobs **ok** (XLSForm
+with pyxform + ODK Validate, XLSForm/CHT, OpenSRP, for child, yi, child_after_test,
+yi_after_test, facility), ~55 s. Compared with the same build at ab0f5e0:
+
+- XLSForm and XLSForm/CHT: identical, row for row (same rows; relevance, calculation and
+  constraint unchanged in all 10 forms). Global has no concept read across repeats.
+- OpenSRP: 176 → 186 questionnaires, 641 → 655 items. The 10 new ones are loop copies of
+  test activities (`appetite-test-Rr-204`, `malaria-test-Rr-205`, `urine-test-Rr-202`…), which
+  shared a file name with their original and overwrote it; the XLSForm already had them as
+  `_Rr_` groups. No existing item changed.
+- Error log: the same lines (walk-cap "still waiting", 19).
+- Seen, not changed (not 04): in `child`, 4 FHIRPath references name no item (`CHE_B13S2_DE02`,
+  `CHE_B13S2_DE03`, `CHE_B24_DE05`, `amoxicillin`): the reference keeps the system in its
+  `clean_name` base where the item name (`get_export_name`) drops it, or the item is a
+  calculate the FHIR walk did not reach. Same at ab0f5e0.
+
 **Re-run, Global 7e60c2d, og ebd8bab:**
 
 | Intervention | XLSForm (pyxform + ODK Validate) | XLSForm/CHT (pyxform) | OpenSRP |
@@ -121,6 +137,7 @@ Each fixture is loaded alone, transformed and exported with both strategies
 | 390ec4f (21) | **121 / 126** |
 | fbc33c4 (answers Q3–Q5, option codes) | **121 / 126** (the same 5) |
 | ebd8bab (z-score, export names, diagnosis list) | **121 / 126** (the same 5) |
+| a08d80e (task 04: per-repeat reads, FHIR skip, `repeat: -1`) | **121 / 126** (the same 5) |
 
 The 5 left:
 

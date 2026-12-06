@@ -23,7 +23,7 @@ Read in this order:
 | `01-careplan-hierarchy.md` | Project / Intervention / Segment / Activity / Task models |
 | `02-yaml-strategy.md` | YAML input strategy on NetworkX + scv |
 | `03-yaml-tests.md` | Fixtures and tests that should pass without the walk engine |
-| `04-repeat-instances.md` | Repeat → instance policy (not implemented yet) |
+| `04-repeat-instances.md` | Repeat → instance policy (done 2026-12-06; one open FHIR point) |
 | `05-walk-engine.md` | Why the walk differs; whether to change tricc_oo first |
 | `06-oo-segment.md` | `TriccSegment` added in tricc_oo (main-start container) |
 | `07-xlsform-export.md` | XLSForm export on NetworkX + YAML |

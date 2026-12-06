@@ -96,4 +96,5 @@ Transform (unloop, expand activities) and export (walk + expressions) are **out 
 - [x] `12-odk-validation-and-coverage.md` done
 - [x] `13-identity-instance-repeat.md` done (goto resolved in the transform; implementation graph builds activity repeats)
 - [x] `14-odk-validate-and-logic-cycles.md` done (ETAT passes ODK Validate)
-- [ ] Repeat / remaining walk tasks (`04`, `05` still partial)
+- [x] `04-repeat-instances.md` done 2026-12-06 (one open FHIR point: skips across questionnaires)
+- [ ] Remaining walk tasks (`05` still partial)
