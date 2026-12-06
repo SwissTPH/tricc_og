@@ -64,6 +64,32 @@ def test_repeat_is_a_repeat_not_an_instance(tmp_path):
     assert {"weight", "weight_Rr_2"} <= names
 
 
+def test_get_repeated_value_through_opensrp(tmp_path):
+    """migration/04: GetRepeatedValue reads the item of that repeat in the OpenSRP package."""
+    import json
+
+    from tricc_og.strategies.export.opensrp import OpenSRPStrategy
+
+    project = load_yaml_project("repeat_value_reference.yaml")
+    UnlooopStrategy(project).execute()
+    OpenSRPStrategy(project, str(tmp_path), None).execute()
+    items = {}
+    for root, _, files in os.walk(tmp_path):
+        for name in files:
+            if name.startswith("Questionnaire") and name.endswith(".json"):
+                for item in json.load(open(os.path.join(root, name)))["item"]:
+                    items[item["linkId"]] = item
+    assert {"weight", "weight_Rr_2", "weight_delta"} <= set(items)
+    calculated = [
+        e["valueExpression"]["expression"] for e in items["weight_delta"]["extension"]
+        if e["url"].endswith("calculatedExpression")
+    ]
+    assert calculated == [
+        "%resource.repeat(item).where(linkId='weight_Rr_2').answer.value"
+        " - %resource.repeat(item).where(linkId='weight').answer.value"
+    ]
+
+
 def test_page_params_render_from_intervention_args(tmp_path):
     from tricc_og.runner import run_project
 
