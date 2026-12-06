@@ -206,6 +206,23 @@ class CqlSerializer(_BaseSerializer):
         return f"({refs[0]})"
 
 
+def fhir_link_id(value) -> str:
+    """linkId an authored reference or scv points at: the item ``get_export_name`` names.
+
+    The base keeps the ``clean_name`` spelling references always had; the instance and
+    repeat suffixes (``_Ii_<n>``, ``_Rr_<n>``) are kept, so ``COALESCE(x::2, x)`` reads
+    two items rather than ``x`` twice (migration/04, 19).
+    """
+    from tricc_og.builders.tricc_to_xls_form import _suffix_export_name
+    from tricc_og.visitors.tricc_project import get_instance_from_scv, get_repeat_from_scv
+
+    text = str(value)
+    base = text.split("::")[0].split("#")[0]
+    return _suffix_export_name(
+        clean_name(base), get_instance_from_scv(text), get_repeat_from_scv(text)
+    )
+
+
 class FhirpathSerializer(_BaseSerializer):
     """FHIRPath matching tricc_oo ``convert_expression_to_fhirpath`` for references."""
 
@@ -213,7 +230,7 @@ class FhirpathSerializer(_BaseSerializer):
         if isinstance(r, TriccOperation):
             return self.expression(r)
         if isinstance(r, TriccReference):
-            link = "." if r.value == "$this" else clean_name(str(r.value).split("::")[0])
+            link = "." if r.value == "$this" else fhir_link_id(r.value)
             return f"%resource.repeat(item).where(linkId='{link}').answer"
         if isinstance(r, TriccStatic):
             value = r.value
@@ -412,7 +429,7 @@ class FhirpathSerializer(_BaseSerializer):
             slot = int(str(slot).strip().strip("'\""))
         except (TypeError, ValueError):
             return "{}"
-        link = clean_name(concept.split("::")[0])
+        link = fhir_link_id(concept.split("::")[0].split("#")[0])
         if slot not in (0, 1):
             link = f"{link}_Rr_{slot}"
         return f"%resource.repeat(item).where(linkId='{link}').answer.value"

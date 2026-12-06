@@ -1073,7 +1073,11 @@ def get_relevance(G, node, processed_nodes, strategy, **kwargs):
         # Display skip, not path skip (migration/19, oo fix 20260914): an input already
         # captured in an earlier segment is not asked again. Only this row gets the
         # condition; the path expression the successors read is left alone.
-        not_captured = " and ".join(f"${{{get_export_name(s)}}} = ''" for s in skip)
+        # The strategy writes it in its own language (FHIR: enableWhenExpression).
+        hook = getattr(strategy, "skip_if_captured_expression", None)
+        not_captured = (
+            hook(skip) if hook else " and ".join(f"${{{get_export_name(s)}}} = ''" for s in skip)
+        )
         result = f"({result}) and {not_captured}" if result else not_captured
     cache[scv] = result
     return result

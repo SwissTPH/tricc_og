@@ -18,12 +18,12 @@ from tricc_og.builders.fhir.structuremap import (
     build_extraction_rule,
     build_extraction_structuremap,
 )
-from tricc_og.builders.tricc_to_xls_form import get_export_name, get_relevance
+from tricc_og.builders.tricc_to_xls_form import _suffix_export_name, get_export_name, get_relevance
 from tricc_og.strategies.export.operation_serializers import (
     CqlSerializer,
     FhirpathSerializer,
+    fhir_link_id,
 )
-from tricc_og.builders.utils import clean_name
 from tricc_og.models.base import (
     TriccReference,
     TriccSequence,
@@ -120,10 +120,16 @@ class FHIRStrategy(BaseExportStrategy):
                 df_choices=None,
                 export_root=container,
             )
-            qid = to_fhir_id(container.code or "form")
+            # a segment instance or a repeat of an activity is its own questionnaire
+            # (migration/04, 19): it must not overwrite the first one
+            name = _suffix_export_name(
+                container.code or "form", getattr(container, "instance", None),
+                getattr(container, "repeat", None),
+            )
+            qid = to_fhir_id(name)
             questionnaire = {
                 "resourceType": "Questionnaire",
-                "id": fhir_resource_id(self.project.code, "Questionnaire", container.code),
+                "id": fhir_resource_id(self.project.code, "Questionnaire", name),
                 "url": f"{self.base_url}/Questionnaire/{qid}",
                 "name": qid,
                 "title": container.display or container.code,
@@ -275,6 +281,15 @@ class FHIRStrategy(BaseExportStrategy):
             with open(os.path.join(self.output_path, fname), "w", encoding="utf-8") as handle:
                 json.dump(resource, handle, indent=2)
 
+    def skip_if_captured_expression(self, scvs):
+        """Display skip (migration/19): the item is enabled only while every earlier
+        instance is unanswered. The SDC ``enableWhenExpression`` equivalent of the
+        XLSForm ``${x} = ''``; the items after it keep their own condition."""
+        return " and ".join(
+            f"%resource.repeat(item).where(linkId='{get_export_name(s)}').answer.empty()"
+            for s in scvs
+        )
+
     def convert_expression_to_cql(self, expression):
         return CqlSerializer().serialize(expression)
 
@@ -341,7 +356,7 @@ class FHIRStrategy(BaseExportStrategy):
         if isinstance(r, TriccReference):
             if r.value == "$this":
                 return "."
-            link = clean_name(r.value.split("::")[0])
+            link = fhir_link_id(r.value)
             return f"%resource.repeat(item).where(linkId='{link}').answer.value"
         link = get_export_name(r)
         return f"%resource.repeat(item).where(linkId='{link}').answer.value"

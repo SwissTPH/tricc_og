@@ -277,3 +277,73 @@ def test_reads_and_skips_stay_inside_their_repeat(tmp_path):
     assert "${weight} = ''" in str(rows["weight_Ii_2"]["relevance"])
     assert "Rr_2" not in str(rows["heavy"]["calculation"])
     assert "${weight_Rr_2} - coalesce(${weight_Ii_2}, ${weight})" == str(rows["delta"]["calculation"])
+
+
+def _fhir_items(tmp_path, project):
+    import json
+    import os
+
+    from tricc_og.strategies.export.opensrp import OpenSRPStrategy
+
+    out = tmp_path / "fhir"
+    os.makedirs(out, exist_ok=True)
+    OpenSRPStrategy(project, str(out), None).execute()
+    items = {}
+
+    def collect(entries):
+        for item in entries or []:
+            items[item["linkId"]] = item
+            collect(item.get("item"))
+
+    for root, _, files in os.walk(out):
+        for name in files:
+            if name.startswith("Questionnaire") and name.endswith(".json"):
+                collect(json.load(open(os.path.join(root, name))).get("item"))
+    return items
+
+
+def _fhirpath(expression):
+    from tricc_og.strategies.export.opensrp import OpenSRPStrategy
+
+    return OpenSRPStrategy(None, ".", None).get_tricc_operation_expression(expression)
+
+
+def _extension(item, suffix):
+    return " ".join(
+        e["valueExpression"]["expression"] for e in item.get("extension", []) if e["url"].endswith(suffix)
+    )
+
+
+def test_cht_and_fhir_honour_the_display_skip(tmp_path):
+    from tricc_og.strategies.export.xlsform_cht import XLSFormCHTStrategy
+
+    project = _project()
+    cht = XLSFormCHTStrategy(project, str(tmp_path), None)
+    cht.execute()
+    rows = {str(n): r for n, r in zip(cht.df_survey["name"], cht.df_survey.to_dict("records"))}
+    assert "${fever} = ''" in str(rows["fever_Ii_2"]["relevance"])
+    assert "${fever} = ''" not in str(rows["age"]["relevance"])
+
+    items = _fhir_items(tmp_path, _project())
+    enable = _extension(items["fever_Ii_2"], "enableWhenExpression")
+    assert "where(linkId='fever').answer.empty()" in enable and "${" not in enable
+    assert "where(linkId='weight').answer.empty()" in _extension(items["weight_Ii_2"], "enableWhenExpression")
+    # display skip, not path skip
+    assert "answer.empty()" not in _extension(items["age"], "enableWhenExpression")
+    # each segment instance of an activity is its own questionnaire
+    assert {"weight", "weight_Ii_2"} <= set(items)
+    # the inherited read names both instances (it used to read 'weight' twice)
+    hot = _fhirpath(get_node_by_code(get_container(_project(), "consult"), "hot").expression)
+    assert "linkId='weight_Ii_2'" in hot and "linkId='weight'" in hot
+
+
+def test_fhir_reads_a_repeat_by_its_own_item(tmp_path):
+    project = YamlStrategy(None, code="r", display="r").execute([REPEATS], str(tmp_path))
+    UnlooopStrategy(project).execute()
+    items = _fhir_items(tmp_path, project)
+    assert {"weight", "weight_Rr_2", "weight_Ii_2", "weight_Ii_2_Rr_2"} <= set(items)
+    enable = _extension(items["weight_Ii_2_Rr_2"], "enableWhenExpression")
+    assert "linkId='weight_Rr_2').answer.empty()" in enable
+    assert "linkId='weight').answer.empty()" not in enable
+    delta = _fhirpath(get_node_by_code(get_container(project, "consult"), "delta").expression)
+    assert "linkId='weight_Rr_2'" in delta and "linkId='weight_Ii_2'" in delta
