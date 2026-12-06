@@ -23,6 +23,9 @@ time (fix/20260914-skip-display-not-path). og maps that onto segments:
    through the node is unchanged, so what follows it is not hidden.
 4. **Inherited value**: in segment k, a reference to such a concept reads
    ``COALESCE(x::k, …, x)`` — the newest instance at or before k that has a value.
+5. **No inheritance across repeats** (04): instances are per (concept, repeat). A read
+   takes the instances of its own repeat (none: the base collection), and a skip lists
+   only earlier instances of the same repeat. ``GetRepeatedValue`` reads another repeat.
 """
 
 from __future__ import annotations
@@ -50,19 +53,41 @@ NON_INPUT_DISPLAY = {"calculate", "hidden", "message", "note", "input", "select_
 NON_INPUT_ARCHETYPES = {"populate", "logic", "display", "sequence"}
 
 
+def base_repeat(repeat) -> Optional[int]:
+    """``None`` for the base collection: an omitted repeat means 1 (``_suffix_export_name``)."""
+    try:
+        repeat = int(repeat) if repeat is not None else None
+    except (TypeError, ValueError):
+        return None
+    return None if repeat in (None, 0, 1) else repeat
+
+
 def concept_key(node) -> Tuple:
-    return (node.system, node.code, node.version, node.repeat)
+    """(system, code, version, repeat): instances are per repeat, never across (04).
+
+    Repeat 1 and no repeat are the same base collection (one survey field), so they
+    share a key.
+    """
+    return (node.system, node.code, node.version, base_repeat(node.repeat))
 
 
 def reference_key(ref: TriccReference):
-    """(system, code) of an authored reference, both spellings (``a.b`` and ``a|b``)."""
+    """(system, code, repeat) of an authored reference, both spellings (``a.b`` and ``a|b``).
+
+    A reference names its repeat only through an scv suffix (``weight#2``); without
+    one it reads the base collection. Another repeat is read with ``GetRepeatedValue``.
+    """
+    from tricc_og.models.base import SCV_INSTANCE_MARKER, SCV_REPEAT_MARKER
     from tricc_og.visitors.tricc_project import reference_to_scv
 
     text = reference_to_scv(str(ref.value).strip('"'))
+    text, _, repeat = text.partition(SCV_REPEAT_MARKER)
+    text = text.split(SCV_INSTANCE_MARKER)[0]
+    repeat = base_repeat(repeat or None)
     system, sep, code = text.partition("|")
     if not sep:
-        return ("default", text)
-    return (system, code.split("|")[0])
+        return ("default", text, repeat)
+    return (system, code.split("|")[0], repeat)
 
 
 def _segments_in_order(project) -> List[TriccSegment]:
@@ -199,9 +224,10 @@ def apply_segment_instances(project, containers: List[TriccActivity]) -> List[Tr
     if not shared:
         return list(by_scv.values()) if copies else containers
 
+    # a read takes the key of its own repeat: (system, code, repeat), never another one
     by_code = {}
     for key, numbers in shared.items():
-        by_code.setdefault((key[0], key[1]), []).append((key, numbers))
+        by_code.setdefault((key[0], key[1], key[3]), []).append((key, numbers))
 
     for ordinal, owned_containers in owned.items():
         for container in owned_containers:
@@ -242,6 +268,10 @@ def _inherited_reads(expr, by_code, ordinal):
             return expr
         return TriccOperation(TriccOperator.COALESCE, [TriccReference(scv) for scv in chain])
     if isinstance(expr, TriccOperation):
+        if expr.operator == TriccOperator.GET_REPEATED_VALUE:
+            # names one repeat by its concept and slot; the serializers read the
+            # concept as a plain reference
+            return expr
         reference = [_inherited_reads(r, by_code, ordinal) for r in expr.reference]
         if any(a is not b for a, b in zip(reference, expr.reference)):
             return TriccOperation(expr.operator, reference)

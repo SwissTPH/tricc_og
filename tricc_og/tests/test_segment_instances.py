@@ -168,3 +168,112 @@ def test_versions_of_a_concept_merge_onto_the_reused_node(tmp_path):
     strategy.execute()
     rows = {str(n): r for n, r in zip(strategy.df_survey["name"], strategy.df_survey.to_dict("records"))}
     assert rows["eligible"]["calculation"] == "${age}>=12 or ${age}>=16 or ${age}>=18"
+
+
+# migration/04: instances are per (concept, repeat); a repeat never feeds another one.
+REPEATS = """
+id: reg
+title: Reg
+process: registration
+nodes:
+  - {id: s, type: start}
+  - {id: w1, type: integer, name: weight, label: W1, repeat: 1}
+  - {id: w2, type: integer, name: weight, label: W2, repeat: 2}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: w1}
+  - {source: w1, target: w2}
+  - {source: w2, target: e}
+---
+id: consult
+title: Consult
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: w2, type: integer, name: weight, label: W2b, repeat: 2}
+  - {id: w0, type: integer, name: weight, label: W0}
+  - {id: c, type: calculate, name: heavy, label: H, calculate: '"weight" > 10'}
+  - {id: d, type: calculate, name: delta, label: D, calculate: 'GetRepeatedValue("weight", 2) - "weight"'}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: w2}
+  - {source: w2, target: w0}
+  - {source: w0, target: c}
+  - {source: c, target: d}
+  - {source: d, target: e}
+"""
+
+ONLY_REPEAT_ONE_BEFORE = """
+id: reg
+title: Reg
+process: registration
+nodes:
+  - {id: s, type: start}
+  - {id: w1, type: integer, name: weight, label: W1, repeat: 1}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: w1}
+  - {source: w1, target: e}
+---
+id: consult
+title: Consult
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: w2, type: integer, name: weight, label: W2, repeat: 2}
+  - {id: c, type: calculate, name: heavy, label: H, calculate: 'GetRepeatedValue("weight", 2) > 10'}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: w2}
+  - {source: w2, target: c}
+  - {source: c, target: e}
+"""
+
+
+def _references(op, out=None):
+    out = [] if out is None else out
+    if isinstance(op, TriccOperation):
+        if op.operator == TriccOperator.COALESCE:
+            out.append([r.value for r in op.reference])
+        for r in op.reference:
+            _references(r, out)
+    return out
+
+
+def test_repeat_one_never_feeds_repeat_two(tmp_path):
+    project = YamlStrategy(None, code="r", display="r").execute([ONLY_REPEAT_ONE_BEFORE], str(tmp_path))
+    UnlooopStrategy(project).execute()
+    consult = get_container(project, "consult")
+    w2 = consult.graph.nodes["weight#2"]["data"]
+    # the first repeat-2 capture: no instance, no skip on the repeat-1 value
+    assert not w2.instance and "skip_if_captured" not in w2.attributes
+    heavy = get_node_by_code(consult, "heavy")
+    assert _references(heavy.expression) == []
+    assert heavy.expression.reference[0].operator == TriccOperator.GET_REPEATED_VALUE
+
+
+def test_reads_and_skips_stay_inside_their_repeat(tmp_path):
+    project = YamlStrategy(None, code="r", display="r").execute([REPEATS], str(tmp_path))
+    UnlooopStrategy(project).execute()
+    consult = get_container(project, "consult")
+    nodes = {scv: d["data"] for scv, d in consult.graph.nodes(data=True)}
+    # repeat 1 and no repeat are the base collection; repeat 2 is its own concept
+    assert nodes["weight::2"].attributes["skip_if_captured"] == ["weight#1"]
+    assert nodes["weight::2#2"].attributes["skip_if_captured"] == ["weight#2"]
+    # a read with no repeat takes the base instances, never a repeat key
+    assert _references(get_node_by_code(consult, "heavy").expression) == [["weight::2", "weight#1"]]
+    # GetRepeatedValue keeps its concept as a plain reference
+    delta = get_node_by_code(consult, "delta").expression
+    assert delta.reference[0].operator == TriccOperator.GET_REPEATED_VALUE
+    assert delta.reference[0].reference[0].value == "weight"
+    assert _references(delta) == [["weight::2", "weight#1"]]
+
+    strategy = XLSFormStrategy(project, str(tmp_path), None)
+    strategy.execute()
+    rows = {str(n): r for n, r in zip(strategy.df_survey["name"], strategy.df_survey.to_dict("records"))}
+    assert {"weight", "weight_Rr_2", "weight_Ii_2", "weight_Ii_2_Rr_2"} <= set(rows)
+    assert "${weight_Rr_2} = ''" in str(rows["weight_Ii_2_Rr_2"]["relevance"])
+    assert "${weight} = ''" not in str(rows["weight_Ii_2_Rr_2"]["relevance"])
+    assert "${weight} = ''" in str(rows["weight_Ii_2"]["relevance"])
+    assert "Rr_2" not in str(rows["heavy"]["calculation"])
+    assert "${weight_Rr_2} - coalesce(${weight_Ii_2}, ${weight})" == str(rows["delta"]["calculation"])
