@@ -327,6 +327,9 @@ def get_nodes(diagram, activity, project=None, replacement_map=None):
             # they belong to the scv, so every element kind can carry them.
             if node is not activity:
                 node.instance, node.repeat = get_elm_scv_numbers(elm)
+                if str(elm.attrib.get("repeat") or "").strip() == "-1" and node.repeat:
+                    # local-only slot: no inheritance, no "already captured" skip (04)
+                    node.attributes["repeat_local"] = True
             attributes = {
                 **set_attribute(node, elm, mandatory_attributes, activity.attributes["id"], mandatory=True),
                 **set_attribute(node, elm, attribute_names, activity.attributes["id"])

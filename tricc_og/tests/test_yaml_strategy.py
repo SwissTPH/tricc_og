@@ -210,3 +210,139 @@ def test_all_yaml_fixtures_load(filename):
     for container in project.iter_graph_containers():
         assert container.graph.number_of_nodes() >= 1
         assert list(container.starts)
+
+
+# migration/04, policy 1–2: a new repeating integer is another collection; the same
+# concept with the same integer reuses it, on one page, across pages of one segment
+# (same scv, one field) and across segments (instance k, skipped once captured:
+# test_segment_instances.test_reads_and_skips_stay_inside_their_repeat).
+SAME_REPEAT = """
+id: page
+title: Page
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: age, type: integer, name: age, label: Age}
+  - {id: wa, type: integer, name: weight, label: Weight, repeat: 2}
+  - {id: wb, type: integer, name: weight, label: Weight again, repeat: 2}
+  - {id: wc, type: integer, name: weight, label: Weight third, repeat: 3}
+  - {id: g, type: goto, link: sub}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: age}
+  - {source: age, target: wa, value: '"age" < 5'}
+  - {source: age, target: wb, value: '"age" >= 5'}
+  - {source: wa, target: wc}
+  - {source: wb, target: wc}
+  - {source: wc, target: g}
+  - {source: g, target: e}
+---
+id: sub
+title: Sub
+nodes:
+  - {id: s, type: activity_start}
+  - {id: w, type: integer, name: weight, label: Weight in sub, repeat: 2}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: w}
+  - {source: w, target: e}
+"""
+
+
+def _weights(container):
+    return {
+        scv: data["data"] for scv, data in container.graph.nodes(data=True)
+        if getattr(data["data"], "code", None) == "weight"
+    }
+
+
+def test_same_repeat_reuses_the_node_and_a_new_one_is_another(tmp_path):
+    from tricc_og.strategies.export.xls_form import XLSFormStrategy
+    from tricc_og.strategies.input.yaml import YamlStrategy
+    from tricc_og.strategies.transform.unlooped import UnlooopStrategy
+
+    project = YamlStrategy(None, code="r", display="r").execute([SAME_REPEAT], str(tmp_path))
+    page, sub = get_container(project, "page"), get_container(project, "sub")
+    # one page: wa and wb are one node with two entries
+    assert set(_weights(page)) == {"weight#2", "weight#3"}
+    assert page.graph.in_degree("weight#2") == 2
+    # another page of the same segment: the same scv, so the same field
+    assert set(_weights(sub)) == {"weight#2"}
+    UnlooopStrategy(project).execute()
+    assert not project.attributes.get("segment_instances")
+    strategy = XLSFormStrategy(project, str(tmp_path), None)
+    strategy.execute()
+    names = [str(n) for n in strategy.df_survey["name"]]
+    assert names.count("weight_Rr_2") == 1 and names.count("weight_Rr_3") == 1
+
+
+LOCAL_REPEAT = """
+id: reg
+title: Reg
+process: registration
+nodes:
+  - {id: s, type: start}
+  - {id: l1, type: integer, name: local_w, label: L1, repeat: -1}
+  - {id: l2, type: integer, name: local_w, label: L2, repeat: -1}
+  - {id: g, type: goto, link: sub}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: l1}
+  - {source: l1, target: l2}
+  - {source: l2, target: g}
+  - {source: g, target: e}
+---
+id: consult
+title: Consult
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: g, type: goto, link: sub}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: g}
+  - {source: g, target: e}
+---
+id: sub
+title: Sub
+nodes:
+  - {id: s, type: activity_start}
+  - {id: l, type: integer, name: local_w, label: L3, repeat: -1}
+  - {id: c, type: calculate, name: lw, label: LW, calculate: '"local_w" > 1'}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: l}
+  - {source: l, target: c}
+  - {source: c, target: e}
+"""
+
+
+def test_repeat_minus_one_is_a_local_slot_per_node(tmp_path):
+    from tricc_og.strategies.input.yaml import YamlStrategy
+    from tricc_og.strategies.transform.unlooped import UnlooopStrategy
+
+    project = YamlStrategy(None, code="r", display="r").execute([LOCAL_REPEAT], str(tmp_path))
+    reg = get_container(project, "reg")
+    slots = {
+        scv: d["data"] for scv, d in reg.graph.nodes(data=True) if getattr(d["data"], "code", None) == "local_w"
+    }
+    # two authored -1 nodes: two slots, numbered from 100, never folded into one
+    repeats = sorted(n.repeat for n in slots.values())
+    assert len(repeats) == 2 and repeats[0] >= 100 and repeats[0] != repeats[1]
+    assert all(n.attributes["repeat_local"] for n in slots.values())
+    assert not any(reg.graph.has_edge(scv, scv) for scv in slots)
+    # loading again gives the same numbers (edges resolve by YAML id)
+    again = YamlStrategy(None, code="r", display="r").execute([LOCAL_REPEAT], str(tmp_path))
+    assert sorted(
+        d["data"].repeat for _, d in get_container(again, "reg").graph.nodes(data=True)
+        if getattr(d["data"], "code", None) == "local_w"
+    ) == repeats
+    # local-only: never skipped or inherited across segments (sub is in both)
+    UnlooopStrategy(project).execute()
+    subs = [c for c in project.implementations if c.code == "sub"]
+    assert sorted(c.instance or 1 for c in subs) == [1, 2]
+    for container in project.implementations:
+        for _, data in container.graph.nodes(data=True):
+            node = data["data"]
+            assert "skip_if_captured" not in (node.attributes or {})
+            assert "coalesce" not in str(getattr(node, "expression", "") or "").lower()

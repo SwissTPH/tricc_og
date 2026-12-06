@@ -334,6 +334,20 @@ def create_container_from_yaml(project: TriccProject, yaml_act, reserved: Option
     return container
 
 
+#: (container id, YAML node id) -> repeat allocated for ``repeat: -1``
+_auto_repeats: Dict[Tuple[str, str], int] = {}
+
+
+def _auto_repeat(container, node_id, code) -> int:
+    """Repeat number of a ``repeat: -1`` node, from drawio's counter (starts at 100)."""
+    from tricc_og.builders.drawio_to_tricc import _next_auto_number
+
+    key = (str((container.attributes or {}).get("id") or container.scv()), str(node_id))
+    if key not in _auto_repeats:
+        _auto_repeats[key] = _next_auto_number(code)
+    return _auto_repeats[key]
+
+
 def _create_node(project, container, ynode, instance_cache):
     tricc_type = resolve_yaml_type(ynode.type)
     if tricc_type is None:
@@ -366,6 +380,12 @@ def _create_node(project, container, ynode, instance_cache):
     )
 
     repeat = ynode.repeat
+    local_repeat = False
+    if repeat is not None and int(repeat) == -1:
+        # -1 says only "do not inherit the previous value": a slot of its own per
+        # authored node, numbered from 100 like drawio (04, 13)
+        repeat = _auto_repeat(container, ynode.id, code)
+        local_repeat = True
     cache_key = (system, code, repeat)
     if repeat is not None and cache_key in instance_cache:
         return instance_cache[cache_key]
@@ -432,6 +452,8 @@ def _create_node(project, container, ynode, instance_cache):
         # a repeat is a deliberate re-ask, not an instance (instance = segment, 13/19)
         node.attributes["repeat"] = repeat
         node.repeat = int(repeat)
+        if local_repeat:
+            node.attributes["repeat_local"] = True
 
     _apply_yaml_fields(node, ynode, type_info)
 

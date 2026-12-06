@@ -804,3 +804,31 @@ def test_coverage_matches_a_concept_through_its_repeat_suffix():
     report = strategy.report_coverage([], str(pd.io.common.os.devnull))
     concept = report[report["kind"] == "concept"].iloc[0]
     assert concept["status"] == "survey"
+
+
+def test_drawio_repeat_minus_one_is_a_local_slot():
+    """migration/04: each repeat=-1 element is its own slot from 100, marked local."""
+    from lxml import etree
+
+    from tricc_og.builders.drawio_to_tricc import get_nodes
+    from tricc_og.models.base import TriccActivity
+    from tricc_og.models.project import TriccProject
+
+    diagram = etree.fromstring(
+        '<diagram id="act1" name="Page"><mxGraphModel><root>'
+        '<mxCell id="0"/><mxCell id="1" parent="0"/>'
+        '<object label="A" odk_type="calculate" name="etat.rate" reference="30" repeat="-1" id="m1">'
+        '<mxCell parent="1" vertex="1"/></object>'
+        '<object label="B" odk_type="calculate" name="etat.rate" reference="40" repeat="-1" id="m2">'
+        '<mxCell parent="1" vertex="1"/></object>'
+        '<object label="C" odk_type="calculate" name="etat.rate" reference="50" repeat="3" id="m3">'
+        '<mxCell parent="1" vertex="1"/></object>'
+        "</root></mxGraphModel></diagram>"
+    )
+    activity = TriccActivity(code="act", system="etat", attributes={"id": "act1"})
+    graph = get_nodes(diagram, activity, project=TriccProject(code="p", system="p"))
+    graph = graph[0] if isinstance(graph, tuple) else graph
+    nodes = [d["data"] for _, d in graph.nodes(data=True) if getattr(d.get("data"), "code", None) == "rate"]
+    local = sorted(n.repeat for n in nodes if n.attributes.get("repeat_local"))
+    assert len(local) == 2 and local[0] >= 100 and local[0] != local[1]
+    assert [n.repeat for n in nodes if not n.attributes.get("repeat_local")] == [3]

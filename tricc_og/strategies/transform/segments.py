@@ -26,6 +26,8 @@ time (fix/20260914-skip-display-not-path). og maps that onto segments:
 5. **No inheritance across repeats** (04): instances are per (concept, repeat). A read
    takes the instances of its own repeat (none: the base collection), and a skip lists
    only earlier instances of the same repeat. ``GetRepeatedValue`` reads another repeat.
+   A ``repeat=-1`` slot (``attributes["repeat_local"]``) is local: never instanced,
+   skipped or inherited.
 """
 
 from __future__ import annotations
@@ -209,6 +211,8 @@ def apply_segment_instances(project, containers: List[TriccActivity]) -> List[Tr
                 node = data.get("data")
                 if node is None or isinstance(node, (TriccActivity, TriccSequence)):
                     continue
+                if (node.attributes or {}).get("repeat_local"):
+                    continue  # repeat=-1: asked wherever it is, never inherited (04)
                 key = concept_key(node)
                 first = first_segment.setdefault(key, ordinal)
                 if first != ordinal and node.instance in (None, 0, 1):
