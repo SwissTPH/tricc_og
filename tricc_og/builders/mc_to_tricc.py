@@ -19,6 +19,7 @@ from tricc_og.models.base import (
 from tricc_og.models.operation import TriccOperation, TriccOperator
 
 from tricc_og.models.tricc import TriccNodeType
+from tricc_og.models.ordered_set import OrderedSet
 from tricc_og.visitors.tricc_project import (
     get_element,
     get_elements,
@@ -112,7 +113,8 @@ def import_mc_flow_to_diagnose(json_node, system, project, start):
 
 
 def add_flow_from_instances(graph, instances, activity, white_list=None):
-    dandling = set()
+    # in instance order: the caller links each one from the start (deterministic edges)
+    dandling = OrderedSet()
     for instance in instances:
         _to = get_element(graph, QUESTION_SYSTEM, instance["id"], white_list=white_list)
         _to_activity_end = None

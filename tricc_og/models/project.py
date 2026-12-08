@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional, Union, Set, Iterator, Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from tricc_og.models.base import (
     TriccBaseAbstractModel,
     TriccContext,
@@ -8,6 +8,7 @@ from tricc_og.models.base import (
     TriccIntervention,
 )
 from tricc_og.models.tricc import TriccNodeType
+from tricc_og.models.ordered_set import OrderedSet
 
 
 class TriccProject(TriccBaseAbstractModel, TriccContext):
@@ -18,7 +19,9 @@ class TriccProject(TriccBaseAbstractModel, TriccContext):
     order: List[str] = Field(default_factory=list)
     # process name -> segment(s) authored with a main start
     segments: Dict[str, List[TriccSegment]] = Field(default_factory=dict)
-    implementations: Set[TriccActivity] = Field(default_factory=set)
+    # transformed containers (OrderedSet[TriccActivity]), in the order the transform adds
+    # them, so every consumer iterates them the same way in every run (migration/23)
+    implementations: OrderedSet = Field(default_factory=OrderedSet)
     # authored activities (activity_start pages) and also segments (for graph walks)
     activities: Dict[str, TriccActivity] = Field(default_factory=dict)
     # schedulable units; empty until input assemble or an authored intervention
@@ -41,6 +44,13 @@ class TriccProject(TriccBaseAbstractModel, TriccContext):
     #: decision table id -> DecisionTable (task 18)
     decision_tables: Dict[str, Any] = Field(default_factory=dict)
     parameters: Dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("implementations", mode="before")
+    @classmethod
+    def _ordered_implementations(cls, value):
+        if value is None:
+            return OrderedSet()
+        return value if isinstance(value, OrderedSet) else OrderedSet(value)
 
     def form_name(self) -> Optional[str]:
         """Name of the form in every output: the intervention ``name`` when declared."""
