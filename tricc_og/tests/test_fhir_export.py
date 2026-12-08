@@ -104,3 +104,49 @@ def test_select_answer_options(tmp_path):
     assert fever["type"] == "choice"
     codes = {o["valueCoding"]["code"] for o in fever["answerOption"]}
     assert "yes" in codes and "no" in codes
+
+
+def _activity_key(name):
+    # the export name of a container, the same in both outputs; the repeat number of a
+    # loop copy is not, since each output builds the project again (and the counter goes on)
+    import re
+
+    name = name.replace("-", "_")
+    name = name[: -len("_grp")] if name.endswith("_grp") else name
+    return re.sub(r"_Rr_\d+$", "_Rr", name)
+
+
+def test_plandefinition_actions_follow_the_xlsform_activity_order(tmp_path):
+    """migration/23: the actions of the PlanDefinition are in the order the XLSForm
+    writes the activities (the flow), not in the hash order of the implementations set."""
+    import pandas as pd
+
+    from tricc_og.strategies.export.opensrp import OpenSRPStrategy
+    from tricc_og.strategies.export.xls_form import XLSFormStrategy
+
+    project = load_yaml_project("og_plan_order.yaml")
+    UnlooopStrategy(project).execute()
+    XLSFormStrategy(project, str(tmp_path / "xlsform"), None).execute()
+    survey = pd.read_excel(next((tmp_path / "xlsform").glob("*.xlsx")), sheet_name="survey", dtype=str)
+    xls_order, depth = [], 0
+    for row_type, name in zip(survey["type"], survey["name"]):
+        if row_type == "begin group":
+            if depth == 0:
+                xls_order.append(_activity_key(name))
+            depth += 1
+        elif row_type == "end group":
+            depth -= 1
+
+    project = load_yaml_project("og_plan_order.yaml")
+    UnlooopStrategy(project).execute()
+    OpenSRPStrategy(project, str(tmp_path / "opensrp")).execute()
+    pd_file = next((tmp_path / "opensrp").glob("**/plan-definition/PlanDefinition-*.json"))
+    actions = json.loads(pd_file.read_text())["action"][0]["action"]
+    pd_order = [_activity_key(a["definitionCanonical"].rsplit("/", 1)[-1]) for a in actions]
+
+    assert pd_order == xls_order
+    # the instance of `measure` in the second segment and the loop copy of `test`
+    assert pd_order == [
+        "testing", "registration", "dose", "test", "danger_signs",
+        "measure", "measure_Ii_4", "test_Rr",
+    ]

@@ -96,7 +96,9 @@ class FHIRStrategy(BaseExportStrategy):
     def execute(self, processes=None):
         if not os.path.exists(self.output_path):
             os.makedirs(self.output_path)
-        containers = list(self.project.implementations) or list(iter_export_containers(self.project))
+        # the order of the flow, as the XLSForm writes the activities: implementations
+        # is a set, its iteration order is the hash order (migration/23)
+        containers = list(iter_export_containers(self.project))
         version = datetime.datetime.now().strftime("%Y%m%d%H%M")
         for container in containers:
             items: List[dict] = []
