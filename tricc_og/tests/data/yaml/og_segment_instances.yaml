@@ -1,0 +1,47 @@
+# tricc_og only (migration/19): the segment rule.
+# - `measure` is reached from both segments: one instance per segment.
+# - inside `consult` it is reached twice: one node, two entries (reuse).
+# - `fever` is authored directly in both segments: instance 2 in the second one,
+#   not asked again when the first one has a value, and read with inheritance.
+id: registration
+title: Registration
+process: registration
+nodes:
+  - {id: s, type: start}
+  - {id: fever, type: select_yesno, name: fever, label: "Fever?"}
+  - {id: g, type: goto, link: measure}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: fever}
+  - {source: fever, target: g}
+  - {source: g, target: e}
+---
+id: consult
+title: Consultation
+process: main
+nodes:
+  - {id: s, type: start}
+  - {id: fever, type: select_yesno, name: fever, label: "Fever?"}
+  - {id: old, type: integer, name: age, label: Age}
+  - {id: g1, type: goto, link: measure}
+  - {id: g2, type: goto, link: measure}
+  - {id: hot, type: calculate, name: hot, label: Hot, calculate: '"weight" > 10 and "fever" = true'}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: fever}
+  - {source: fever, target: old}
+  - {source: old, target: g1, value: '"age" < 5'}
+  - {source: old, target: g2, value: '"age" >= 5'}
+  - {source: g1, target: hot}
+  - {source: g2, target: hot}
+  - {source: hot, target: e}
+---
+id: measure
+title: Measure
+nodes:
+  - {id: s, type: activity_start}
+  - {id: w, type: decimal, name: weight, label: Weight}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: w}
+  - {source: w, target: e}

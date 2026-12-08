@@ -1,0 +1,7 @@
+id: not_a_drawing
+hit_policy: first
+inputs: [{name: age, concept: age_in_months, type: integer}]
+outputs: [{name: band, type: string}]
+rules:
+  - ["< 12", "infant"]
+  - ["-", "child"]

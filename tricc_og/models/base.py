@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional, Union, Set, Annotated
+from typing import Any, Dict, List, Optional, Union, Set, Annotated
 from pydantic import BaseModel, Field, field_validator
 import logging
 from networkx import MultiDiGraph
@@ -13,12 +13,38 @@ TriccVersion = Annotated[str, Field(pattern=r"^.+$")]
 logger = logging.getLogger("default")
 
 
-def to_scv_str(system, code, version=None, instance=None, with_instance=True):
-    return (
-        f"{system}|{code}" if system != "default" else str(code)
-        + (f"|{version}" if version else "")
-        + (f"::{instance}" if instance and with_instance else "")
-    )
+#: separates the instance from the code in an scv (``system|code|version::instance``)
+SCV_INSTANCE_MARKER = "::"
+#: separates the repeat, which follows the instance (``…::instance#repeat``)
+SCV_REPEAT_MARKER = "#"
+
+
+def to_scv_str(
+    system, code, version=None, instance=None, with_instance=True, repeat=None
+):
+    """``system|code|version::instance#repeat``.
+
+    ``instance`` and ``repeat`` are different questions and are not exclusive:
+
+    - **instance** — the same data collection, which may land at different points
+      of an intervention but must not happen twice. Its value **is inherited**:
+      once collected, later instances reuse it.
+    - **repeat** — a deliberate re-ask. Each distinct repeat value collects the
+      data **again**, with **no inheritance** from the previous repeat, so the
+      answer can differ (re-checking a fever after treatment).
+
+    The ternary used to swallow the concatenation, so every node whose system was
+    not "default" lost its version and instance: two instances of the same concept
+    collapsed onto one graph key.
+    """
+    scv = f"{system}|{code}" if system != "default" else str(code)
+    if version:
+        scv += f"|{version}"
+    if instance and with_instance:
+        scv += f"{SCV_INSTANCE_MARKER}{instance}"
+    if repeat:
+        scv += f"{SCV_REPEAT_MARKER}{repeat}"
+    return scv
 
 
 class TriccRefMixin(BaseModel):
@@ -26,18 +52,22 @@ class TriccRefMixin(BaseModel):
     system: TriccSystem = "default"
     code: TriccCode
     version: Union[TriccVersion, None] = None
-    instance: int = None
+    #: same collection, asked once, value inherited (see to_scv_str)
+    instance: Union[int, None] = None
+    #: deliberate re-ask, no inheritance from the previous repeat
+    repeat: Union[int, None] = None
     display: str = None
     def get_name(self):
         return self.scv()
     
-    def scv(self,with_instance=True):
+    def scv(self, with_instance=True):
         return to_scv_str(
             self.system,
             self.code,
             self.version,
             self.instance,
-            with_instance=with_instance
+            with_instance=with_instance,
+            repeat=self.repeat,
         )
     
     def __hash__(self):
@@ -104,7 +134,8 @@ class TriccReference(BaseModel):
         return cls(value=v)
 
 class AttributesMixin(BaseModel):
-    attributes: Dict[str, Union[str, "TriccBaseModel"]] = {}
+    # authored attributes: text, refs, but also flags, lists and dicts (groups, params, args)
+    attributes: Dict[str, Any] = {}
 
 
 class TriccContext(TriccRefMixin, AttributesMixin):
@@ -187,8 +218,8 @@ class TriccActivity(TriccBaseModel):
     conformance_rules: Set["TriccOperation"] = set()
     elements: Set[TriccBaseModel] = set()
     graph: MultiDiGraph = Field(default_factory=MultiDiGraph)
-    # starts
-    starts: List[TriccBaseModel] = set()
+    # starts (the container itself for activity_start / main start)
+    starts: Set[TriccBaseModel] = Field(default_factory=set)
     trigger: str = None
     class Config:
         # Allow arbitrary types for validation
@@ -258,6 +289,25 @@ class TriccSequence(TriccBaseModel):
 
 class TriccLogic(TriccBaseModel):
     pass
+
+
+class TriccSegment(TriccActivity):
+    """CPG-common-process container, authored with a main start.
+
+    Same shape as TriccActivity (own graph, starts, make_instance) but a
+    distinct class: a page rooted at `type: start` is a segment, a page
+    rooted at `type: activity_start` is an activity. The main start node
+    IS the segment (same pattern as activity_start IS the activity).
+    `trigger` holds the process name (registration, main, …).
+    """
+
+
+class TriccIntervention(TriccActivity):
+    """Schedulable unit of care.
+
+    Graph container whose nodes are segments (and later schedule
+    connectors). The intervention start IS the intervention itself.
+    """
 
 
 def to_scv_type(tricc_node_type):

@@ -18,6 +18,9 @@ when an activity start node is met, generate the "operation" for its applicabili
 
 #. update the docs
 
+- [x] 2026-08-27: migration log (`migration/07`, `05`, `00`, `11`) matches one-xlsx export, `get_export_name`, calculates on file, isolated-calc walk, Drive auth, pandas 3.
+- [x] 2026-08-27: XLSForm relevance uses oo `get_node_expression` with NetworkX `in_edges`; `$this` → `.`; references `${name}`; `not_available` supported.
+
 - Scheduler, schedule events
 - events have activity, tasks and edges
 - activities have activities, task and edges

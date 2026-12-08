@@ -1,0 +1,29 @@
+id: populate_patient
+title: Populate patient context
+process: main
+
+nodes:
+  - id: start
+    type: start
+    form_id: populate_patient
+    label: Start
+    name: start_pop
+
+  - id: pop_age
+    type: populate
+    name: p_age_year
+    label: Patient age
+    context: patient
+
+  - id: end
+    type: end
+    label: End
+    name: end_pop
+
+edges:
+  - id: e1
+    source: start
+    target: pop_age
+  - id: e2
+    source: pop_age
+    target: end

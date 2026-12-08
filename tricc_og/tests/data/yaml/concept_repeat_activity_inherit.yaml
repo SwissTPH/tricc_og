@@ -1,0 +1,39 @@
+# Activity-level repeat overrides node-level repeat
+id: activity_repeat_override
+title: "Activity repeat override"
+process: main
+
+nodes:
+  - id: start_act
+    type: activity_start
+    label: "Post-treatment"
+    name: activity_repeat_override
+    repeat: 3
+
+  - id: weight_node
+    type: integer
+    name: weight
+    label: "Weight"
+    repeat: 1
+    required: true
+
+  - id: height_node
+    type: integer
+    name: height
+    label: "Height"
+    required: true
+
+  - id: end_act
+    type: end
+    label: "End"
+
+edges:
+  - id: e1
+    source: start_act
+    target: weight_node
+  - id: e2
+    source: weight_node
+    target: height_node
+  - id: e3
+    source: height_node
+    target: end_act

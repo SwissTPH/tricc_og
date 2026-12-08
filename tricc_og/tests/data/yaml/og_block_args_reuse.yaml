@@ -1,0 +1,68 @@
+# tricc_og only (migration/16): three calls of one block, two with the same arguments.
+# og renders one copy per distinct argument set; the two `malaria` calls reuse one copy
+# (one container, two entries) instead of one copy per call as tricc_oo does.
+id: og_block_main
+title: "Block reuse"
+process: main
+
+nodes:
+  - id: s
+    type: start
+    form_id: og_block_args_reuse
+    label: "Start"
+  - id: q
+    type: integer
+    name: q_age
+    label: "Age"
+  - id: c1
+    type: block
+    link: order_test
+    args: {test: malaria}
+  - id: c2
+    type: block
+    link: order_test
+    args: {test: urine}
+  - id: c3
+    type: block
+    link: order_test
+    args: {test: malaria}
+  - id: e
+    type: end
+    label: "End"
+
+edges:
+  - {source: s, target: q}
+  - {source: q, target: c1, value: '"q_age" > 2'}
+  - {source: q, target: c2}
+  - {source: c2, target: c3}
+  - {source: c1, target: e}
+  - {source: c3, target: e}
+
+---
+id: order_test
+name: order_test
+title: "Order test"
+params:
+  - name: test
+    type: choice
+    options: [malaria, urine]
+    required: true
+outputs: [test_ordered]
+nodes:
+  - id: bs
+    type: block_start
+  - id: ordered
+    type: calculate
+    name: test_ordered
+    label: "Test ordered: {{test}}"
+    calculate: "true"
+  - id: which
+    type: calculate
+    name: which_test
+    calculate: "{{test}} = 'malaria'"
+  - id: be
+    type: activity_end
+edges:
+  - {source: bs, target: ordered}
+  - {source: ordered, target: which}
+  - {source: which, target: be}

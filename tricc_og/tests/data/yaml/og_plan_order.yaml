@@ -1,0 +1,101 @@
+# tricc_og only (migration/23): the order of the activities in the OpenSRP
+# PlanDefinition is the order of the flow, the one the XLSForm writes.
+# - the segments are authored out of process order (treatment first, registration
+#   last); with no tricc.yaml there is no process order, so both exports keep this one;
+#   the goto-only segments (treatment, examination) hold nothing and are dropped;
+# - `measure` is called from two segments: one instance per segment;
+# - `test` is called inside a loop of the testing segment: its loop copy is a
+#   container of its own and goes where the loop puts it.
+id: treatment
+title: Treatment
+process: dispense-medications
+nodes:
+  - {id: s, type: start}
+  - {id: g, type: goto, link: dose}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: g}
+  - {source: g, target: e}
+---
+id: testing
+title: Testing
+process: diagnostic-testing
+nodes:
+  - {id: s, type: start}
+  - {id: li, type: link_in, name: again, label: Again}
+  - {id: g, type: goto, link: test}
+  - {id: more, type: integer, name: tests_left, label: "Tests left"}
+  - {id: lo, type: link_out, name: back, label: Back, reference: again}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: li}
+  - {source: li, target: g}
+  - {source: g, target: more}
+  - {source: more, target: lo, value: '"tests_left" > 0'}
+  - {source: more, target: e}
+---
+id: examination
+title: Examination
+process: history-and-physical
+nodes:
+  - {id: s, type: start}
+  - {id: g1, type: goto, link: danger_signs}
+  - {id: g2, type: goto, link: measure}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: g1}
+  - {source: g1, target: g2}
+  - {source: g2, target: e}
+---
+id: registration
+title: Registration
+process: registration
+nodes:
+  - {id: s, type: start}
+  - {id: age, type: integer, name: age, label: Age}
+  - {id: g, type: goto, link: measure}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: age}
+  - {source: age, target: g}
+  - {source: g, target: e}
+---
+id: dose
+title: Dose
+nodes:
+  - {id: s, type: activity_start}
+  - {id: given, type: select_yesno, name: dose_given, label: "Dose given?"}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: given}
+  - {source: given, target: e}
+---
+id: test
+title: Test
+nodes:
+  - {id: s, type: activity_start}
+  - {id: r, type: select_yesno, name: test_positive, label: "Test positive?"}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: r}
+  - {source: r, target: e}
+---
+id: danger_signs
+title: Danger signs
+nodes:
+  - {id: s, type: activity_start}
+  - {id: conv, type: select_yesno, name: convulsions, label: "Convulsions?"}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: conv}
+  - {source: conv, target: e}
+---
+id: measure
+title: Measure
+nodes:
+  - {id: s, type: activity_start}
+  - {id: w, type: decimal, name: weight, label: Weight}
+  - {id: e, type: activity_end}
+edges:
+  - {source: s, target: w}
+  - {source: w, target: e}

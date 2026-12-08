@@ -10,6 +10,90 @@
             "justMyCode": false
         },
         {
+            "name": "Global OpenSRP",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "tricc_og/tests/build.py",
+            "args": [
+                "-i",
+                "/mnt/data/Development/global-almanach/L2/child,/mnt/data/Development/global-almanach/L2/common",
+                "-l",
+                "d",
+                "-o",
+                "./tricc_og/tests/output/global_opensrp",
+                "-t",
+                "-O",
+                "OpenSRPStrategy",
+                "-D",
+                "./tricc_og/tests/output/global_opensrp",
+                "-d",
+                "ICRC CCC",
+                "-c",
+                "CHE"
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}${pathSeparator}${env:PYTHONPATH}"
+            }
+        },
+        {
+            "name": "ETAT OpenSRP",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "tricc_og/tests/build.py",
+            "args": [
+                "-i",
+                "https://drive.google.com/drive/folders/1N8kdRO1v-WKYVMDk9S9HBB58TgMc31nd",
+                "-l",
+                "d",
+                "-o",
+                "./tricc_og/tests/output/etat_opensrp",
+                "-t",
+                "-O",
+                "OpenSRPStrategy",
+                "-D",
+                "./tricc_og/tests/output/etat_opensrp",
+                "-d",
+                "ETAT",
+                "-c",
+                "etat"
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}${pathSeparator}${env:PYTHONPATH}"
+            }
+        },
+        {
+            "name": "ETAT ODK",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "tricc_og/tests/build.py",
+            "args": [
+                "-i",
+                "https://drive.google.com/drive/folders/1N8kdRO1v-WKYVMDk9S9HBB58TgMc31nd",
+                "-l",
+                "d",
+                "-o",
+                "./tricc_og/tests/output/etat_odk",
+                "-t",
+                "-O",
+                "XLSFormStrategy",
+                "-D",
+                "./tricc_og/tests/output/etat_odk",
+                "-d",
+                "ETAT",
+                "-c",
+                "etat"
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}${pathSeparator}${env:PYTHONPATH}"
+            }
+        },
+        {
             "name": "Global",
             "type": "python",
             "request": "launch",

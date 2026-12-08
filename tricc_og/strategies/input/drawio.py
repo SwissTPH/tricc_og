@@ -8,10 +8,7 @@ from tricc_og.models.tricc import TriccNodeType
 from tricc_og.models.base import TriccRefMixin
 from tricc_og.models.trigger import TriccTriggers
 from tricc_og.builders.drawio_to_tricc import create_activity
-from tricc_og.builders.diagnosis_workflow import (
-    collect_proposed_diagnoses,
-    create_diagnosis_workflow_activity
-)
+from tricc_og.builders.diagnosis_workflow import add_determine_diagnosis_segment
 # from fhir.resources.codesystem import CodeSystemConcept, CodeSystemConceptProperty
 
 # from tricc_oo.visitors.tricc import (
@@ -20,7 +17,7 @@ from tricc_og.builders.diagnosis_workflow import (
 #     replace_node,
 #     stashed_node_func,
 # )
-from tricc_og.models.base import TriccBaseModel, TriccActivity,TriccSequence
+from tricc_og.models.base import TriccBaseModel, TriccActivity, TriccSegment, TriccSequence
 from tricc_og.models.project import TriccProject
 from tricc_og.strategies.input.base_input_strategy import BaseInputStrategy
 from tricc_og.parsers.xml import read_drawio
@@ -73,40 +70,37 @@ class DrawioStrategy(BaseInputStrategy):
         for a_scv in activities:
             self.process_activities(project.activities[a_scv], project.activities)
         
-        # Generate diagnosis workflow activity if proposed diagnoses exist
-        logger.info("Checking for proposed diagnoses to generate workflow")
-        proposed_diags = collect_proposed_diagnoses(project)
-        if proposed_diags:
-            logger.info(f"Found {len(proposed_diags)} proposed diagnoses, creating workflow activity")
-            diagnosis_activity = create_diagnosis_workflow_activity(project, proposed_diags)
-            if diagnosis_activity:
-                activity_ref = diagnosis_activity.scv()
-                project.activities[activity_ref] = diagnosis_activity
-                activities.append(activity_ref)
-                logger.info(f"Added diagnosis workflow activity: {activity_ref}")
-        
-        for a in project.activities.values():
-        
-            if a.trigger:
-                if a.trigger not in project.segments:
-                    project.segments[a.trigger] = [a]
-                else:
+        for a in list(project.activities.values()):
+            if isinstance(a, TriccSegment):
+                project.register_segment(a)
+            elif a.trigger:
+                project.segments.setdefault(a.trigger, [])
+                if a not in project.segments[a.trigger]:
                     project.segments[a.trigger].append(a)
+                if a.trigger not in project.order:
+                    project.order.append(a.trigger)
 
+        # proposed diagnoses get a determine-diagnosis segment (accept/reject, final.X)
+        add_determine_diagnosis_segment(project)
         return project
 
     def process_activities(self, activity, activities):
-        activity_links =  [
-            data['data'] for n, data in activity.graph.nodes(data=True) if 
+        """Record what each goto points at; do not resolve it here.
+
+        A goto is a reference. Replacing it with the target activity at load time
+        collapses every reuse onto one shared node and loses the authored
+        instance/repeat, so resolution belongs to the transform that builds the
+        implementation graph (see migration/05).
+        """
+        activity_links = [
+            data['data'] for n, data in activity.graph.nodes(data=True) if
             isinstance(data['data'], TriccSequence) and data['data'].type == TriccNodeType.goto
         ]
-        for a in  activity_links:
-            activity_id = a.link
+        for link_node in activity_links:
+            activity_id = link_node.link
             matches = [a for a in activities.values() if a.attributes['id'] == activity_id]
             if matches:
-                mapping = {a.scv(): matches[0].scv()}
-                nx.relabel_nodes(activity.graph, mapping, copy=False)
-                activity.graph.nodes[matches[0].scv()]['data'] = matches[0]
+                link_node.attributes['activity'] = matches[0].scv()
             else:
                 logger.error(f"link to another activity {activity_id} not resolved")
 

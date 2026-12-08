@@ -1,0 +1,29 @@
+id: populate_encounter
+title: Populate encounter context
+process: main
+
+nodes:
+  - id: start
+    type: start
+    form_id: populate_encounter
+    label: Start
+    name: start_enc
+
+  - id: pop_weight
+    type: populate
+    name: weight
+    label: Weight from triage
+    context: encounter
+
+  - id: end
+    type: end
+    label: End
+    name: end_enc
+
+edges:
+  - id: e1
+    source: start
+    target: pop_weight
+  - id: e2
+    source: pop_weight
+    target: end

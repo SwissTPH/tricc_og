@@ -35,8 +35,6 @@ from tricc_og.visitors.tricc_project import (
     unloop_from_node,
     import_mc_flow_from_activities,
 )
-from tricc_og.builders.tricc_to_bpmn import create_bpmn_from_dict
-from bpmn_python.bpmn_diagram_export import BpmnDiagramGraphExport
 logger = logging.getLogger("default")
 logging.getLogger('matplotlib.font_manager').setLevel(logging.ERROR)
 logging.getLogger('PIL').setLevel(logging.INFO)

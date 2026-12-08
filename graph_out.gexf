@@ -1,0 +1,123 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.gexf.net/1.2draft http://www.gexf.net/1.2draft/gexf.xsd" version="1.2">
+  <meta lastmodifieddate="2026-09-02">
+    <creator>NetworkX 3.6.1</creator>
+  </meta>
+  <graph defaultedgetype="directed" mode="static" name="">
+    <attributes mode="static" class="edge">
+      <attribute id="2" title="flow_type" type="string" />
+      <attribute id="3" title="activity" type="string" />
+      <attribute id="4" title="networkx_key" type="long" />
+      <attribute id="5" title="condition" type="string" />
+    </attributes>
+    <attributes mode="static" class="node">
+      <attribute id="0" title="x" type="double" />
+      <attribute id="1" title="y" type="double" />
+    </attributes>
+    <nodes>
+      <node id="001|Page_2" label="Page-2">
+        <attvalues>
+          <attvalue for="0" value="0.5" />
+          <attvalue for="1" value="0.0" />
+        </attvalues>
+      </node>
+      <node id="demo|discuss" label="&lt;font style=&quot;font-size: 12px&quot;&gt;We will discuss how we could make it better&lt;/font&gt;">
+        <attvalues>
+          <attvalue for="0" value="1.0" />
+          <attvalue for="1" value="-0.2" />
+        </attvalues>
+      </node>
+      <node id="demo|sorry_p2" label="&lt;font style=&quot;font-size: 12px&quot;&gt;Sorry to hear that, but without your feedback we cannot improve ...&amp;nbsp;&lt;br&gt;&lt;/font&gt;">
+        <attvalues>
+          <attvalue for="0" value="1.75" />
+          <attvalue for="1" value="-0.8" />
+        </attvalues>
+      </node>
+      <node id="demo|next_time" label="&lt;font style=&quot;font-size: 12px&quot;&gt;Next time we could present with a snack&lt;br&gt;&lt;/font&gt;">
+        <attvalues>
+          <attvalue for="0" value="2.0" />
+          <attvalue for="1" value="-0.6000000000000001" />
+        </attvalues>
+      </node>
+      <node id="demo|why_p2" label="Please tell us Why">
+        <attvalues>
+          <attvalue for="0" value="1.5" />
+          <attvalue for="1" value="-0.8" />
+        </attvalues>
+      </node>
+      <node id="r_mMOQrxQqf7DwH8kXFMJP-1" label="[&lt;span style=&quot;text-align: left; text-wrap: nowrap;&quot;&gt;Hungry&lt;/span&gt;]">
+        <attvalues>
+          <attvalue for="0" value="1.5" />
+          <attvalue for="1" value="-0.4" />
+        </attvalues>
+      </node>
+      <node id="demo|agree" label="Do you agree to discuss ?&amp;nbsp;">
+        <attvalues>
+          <attvalue for="0" value="1.5" />
+          <attvalue for="1" value="-0.6000000000000001" />
+        </attvalues>
+      </node>
+      <node id="next_7xMmi0a_TE2HJhYVjW24-1" label="Fin Activité">
+        <attvalues>
+          <attvalue for="0" value="1.625" />
+          <attvalue for="1" value="-1.0" />
+        </attvalues>
+      </node>
+    </nodes>
+    <edges>
+      <edge source="001|Page_2" target="demo|discuss" id="0">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Page_2" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="demo|discuss" target="r_mMOQrxQqf7DwH8kXFMJP-1" id="1">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Page_2" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="demo|why_p2" target="next_7xMmi0a_TE2HJhYVjW24-1" id="2">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Page_2" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="r_mMOQrxQqf7DwH8kXFMJP-1" target="demo|agree" id="3" label="no">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Page_2" />
+          <attvalue for="5" value="not(value='select_why')" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="r_mMOQrxQqf7DwH8kXFMJP-1" target="demo|next_time" id="4" label="yes">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Page_2" />
+          <attvalue for="5" value="value='select_why'" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="demo|agree" target="demo|why_p2" id="5" label="Yes">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Page_2" />
+          <attvalue for="5" value="istrue(demo|agree)" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="demo|agree" target="demo|sorry_p2" id="6" label="No">
+        <attvalues>
+          <attvalue for="2" value="SEQUENCE" />
+          <attvalue for="3" value="001|Page_2" />
+          <attvalue for="5" value="isfalse(demo|agree)" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+    </edges>
+  </graph>
+</gexf>

@@ -7,7 +7,10 @@ class SingletonLangClass(object):
     po_file = None
     
     def __init__(self):
-        self.po_file = POFile()
+        # __init__ runs on every SingletonLangClass(): keep the collected messages
+        # (oo fix/20261203-lang-singleton-reset)
+        if self.po_file is None:
+            self.po_file = POFile()
         
     def __new__(self):
         if not hasattr(self, 'instance'):

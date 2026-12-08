@@ -1,0 +1,39 @@
+# Not-available select (oo SelectNotAvailable): option 1, SELECTED in successors.
+id: not_available_example
+title: Not available
+process: main
+
+nodes:
+  - id: start
+    type: start
+    label: "Start"
+
+  - id: weight
+    type: decimal
+    name: weight
+    label: "Weight (kg)"
+
+  - id: weight_na
+    type: not_available
+    name: weight_na
+    label: "Weight cannot be measured"
+
+  - id: note_na
+    type: note
+    name: note_na
+    label: "Using estimate"
+
+  - id: end
+    type: end
+    label: "End"
+
+edges:
+  - source: start
+    target: weight
+  - source: weight
+    target: weight_na
+  - source: weight_na
+    target: note_na
+    value: "yes"
+  - source: note_na
+    target: end

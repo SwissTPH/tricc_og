@@ -161,3 +161,7 @@ cython_debug/
 #.idea/
 /media/
 /.idea/
+
+# Google service-account keys (copied from tricc_oo)
+auth/
+tricc_og/auth/

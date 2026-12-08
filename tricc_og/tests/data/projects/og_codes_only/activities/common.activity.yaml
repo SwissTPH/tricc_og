@@ -1,0 +1,19 @@
+id: common
+title: Common
+process: main
+nodes:
+  - {id: s, type: start, form_id: legacy_form}
+  - {id: age, type: integer, name: age_in_months}
+  - {id: fever, type: select_yesno, name: DEMO.FEVER}
+  - id: danger
+    type: select_multiple
+    name: DEMO.DANGER
+    options:
+      - {id: o1, name: DEMO.DANGER.lethargic}
+      - {id: o2, name: DEMO.DANGER.convulsions}
+  - {id: e, type: end}
+edges:
+  - {source: s, target: age}
+  - {source: age, target: fever}
+  - {source: fever, target: danger}
+  - {source: danger, target: e}

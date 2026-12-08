@@ -36,6 +36,13 @@ class TriccOperator(StrEnum):
 
     CASE = "case"  # ref (equal value, res), (equal value,res)
     IFS = "ifs"  # (cond, res), (cond,res)
+    #: decision table rule_order: every value whose condition holds, space separated
+    LIST_IF = "list_if"  # (cond, res), (cond, res), res
+    FLOOR = "floor"
+    #: ``Tuple{name: value}`` named arguments: [name, value, name, value…]
+    TUPLE = "tuple"
+    #: the CQL ``null`` literal
+    NULL = "null"
     IF = "if"  # cond val_true, val_false
 
     # CDSS Specific
@@ -60,6 +67,22 @@ class TriccOperator(StrEnum):
     CONCATENATE = "concatenate"
     DATETIME_TO_DECIMAL = "datetime_to_decimal"
     DIAGNOSIS_LIST = "diagnosis_list"
+    GET_REPEATED_VALUE = "get_repeated_value"
+    # parity with tricc_oo: an unmapped name falls through to NATIVE and is
+    # emitted verbatim, which JavaRosa then rejects as an unknown function
+    ABS = "abs"
+    MIN = "min"
+    MAX = "max"
+    SUM = "sum"
+    TODAY = "today"
+    NOW = "now"
+    LENGTH = "length"
+    NORMALIZE_SPACE = "normalize_space"
+    MATCHES = "matches"
+    FORMAT_DATE = "format_date"
+    COUNT_SELECTED = "count_selected"
+    CAST_STRING = "cast_string"
+    CAST_BOOLEAN = "cast_boolean"
 
 
 RETURNS_BOOLEAN = [
@@ -173,7 +196,7 @@ class TriccOperation(BaseModel):
             return self.get_reference_datatype(self.reference)
         elif self.operator == TriccOperator.IF:
             return self.get_reference_datatype(self.reference[1:])
-        elif self.operator in (TriccOperator.IFS, TriccOperator.CASE):
+        elif self.operator in (TriccOperator.IFS, TriccOperator.CASE, TriccOperator.LIST_IF):
             rtype = set()
             for rl in self.reference:
                 rtype.add(self.get_reference_datatype(self.reference[-2:]))
@@ -281,12 +304,33 @@ def clean_and_list(argv):
         elif a == TriccStatic(False):
             return [TriccStatic(False)]
 
-    internal = list(set(argv))
+    internal = unique_operands(argv)
     for a in internal:
         for b in internal[internal.index(a) + 1:]:
             if not_clean(a) == b or not_clean(b) == a:
                 return [TriccStatic(False)]
-    return sorted(list(set(argv)), key=str)
+    return sorted(internal, key=str)
+
+
+def unique_operands(argv):
+    """Order-preserving dedup that tolerates list operands.
+
+    CASE / IFS keep their branches as lists inside ``reference``, so flattening a
+    nested AND can put a list in here and ``set(argv)`` raises on it.
+    """
+    seen = set()
+    unique = []
+    for a in argv:
+        try:
+            hash(a)
+            key = a
+        except TypeError:
+            key = ("unhashable", str(a))
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(a)
+    return unique
 
 
 def not_clean(a):
