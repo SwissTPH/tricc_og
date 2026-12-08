@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | done; re-run 2026-12-06 after task 04 (no regression); re-run 2026-12-05 on Global `7e60c2d`: all 5 interventions build for XLSForm/CHT and OpenSRP (Q2 fixed in Global; og fixes 4c5394b) |
+| **Status** | done; re-run 2026-12-08 after task 23 on Global 7618cc6 (PlanDefinition order; XLSForm unchanged); re-run 2026-12-06 after task 04 (no regression); re-run 2026-12-05 on Global `7e60c2d`: all 5 interventions build for XLSForm/CHT and OpenSRP (Q2 fixed in Global; og fixes 4c5394b) |
 | **Depends on** | 16–21 |
 | **Inputs** | (re-run) Global ALMANACH `.desk-suites/global-almanach/global.tricc` (`feature/global-tricc` 7e60c2d, read only), 5 interventions; (first run) the 53 oo YAML fixtures + 2 og fixtures (`tricc_og/tests/data/yaml`), the 4 project folders (`tests/data/projects`), Global ALMANACH (`.tricc-agents/global-almanach-tricc-project/global.tricc`, read only; the path given in the task, `/mnt/data/Development/global-almanach/global.tricc`, does not exist) |
 | **Outputs** | XLSFormCHTStrategy (pyxform + ODK Validate) and OpenSRPStrategy |
@@ -78,6 +78,14 @@ reference for the `"OPT" is true` reading (15, Q7).
 ## Results
 
 ### Global ALMANACH
+
+**Re-run 2026-12-08, Global 7618cc6 (`feature/global-tricc`), task 23:** all 10 jobs
+**ok** (XLSForm with pyxform + ODK Validate, OpenSRP, for the 5 interventions), ~35 s.
+The OpenSRP PlanDefinition actions now follow the XLSForm activity order (`child`:
+evaluation, registration, follow-up-for-children, danger-signs…; before, a hash order that
+changed per run). With `PYTHONHASHSEED=0`, compared with 657a900: XLSForm identical row for
+row in all 5, OpenSRP Questionnaires identical. Without a fixed seed, the `enc_*` rows of
+the two after-test forms change order between runs (a set in `requires`, see 23).
 
 **Re-run 2026-12-06, Global 7e60c2d, og a08d80e (task 04):** all 15 jobs **ok** (XLSForm
 with pyxform + ODK Validate, XLSForm/CHT, OpenSRP, for child, yi, child_after_test,
