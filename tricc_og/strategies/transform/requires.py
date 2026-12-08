@@ -227,7 +227,10 @@ def apply_requires(project, containers: List[TriccActivity]) -> int:
                 data["condition"] = rewrite(data["condition"])
     # Q3 (15): the encounter read is the first version; a question asked again (not a
     # repeat) is a later version that inherits it, pre-filled as oo GET_INHERITED_VALUE.
-    for key in required & set(asked):
+    # in the order the flow asks them (``asked``), not the hash order of a set
+    for key in asked:
+        if key not in required:
+            continue
         if key not in reads:
             reads[key] = _read_node(project, first, key)
         for node in asked[key]:
